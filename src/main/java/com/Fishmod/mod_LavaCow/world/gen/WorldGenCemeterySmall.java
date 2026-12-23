@@ -34,7 +34,7 @@ public class WorldGenCemeterySmall extends Feature<NoFeatureConfig> {
 	public boolean place(ISeedReader worldIn, ChunkGenerator p_241855_2_, Random rand, BlockPos position, NoFeatureConfig p_241855_5_) {		
 		BlockState blockstate = worldIn.getBlockState(worldIn.getHeightmapPos(Heightmap.Type.WORLD_SURFACE, position).below());
 		
-		if (!FURConfig.Generate_Cemetery.get() || (rand.nextInt(10000) > FURConfig.Cemetery_SpawnRate.get())) {			
+		if (!FURConfig.Generate_Cemetery.get() || (rand.nextInt(10000) > FURConfig.SpawnRate_Cemetery.get())) {			
 			return false;
 		}
 		

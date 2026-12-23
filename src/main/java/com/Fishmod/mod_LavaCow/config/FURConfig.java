@@ -277,7 +277,7 @@ public final class FURConfig {
 	public static final ForgeConfigSpec.ConfigValue<Boolean> Generate_Cemetery;
 	public static final ForgeConfigSpec.ConfigValue<Boolean> Generate_Desert_Tomb; 
 	public static final ForgeConfigSpec.ConfigValue<Integer> General_IllagerNose;
-	public static final ForgeConfigSpec.ConfigValue<Boolean> Show_Expire_Death_Messege; 
+	public static final ForgeConfigSpec.ConfigValue<Boolean> Show_Expire_Death_Message;
 	public static final ForgeConfigSpec.ConfigValue<Integer> ScarabScepter_Cooldown;
 	public static final ForgeConfigSpec.ConfigValue<Integer> pSpawnRate_Bloodtooth;
 	public static final ForgeConfigSpec.ConfigValue<Integer> pSpawnRate_Cordyceps;
@@ -442,7 +442,7 @@ public final class FURConfig {
 		Piranha_Attack = BUILDER.comment("Piranha strength [1-1000]").defineInRange("piranha attack", 1.0D, 1.0D, 1000.0D);
 		BUILDER.pop();
 		
-		BUILDER.push("Osvermis");
+		BUILDER.push("OsVermis");
 		pSpawnRate_BoneWorm = BUILDER.comment("Set the spawn rate of OsVermis [0-10000]").defineInRange("boneworm spawn rate", 20, 0, 10000);
 		BoneWorm_Health = BUILDER.comment("Maximum OsVermis health [1-1000]").defineInRange("boneworm health", 32.0D, 1.0D, 1000.0D);
 		BoneWorm_Attack = BUILDER.comment("OsVermis strength [1-1000]").defineInRange("boneworm attack", 6.0D, 1.0D, 1000.0D);
@@ -485,7 +485,7 @@ public final class FURConfig {
 		pSpawnRate_Weta = BUILDER.comment("Set the spawn rate of Weta [0-10000]").defineInRange("weta spawn rate", 30, 0, 10000);
 		Weta_Health = BUILDER.comment("Maximum Weta health [1-1000]").defineInRange("weta health", 12.0D, 1.0D, 1000.0D);
 		Weta_Attack = BUILDER.comment("Weta strength [1-1000]").defineInRange("weta attack", 1.0D, 1.0D, 1000.0D);
-		Weta_Harvest_Diseased_Wheat = BUILDER.comment("Chance of dropping Diseased Wheat [1-1000]").defineInRange("diseased wheat drop rate", 0.15D, 0.0D, 1.0D);
+		Weta_Harvest_Diseased_Wheat = BUILDER.comment("Chance of dropping Diseased Wheat [0.0-1.0]").defineInRange("diseased wheat drop rate", 0.15D, 0.0D, 1.0D);
 		BUILDER.pop();
 		
 		BUILDER.push("Avaton");
@@ -637,7 +637,7 @@ public final class FURConfig {
 		MoltenHammer_Cooldown = BUILDER.comment("Ability cooldown of Molten Hammer [1-10000]").defineInRange("molten hammer cooldown", 4, 0, 10000);
 		SoulFireHammer_Damage = BUILDER.comment("Area Damage of Soulforged Hammer [1-1000]").defineInRange("soulforged hammer attack", 10.0D, 1.0D, 1000.0D);
 		SoulFireHammer_Cooldown = BUILDER.comment("Ability cooldown of Soulforged Hammer [1-10000]").defineInRange("soulforged hammer cooldown", 4, 0, 10000);
-		Fission_ModEntity = BUILDER.comment("Allow Potion of Fission to be used on entites from other mods [false/true]").define("fission potion works on entities from other mods", false);
+		Fission_ModEntity = BUILDER.comment("Allow Potion of Fission to be used on entities from other mods [false/true]").define("fission potion works on entities from other mods", false);
 		General_Intestine = BUILDER.comment("Set the drop rate of Intestine [0-100]").defineInRange("entity drop intestine", 4, 0, 100);
 		Intestine_lt = BUILDER.comment("Customize Items and their drop rates for the Intestine. Ex. \\\"minecraft:slime_ball,0.4\\\" or \\\"mod_lavacow:sharptooth,0.1\\\"").defineList("loot table for intestine", 
 				Lists.newArrayList(
@@ -655,8 +655,8 @@ public final class FURConfig {
 						"minecraft:diamond,0.01"), 
 				o -> o instanceof String);
 		Intestine_banlist = BUILDER.comment("The list of \\\"intestine_drop_targets.json\\\" should be a banlist. (false then only the mobs in the list drop Intestine) [false/true]").define("intestine drop banlist", true);
-		GoldenHeart_dur = BUILDER.comment("Set the chances of Golden Heart to drop 1 durability per tick , 0 = Infinite [0-100]").defineInRange("golden heart durability", 100, 0, 100);
-		GoldenHeart_bl = BUILDER.comment("BlackBanlist for items that Golden Heart are unable to mend. Ex. \\\"minecraft:shears\\\" or \\\"mod_lavacow:moltenhammer\\\"").defineList("banlisted items from golden heart", 
+		GoldenHeart_dur = BUILDER.comment("Set the chance of Golden Heart dropping 1 durability per tick, 0 = Infinite [0-100]").defineInRange("golden heart durability", 100, 0, 100);
+		GoldenHeart_bl = BUILDER.comment("Ban list for items that Golden Heart are unable to mend. Ex. \\\"minecraft:shears\\\" or \\\"mod_lavacow:moltenhammer\\\"").defineList("banlisted items from golden heart",
 				Lists.newArrayList(), o -> o instanceof String);		
 		GoldenHeart_GrantsRegeneration = BUILDER.comment("Enables the Regeneration effect of the Golden Heart. [false/true]").define("golden heart grants regeneration", true);
 		GoldenHeart_RepairsEquipment = BUILDER.comment("Allow the Golden Heart to repair worn equipment. [false/true]").define("golden heart repairs equipment", true);	
@@ -689,7 +689,7 @@ public final class FURConfig {
 		
 		BUILDER.push("Structure");
 		Generate_Cemetery = BUILDER.comment("Generate Cemetery in the Overworld. [false/true]").define("generate cemetery", true);
-		SpawnRate_Cemetery = BUILDER.comment("Spawn rate of Cemetery [1-10000]").defineInRange("cemetery spawn rate", 2, 0, 10000);
+		SpawnRate_Cemetery = BUILDER.comment("Spawn rate of Cemetery [1-10000]").defineInRange("cemetery generation rate", 40, 0, 10000);
 		Spawn_Cemetery_AllowList = BUILDER.comment("Cemetery are only allowed to spawn in these dimensions' IDs").defineList("cemetery spawn allow dimensions", 
 				Lists.newArrayList(Dimension.OVERWORLD.location().toString()), o -> o instanceof String);
 		Cemetery_SpawnRate = BUILDER.comment("Cemetery spawns Unburied occasionally. [0-100]").defineInRange("cemetery spawns unburied", 40, 0, 100);	
@@ -709,7 +709,7 @@ public final class FURConfig {
 		Suicidal_Minion = BUILDER.comment("Entities summoned by other mobs die when their summoner dies. [false/true]").define("suicidal", true);
 		BonusVillagerTrades = BUILDER.comment("Offers bonus Villager trades. [false/true]").define("bonus villager trades", true);
 		BonusWanderingTraderTrades = BUILDER.comment("Offers bonus Wandering Trader trades. [false/true]").define("bonus wandering trader trades", true); 
-		Show_Expire_Death_Messege = BUILDER.comment("Show custom death messege when summoned mobs expired. [false/true]").define("show summoned mobs death messege", true); 
+		Show_Expire_Death_Message = BUILDER.comment("Show custom death message when summoned mobs expired. [false/true]").define("show summoned mobs death message", true);
 		BUILDER.pop();
 		
 		SPEC = BUILDER.build();

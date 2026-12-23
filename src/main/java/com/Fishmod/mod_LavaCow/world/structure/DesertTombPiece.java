@@ -78,8 +78,9 @@ public class DesertTombPiece extends ScatteredStructurePiece {
 								MimicEntity Mimic = FUREntityRegistry.MIMIC.create(p_230383_1_.getLevel());
 								Mimic.setPersistenceRequired();
 								Mimic.moveTo((double)i + 0.5D, (double)j, (double)k + 0.5D, 0.0F, 0.0F);							
+								// Skin first: finalizeSpawn picks the loot table from it.
+								Mimic.setSkin(7);
 								Mimic.finalizeSpawn(p_230383_1_, p_230383_1_.getCurrentDifficultyAt(new BlockPos(i, j, k)), SpawnReason.STRUCTURE, (ILivingEntityData)null, (CompoundNBT)null);
-								Mimic.setSkin(7);					
 								Mimic.inventory.setItem(0, new ItemStack(FURItemRegistry.STAINED_KINGS_CROWN, 1));
 								Mimic.doMimicChest(Chestfacing);						
 								p_230383_1_.addFreshEntityWithPassengers(Mimic);

@@ -109,6 +109,15 @@ public class FURMeleeAttackGoal extends Goal {
 
 	public void tick() {
 		LivingEntity livingentity = this.mob.getTarget();
+
+		// canContinueToUse() null-checks this same field and should stop the goal before tick() runs
+		// again, but the target can still go null between that check and this tick() call within the
+		// same server tick (target dies/despawns/etc.) - bail out rather than crash. Same fix applied to
+		// the 1.20.1 port after it crashed a live test (NullPointerException in LookControl#setLookAt).
+		if (livingentity == null) {
+			return;
+		}
+
 		this.mob.getLookControl().setLookAt(livingentity, 30.0F, 30.0F);
 		double d0 = this.mob.distanceToSqr(livingentity.getX(), livingentity.getY(), livingentity.getZ());
 		this.ticksUntilNextPathRecalculation = Math.max(this.ticksUntilNextPathRecalculation - 1, 0);

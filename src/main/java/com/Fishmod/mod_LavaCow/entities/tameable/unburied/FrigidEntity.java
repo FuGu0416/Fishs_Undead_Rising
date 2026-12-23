@@ -121,5 +121,10 @@ public class FrigidEntity extends UnburiedEntity {
     	this.setHealth(this.getMaxHealth());
     	
     	return super.finalizeSpawn(p_213386_1_, difficulty, p_213386_3_, livingdata, p_213386_5_);
-    }    
+    }
+
+    @Override
+    protected double getBaseMaxHealth() {
+        return FURConfig.ZombieFrozen_Health.get();
+    }
 }

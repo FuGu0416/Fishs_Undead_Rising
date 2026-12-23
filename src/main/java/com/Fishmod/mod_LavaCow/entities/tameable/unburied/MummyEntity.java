@@ -129,4 +129,9 @@ public class MummyEntity extends UnburiedEntity {
         super.readAdditionalSaveData(nbt);
         this.setSkin(nbt.getInt("Variant"));
     }
+
+    @Override
+    protected double getBaseMaxHealth() {
+        return FURConfig.Mummy_Health.get();
+    }
 }

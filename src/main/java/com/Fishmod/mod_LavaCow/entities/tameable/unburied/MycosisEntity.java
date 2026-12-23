@@ -191,4 +191,9 @@ public class MycosisEntity extends UnburiedEntity {
     			return super.getDefaultLootTable();
     	}
     }
+
+    @Override
+    protected double getBaseMaxHealth() {
+        return FURConfig.ZombieMushroom_Health.get();
+    }
 }

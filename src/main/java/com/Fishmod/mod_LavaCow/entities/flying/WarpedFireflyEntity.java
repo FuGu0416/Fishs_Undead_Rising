@@ -135,8 +135,10 @@ public class WarpedFireflyEntity extends FlyingMobEntity {
     			CriteriaTriggers.SUMMONED_ENTITY.trigger((ServerPlayerEntity)player, this);
     		}
 
-    		if (!this.level.isClientSide() && this.level.getBlockState(this.blockPosition()).isAir()) {
-    			GlowingAirBlock.spawn(this.level, this.blockPosition(), durationTier);
+    		BlockPos glowPos = this.blockPosition();
+    		BlockState glowBlockState = this.level.getBlockState(glowPos);
+    		if (!this.level.isClientSide() && glowBlockState.getBlock().isAir(glowBlockState, this.level, glowPos)) {
+    			GlowingAirBlock.spawn(this.level, glowPos, durationTier);
     		}
 
     		if (!player.abilities.instabuild) {

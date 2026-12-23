@@ -172,7 +172,7 @@ public class ScarabEntity extends FURTameableEntity implements IAggressive {
     		this.attackTimer--;
     	
     	if (this.limitedLifeTicks >= 0 && this.tickCount >= this.limitedLifeTicks) {    		
-            if (FURConfig.Show_Expire_Death_Messege.get() && !this.level.isClientSide() && this.level.getGameRules().getBoolean(GameRules.RULE_SHOWDEATHMESSAGES) && this.getOwner() instanceof PlayerEntity) {
+            if (FURConfig.Show_Expire_Death_Message.get() && !this.level.isClientSide() && this.level.getGameRules().getBoolean(GameRules.RULE_SHOWDEATHMESSAGES) && this.getOwner() instanceof PlayerEntity) {
                 this.getOwner().sendMessage(SpawnUtil.TimeupDeathMessage(this), uuid);
             }
         	this.level.broadcastEntityEvent(this, (byte)11);

@@ -115,6 +115,16 @@ public class UnburiedEntity extends FURTameableEntity implements IAggressive {
     		this.limitedLifeTicks = limitedLifeTicksIn;
     	}
     }
+
+    /**
+     * The base max health this entity type is configured for, used when restoring MAX_HEALTH
+     * from NBT (readAdditionalSaveData). Subclasses (MummyEntity, FrigidEntity, MycosisEntity, ...)
+     * must override this to return their own config value instead of Unburied's - otherwise a
+     * summoned/reloaded instance of the subclass silently reverts to Unburied's health.
+     */
+    protected double getBaseMaxHealth() {
+    	return FURConfig.Unburied_Health.get();
+    }
     
     public float getBonusDamage(LivingEntity LivingEntityIn) {
     	return (this.sharpness > 0 ? 0.5f * this.sharpness + 0.5f : 0.0f)
@@ -200,7 +210,7 @@ public class UnburiedEntity extends FURTameableEntity implements IAggressive {
         }
         
         if (this.limitedLifeTicks >= 0 && this.tickCount >= this.limitedLifeTicks) {
-            if (FURConfig.Show_Expire_Death_Messege.get() && !this.level.isClientSide() && this.level.getGameRules().getBoolean(GameRules.RULE_SHOWDEATHMESSAGES) && this.getOwner() instanceof PlayerEntity) {
+            if (FURConfig.Show_Expire_Death_Message.get() && !this.level.isClientSide() && this.level.getGameRules().getBoolean(GameRules.RULE_SHOWDEATHMESSAGES) && this.getOwner() instanceof PlayerEntity) {
                 this.getOwner().sendMessage(SpawnUtil.TimeupDeathMessage(this), uuid);
             }        
             this.level.broadcastEntityEvent(this, (byte)11);
@@ -380,7 +390,7 @@ public class UnburiedEntity extends FURTameableEntity implements IAggressive {
     	this.poisonous = compound.getInt("poisonous");
     	this.corrosive = compound.getInt("corrosive");
     	this.unbreaking = compound.getInt("unbreaking");   
-    	this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(20.0D/*Modconfig.Unburied_Health*/ + ((float)this.unbreaking * 2.0F));
+    	this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(this.getBaseMaxHealth() + ((float)this.unbreaking * 2.0F));
     }
 
     /**
