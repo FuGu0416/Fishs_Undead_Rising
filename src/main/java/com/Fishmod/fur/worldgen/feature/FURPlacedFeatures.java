@@ -1,5 +1,7 @@
 package com.Fishmod.fur.worldgen.feature;
 
+import net.minecraft.util.valueproviders.UniformInt;
+import net.minecraft.tags.BlockTags;
 import java.util.List;
 
 import com.Fishmod.fur.init.FURBlockRegistry;
@@ -63,12 +65,16 @@ public class FURPlacedFeatures {
             key("giant_glimmercap");
     public static final ResourceKey<PlacedFeature> UNDERGROVE_SURFACE_HINT =
             key("undergrove_surface_hint");
+    public static final ResourceKey<PlacedFeature> EMBERWICK_WALL =
+            key("emberwick_wall");
     public static final ResourceKey<PlacedFeature> LAKE_WATER =
             key("lake_water");
     public static final ResourceKey<PlacedFeature> SMALL_POOL =
             key("small_pool");
     public static final ResourceKey<PlacedFeature> GROTTO_STREAM =
             key("grotto_stream");
+    public static final ResourceKey<PlacedFeature> GROTTO_RIVER =
+            key("grotto_river");
     public static final ResourceKey<PlacedFeature> SPRING_WATER =
             key("spring_water");
     public static final ResourceKey<PlacedFeature> CAVE_FLOOR_SMOOTHER =
@@ -127,7 +133,23 @@ public class FURPlacedFeatures {
         context.register(EMBERWICK_INNER,
                 new PlacedFeature(
                         features.getOrThrow(FURConfiguredFeatures.EMBERWICK_SIMPLE),
-                        List.of(PlacementUtils.isEmpty())));
+                        List.of(RarityFilter.onAverageOnceEvery(5),   // 80% fewer on the floor
+                                BlockPredicateFilter.forPredicate(
+                                BlockPredicate.allOf(
+                                        BlockPredicate.ONLY_IN_AIR_PREDICATE,
+                                        BlockPredicate.matchesTag(new BlockPos(0, -1, 0), BlockTags.DIRT))))));
+
+        // ── World: Emberwick Fungus on cave walls ─────────────────────────────
+        context.register(EMBERWICK_WALL,
+                new PlacedFeature(
+                        features.getOrThrow(FURConfiguredFeatures.EMBERWICK_WALL),
+                        List.of(
+                                CountPlacement.of(UniformInt.of(100, 120)),
+                                InSquarePlacement.spread(),
+                                HeightRangePlacement.uniform(
+                                        VerticalAnchor.absolute(-54),
+                                        VerticalAnchor.absolute(48)),
+                                BiomeFilter.biome())));
 
         // ── Internal: Glimmercap short (1-tall) ───────────────────────────────
         // Air (regular or cave) at pos, sturdy face below.
@@ -152,6 +174,8 @@ public class FURPlacedFeatures {
                                                 BlockPredicate.matchesBlocks(Blocks.AIR, Blocks.CAVE_AIR),
                                                 BlockPredicate.matchesBlocks(
                                                         new BlockPos(0, 1, 0), Blocks.AIR, Blocks.CAVE_AIR),
+                                                BlockPredicate.matchesBlocks(
+                                                        new BlockPos(0, 2, 0), Blocks.AIR, Blocks.CAVE_AIR),
                                                 BlockPredicate.hasSturdyFace(
                                                         new BlockPos(0, -1, 0), Direction.UP))))));
 
@@ -394,14 +418,13 @@ public class FURPlacedFeatures {
                         )));
 
         // ── World: Small shallow pool ─────────────────────────────────────────
-        // 3 attempts per chunk, each kept once every 2 chunks on average → ~1.5/chunk
-        // (3× the previous 0.5/chunk, i.e. +200%); floor-scanning ensures placement on
-        // actual cave floor surfaces.
+        // 6 attempts per chunk, each kept once every 2 chunks on average (~3/chunk); floor-scanning
+        // ensures placement on actual cave floor surfaces.
         context.register(SMALL_POOL,
                 new PlacedFeature(
                         features.getOrThrow(FURConfiguredFeatures.SMALL_POOL),
                         List.of(
-                                CountPlacement.of(3),
+                                CountPlacement.of(6),
                                 RarityFilter.onAverageOnceEvery(2),
                                 InSquarePlacement.spread(),
                                 HeightRangePlacement.uniform(
@@ -425,6 +448,10 @@ public class FURPlacedFeatures {
         // ── World: Grotto stream (meandering still-water river) ───────────────
         // Once every ~8 chunks on average; floor-scanning lands it on the cave floor, then the
         // feature traces a winding water channel from there (kept local to avoid far-chunk writes).
+        // No modifiers: runs exactly once per chunk and checks the biome per column itself.
+        context.register(GROTTO_RIVER,
+                new PlacedFeature(features.getOrThrow(FURConfiguredFeatures.GROTTO_RIVER), List.of()));
+
         context.register(GROTTO_STREAM,
                 new PlacedFeature(
                         features.getOrThrow(FURConfiguredFeatures.GROTTO_STREAM),

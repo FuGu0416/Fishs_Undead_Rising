@@ -75,8 +75,8 @@ public final class FURConfig {
 	public static final ForgeConfigSpec.ConfigValue<Double> Piranha_Health;
 	public static final ForgeConfigSpec.ConfigValue<Double> Piranha_Attack;
 	
-	public static final ForgeConfigSpec.ConfigValue<Double> BoneWorm_Health;
-	public static final ForgeConfigSpec.ConfigValue<Double> BoneWorm_Attack;
+	public static final ForgeConfigSpec.ConfigValue<Double> Osvermis_Health;
+	public static final ForgeConfigSpec.ConfigValue<Double> Osvermis_Attack;
 	
 	public static final ForgeConfigSpec.ConfigValue<Double> Pingu_Health;
 	public static final ForgeConfigSpec.ConfigValue<Double> Pingu_Attack;
@@ -330,8 +330,8 @@ public final class FURConfig {
 		BUILDER.pop();
 		
 		BUILDER.push("OsVermis");
-		BoneWorm_Health = BUILDER.comment("Maximum OsVermis health [1-1000]").defineInRange("boneworm health", 32.0D, 1.0D, 1000.0D);
-		BoneWorm_Attack = BUILDER.comment("OsVermis strength [1-1000]").defineInRange("boneworm attack", 6.0D, 1.0D, 1000.0D);
+		Osvermis_Health = BUILDER.comment("Maximum OsVermis health [1-1000]").defineInRange("osvermis health", 32.0D, 1.0D, 1000.0D);
+		Osvermis_Attack = BUILDER.comment("OsVermis strength [1-1000]").defineInRange("osvermis attack", 6.0D, 1.0D, 1000.0D);
 		BUILDER.pop();
 		
 		BUILDER.push("Penghoul");

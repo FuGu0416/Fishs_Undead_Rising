@@ -64,6 +64,10 @@ public class FURConfiguredFeatures {
     public static final ResourceKey<ConfiguredFeature<?, ?>> EMBERWICK_SIMPLE =
             key("emberwick_simple");
 
+    /** Wall-mounted Emberwick Fungus, singles and pairs (see EmberwickWallFeature) */
+    public static final ResourceKey<ConfiguredFeature<?, ?>> EMBERWICK_WALL =
+            key("emberwick_wall");
+
     /** Luminous Filament — ceiling-hanging vines, similar to Cave Vines */
     public static final ResourceKey<ConfiguredFeature<?, ?>> LUMINOUS_FILAMENT =
             key("luminous_filament");
@@ -133,6 +137,10 @@ public class FURConfiguredFeatures {
     /** Meandering still-water stream ("river") along the grotto floor */
     public static final ResourceKey<ConfiguredFeature<?, ?>> GROTTO_STREAM =
             key("grotto_stream");
+
+    /** Luminous Undergrove continuous underground river (see GrottoRiverFeature) */
+    public static final ResourceKey<ConfiguredFeature<?, ?>> GROTTO_RIVER =
+            key("grotto_river");
 
     /** Cave floor smoother — fills height transitions between carver sections */
     public static final ResourceKey<ConfiguredFeature<?, ?>> CAVE_FLOOR_SMOOTHER =
@@ -205,6 +213,9 @@ public class FURConfiguredFeatures {
                 Feature.SIMPLE_BLOCK,
                 new SimpleBlockConfiguration(
                         BlockStateProvider.simple(FURBlockRegistry.EMBERWICK_FUNGUS.get()))));
+
+        context.register(EMBERWICK_WALL, new ConfiguredFeature<>(
+                FURFeatureRegistry.EMBERWICK_WALL.get(), NoneFeatureConfiguration.INSTANCE));
 
         context.register(GLOWSHROOM_SIMPLE, new ConfiguredFeature<>(
                 Feature.SIMPLE_BLOCK,
@@ -383,6 +394,11 @@ public class FURConfiguredFeatures {
                 NoneFeatureConfiguration.INSTANCE
         ));
 
+        context.register(GROTTO_RIVER, new ConfiguredFeature<>(
+                FURFeatureRegistry.GROTTO_RIVER.get(),
+                NoneFeatureConfiguration.INSTANCE
+        ));
+
         // ── Cave floor smoother ───────────────────────────────────────────────
         context.register(CAVE_FLOOR_SMOOTHER, new ConfiguredFeature<>(
                 FURFeatureRegistry.CAVE_FLOOR_SMOOTHER.get(),
@@ -429,27 +445,17 @@ public class FURConfiguredFeatures {
                 NoneFeatureConfiguration.INSTANCE
         ));
 
-        // ── Vegetation clumps (the patch around each giant mushroom) ──────────
-        // Tight RandomPatch clumps of mixed plants (cyan glowshroom + purple glimmercap
-        // + glow plants); the inner feature keeps its own floor/air placement predicate.
-        // Two sizes so the glow-shroom and glimmercap clusters look different.
+        // ── Shroom colonies (the growth around each giant mushroom) ───────────
+        // Groups of one species close to the stem (see ShroomColonyFeature). Two sizes so the
+        // glow-shroom and glimmercap clusters look different. The small one is also what the
+        // Undergrove Heart, mat bonemeal and the surface hint grow.
         context.register(LUMINOUS_CLUSTER_PATCH_SMALL, new ConfiguredFeature<>(
-                Feature.RANDOM_PATCH,
-                new RandomPatchConfiguration(
-                        96,  // tries — smaller clump (+200% fungus density: was 32)
-                        4,   // xz spread (tight)
-                        1,   // y spread (tight)
-                        context.lookup(Registries.PLACED_FEATURE)
-                                .getOrThrow(FURPlacedFeatures.MIXED_FLOOR_INNER))));
+                FURFeatureRegistry.SHROOM_COLONY.get(),
+                new net.minecraft.world.level.levelgen.feature.configurations.CountConfiguration(UniformInt.of(3, 4))));
 
         context.register(LUMINOUS_CLUSTER_PATCH_LARGE, new ConfiguredFeature<>(
-                Feature.RANDOM_PATCH,
-                new RandomPatchConfiguration(
-                        240, // tries — denser/larger clump (+200% fungus density: was 80)
-                        5,   // xz spread (still tight)
-                        2,   // y spread
-                        context.lookup(Registries.PLACED_FEATURE)
-                                .getOrThrow(FURPlacedFeatures.MIXED_FLOOR_INNER))));
+                FURFeatureRegistry.SHROOM_COLONY.get(),
+                new net.minecraft.world.level.levelgen.feature.configurations.CountConfiguration(UniformInt.of(5, 6))));
 
         // Each giant mushroom IS a cluster: the mushroom centerpiece at the origin +
         // a dense clump of mixed plants around it (see LuminousClusterFeature, which

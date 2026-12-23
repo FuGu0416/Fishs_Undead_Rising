@@ -2,7 +2,7 @@
     "type": "minecraft:entity",
     "pools": [
         {
-            "name": "fur:boneworm_base",
+            "name": "fur:osvermis_base",
             "rolls": 4,
             "entries": [
                 {
@@ -50,7 +50,7 @@
             ]
         },
         {
-            "name": "fur:boneworm_poison_spore",
+            "name": "fur:osvermis_poison_spore",
             "rolls": 1,
             "conditions": [
                 {
@@ -68,7 +68,7 @@
             ]
         },
         {
-            "name": "fur:boneworm_acidic_heart",
+            "name": "fur:osvermis_acidic_heart",
             "rolls": 1,
             "conditions": [
                 {
@@ -86,7 +86,7 @@
             ]
         },
         {
-            "name": "fur:boneworm_stained_crown",
+            "name": "fur:osvermis_stained_crown",
             "rolls": 1,
             "conditions": [
                 {

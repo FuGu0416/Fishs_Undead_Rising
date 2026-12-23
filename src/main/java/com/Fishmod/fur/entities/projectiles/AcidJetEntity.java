@@ -14,7 +14,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 
 /**
- * Acid Jet — the Boneworm's default ranged glob (skin 0): on a direct hit, deals the shooter's
+ * Acid Jet — the Osvermis's default ranged glob (skin 0): on a direct hit, deals the shooter's
  * attack damage and inflicts Poison + Corroded. Ported from 1.16.5; built on the mod's
  * {@link EnchantableFireBallEntity} like {@link SludgeJetEntity}, rather than the original's
  * now-unused {@code ProjectileItemEntity} base.

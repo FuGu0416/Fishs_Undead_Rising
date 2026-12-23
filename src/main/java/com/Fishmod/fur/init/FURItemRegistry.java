@@ -243,7 +243,6 @@ public class FURItemRegistry {
         spawnEgg("banshee", FUREntityRegistry.BANSHEE, 0xA2A78D, 0x34363A);
         spawnEgg("beelzebub", FUREntityRegistry.BEELZEBUB, 0x1D1B1C, 0xF4EBDE);
         spawnEgg("bone_trout", FUREntityRegistry.BONE_TROUT, 0xDFDDCB, 0xBBB8A0);
-        spawnEgg("boneworm", FUREntityRegistry.BONEWORM, 0x989898, 0x410E0E);
         spawnEgg("cactoid", FUREntityRegistry.CACTOID, 0x649832, 0xFFF25F);
         spawnEgg("cactyrant", FUREntityRegistry.CACTYRANT, 0x649832, 0x426520);
         spawnEgg("cadavoar", FUREntityRegistry.CADAVOAR, 0x8A9B8A, 0x3E5C5A);
@@ -264,6 +263,7 @@ public class FURItemRegistry {
         spawnEgg("mummy", FUREntityRegistry.MUMMY, 0xE9DAAE, 0x9A8157);
         spawnEgg("mummy_lord", FUREntityRegistry.MUMMY_LORD, 0xFFD396, 0x74644C);
         spawnEgg("mycosis", FUREntityRegistry.MYCOSIS, 0xBCE0AC, 0x83631D);
+        spawnEgg("osvermis", FUREntityRegistry.OSVERMIS, 0x989898, 0x410E0E);
         spawnEgg("parasite", FUREntityRegistry.PARASITE, 0xAAFFEE, 0xBBFFEE);
         spawnEgg("piranha", FUREntityRegistry.PIRANHA, 0x3E3E3E, 0xE34600);
         spawnEgg("ptera", FUREntityRegistry.PTERA, 0x208938, 0xD61717);

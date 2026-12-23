@@ -1,7 +1,7 @@
 {
   "variants": {
     "": {
-      "model": "fur:block/emberwick_fungus"
+      "model": "fur:block/emberwick_fungus_floor"
     }
   }
 }

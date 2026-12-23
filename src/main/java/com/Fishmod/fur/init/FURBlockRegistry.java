@@ -15,6 +15,7 @@ import com.Fishmod.fur.block.LuminousMyceliumBlock;
 import com.Fishmod.fur.block.MycelialMatBlock;
 import com.Fishmod.fur.block.MycelialTendrilsBlock;
 import com.Fishmod.fur.block.EmberwickFungusBlock;
+import com.Fishmod.fur.block.EmberwickWallFungusBlock;
 import com.Fishmod.fur.block.MycelialVeinBlock;
 import com.Fishmod.fur.block.EnigmothEggBlock;
 import com.Fishmod.fur.block.InfestedBlock;
@@ -26,8 +27,10 @@ import com.Fishmod.fur.block.TombStoneBlock;
 import com.Fishmod.fur.item.DreamcatcherItem;
 import com.Fishmod.fur.item.ScarecrowHeadItem;
 
+import net.minecraft.core.Direction;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.StandingAndWallBlockItem;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -48,6 +51,8 @@ public class FURBlockRegistry {
 	public static final RegistryObject<Block> DREAMCATCHER = registerBlocks("dreamcatcher", () -> new DreamcatcherBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(0.4F).sound(SoundType.WOOL).noOcclusion().noCollission().pushReaction(PushReaction.DESTROY).emissiveRendering((state, world, pos) -> state.getValue(DreamcatcherBlock.CHARGE) >= 3)));
 	public static final RegistryObject<Block> ECTOPLASM_BLOCK = registerBlocks("ectoplasm_block", () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).speedFactor(0.4F).noOcclusion().sound(SoundType.NETHER_BRICKS)));
 	public static final RegistryObject<Block> EMBERWICK_FUNGUS = registerBlocks("emberwick_fungus", () -> new EmberwickFungusBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).replaceable().noCollission().noOcclusion().instabreak().sound(SoundType.GRASS).offsetType(BlockBehaviour.OffsetType.XZ).ignitedByLava().pushReaction(PushReaction.DESTROY).lightLevel(state -> 8)));
+	// No item of its own: placed by the emberwick_fungus item, and shares its loot table.
+	public static final RegistryObject<Block> EMBERWICK_WALL_FUNGUS = DEF_REG.register("emberwick_wall_fungus", () -> new EmberwickWallFungusBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).replaceable().noCollission().noOcclusion().instabreak().sound(SoundType.GRASS).ignitedByLava().pushReaction(PushReaction.DESTROY).lightLevel(state -> 8).lootFrom(EMBERWICK_FUNGUS)));
 	public static final RegistryObject<Block> ENIGMOTH_EGG = registerBlocks("enigmoth_egg", () -> new EnigmothEggBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).lightLevel(state -> 3).strength(0.5F).sound(SoundType.METAL).noOcclusion().randomTicks().pushReaction(PushReaction.DESTROY)));
 	public static final RegistryObject<Block> GLIMMERCAP = registerBlocks("glimmercap", () -> new GlimmercapBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_MAGENTA).replaceable().noCollission().noOcclusion().instabreak().sound(SoundType.GRASS).offsetType(BlockBehaviour.OffsetType.XYZ).ignitedByLava().pushReaction(PushReaction.DESTROY).lightLevel(state -> 8)));
     public static final RegistryObject<Block> GLIMMERCAP_BLOCK_CAP = registerBlocks("glimmercap_block_cap", () -> new FURHugeShroomBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_MAGENTA).strength(0.2F).sound(SoundType.SHROOMLIGHT).lightLevel(state -> 10)));
@@ -81,6 +86,8 @@ public class FURBlockRegistry {
         	FURItemRegistry.DEF_REG.register(name, () -> new BlockItem(blockObj.get(), new Item.Properties().fireResistant()));
         } else if (name.equals("dreamcatcher")) {
         	FURItemRegistry.DEF_REG.register(name, () -> new DreamcatcherItem(blockObj.get(), new Item.Properties()));
+        } else if (name.equals("emberwick_fungus")) {
+        	FURItemRegistry.DEF_REG.register(name, () -> new StandingAndWallBlockItem(blockObj.get(), EMBERWICK_WALL_FUNGUS.get(), new Item.Properties(), Direction.DOWN));
         } else {
         	FURItemRegistry.DEF_REG.register(name, () -> new BlockItem(blockObj.get(), new Item.Properties()));
         }

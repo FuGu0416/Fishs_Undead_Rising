@@ -1,7 +1,0 @@
-{
-  "parent": "fur:block/emissive_cross",
-  "textures": {
-    "cross": "fur:block/emberwick_fungus",
-    "cross_e": "fur:block/emberwick_fungus_e"
-  }
-}

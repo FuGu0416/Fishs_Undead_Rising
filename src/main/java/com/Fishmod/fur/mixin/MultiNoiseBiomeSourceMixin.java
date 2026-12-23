@@ -29,9 +29,12 @@ public class MultiNoiseBiomeSourceMixin implements FURMultiNoiseBiomeSourceAcces
     // radius, satellite lobes up to ~32 blocks from center) so that vanilla biome
     // features (e.g. lush cave vegetation) cannot generate inside the carved space.
     private static final int  CELL_SIZE = 32;           // biome quarts per cell side
-    private static final int  CELL_MASK = CELL_SIZE - 1;
     private static final long RARITY    = 4L;           // 1 in 4 cells has a patch
     private static final int  RADIUS_SQ = 64;           // 8-quart radius = 32-block radius
+    // Luminous Undergrove patches are 3x wider so its underground river has room to run. The cell is
+    // scaled by the same factor, which keeps the biome's share of the world unchanged.
+    private static final int  LUMINOUS_CELL_SIZE = 96;
+    private static final int  LUMINOUS_RADIUS_SQ = 24 * 24;     // 24-quart radius = 96-block radius
 
     // Per-biome salts decorrelate the two patch grids from each other — without this,
     // Luminous Undergrove and Carrion Hollow would always host their patches in the exact
@@ -63,7 +66,7 @@ public class MultiNoiseBiomeSourceMixin implements FURMultiNoiseBiomeSourceAcces
         if (fur_luminousHolder != null
                 && temperature >= 0.2F && temperature <= 0.9F
                 && humidity >= 0.1F
-                && isInPatch(fur_worldSeed, x, z, LUMINOUS_SALT)) {
+                && isInPatch(fur_worldSeed, x, z, LUMINOUS_SALT, LUMINOUS_CELL_SIZE, LUMINOUS_RADIUS_SQ)) {
             cir.setReturnValue(fur_luminousHolder);
             return;
         }
@@ -71,7 +74,7 @@ public class MultiNoiseBiomeSourceMixin implements FURMultiNoiseBiomeSourceAcces
         if (fur_carrionHollowHolder != null
                 && temperature >= -1.0F && temperature < 0.2F
                 && humidity >= -1.0F && humidity < 0.1F
-                && isInPatch(fur_worldSeed, x, z, CARRION_HOLLOW_SALT)) {
+                && isInPatch(fur_worldSeed, x, z, CARRION_HOLLOW_SALT, CELL_SIZE, RADIUS_SQ)) {
             cir.setReturnValue(fur_carrionHollowHolder);
         }
     }
@@ -79,10 +82,10 @@ public class MultiNoiseBiomeSourceMixin implements FURMultiNoiseBiomeSourceAcces
     // Returns true if (x, z) falls within a patch of this salt's grid.
     // Checks the owning cell and all 8 neighbors so patches whose centers sit
     // near a cell boundary are never clipped.
-    private static boolean isInPatch(long seed, int x, int z, long salt) {
+    private static boolean isInPatch(long seed, int x, int z, long salt, int cellSize, int radiusSq) {
         seed ^= salt;
-        int cellX = Math.floorDiv(x, CELL_SIZE);
-        int cellZ = Math.floorDiv(z, CELL_SIZE);
+        int cellX = Math.floorDiv(x, cellSize);
+        int cellZ = Math.floorDiv(z, cellSize);
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
                 int cx = cellX + dx;
@@ -92,9 +95,9 @@ public class MultiNoiseBiomeSourceMixin implements FURMultiNoiseBiomeSourceAcces
                 if (Long.remainderUnsigned(h, RARITY) != 0L) continue;
                 // Jitter the patch center within the cell
                 long jh = mixHash(h ^ 0xDEADBEEFCAFEBABEL, cx, cz);
-                int px = cx * CELL_SIZE + (int)(jh         & (long) CELL_MASK);
-                int pz = cz * CELL_SIZE + (int)((jh >>> 32) & (long) CELL_MASK);
-                if ((x - px) * (x - px) + (z - pz) * (z - pz) <= RADIUS_SQ) return true;
+                int px = cx * cellSize + (int) Math.floorMod(jh & 0xFFFFFFFFL, (long) cellSize);
+                int pz = cz * cellSize + (int) Math.floorMod(jh >>> 32, (long) cellSize);
+                if ((x - px) * (x - px) + (z - pz) * (z - pz) <= radiusSq) return true;
             }
         }
         return false;

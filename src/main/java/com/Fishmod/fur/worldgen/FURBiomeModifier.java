@@ -54,8 +54,9 @@ public class FURBiomeModifier {
 	public static final ResourceKey<BiomeModifier> ADD_SHROOMLORD = registerKey("add_shroomlord");
 	public static final ResourceKey<BiomeModifier> ADD_LUMINOUS_BAT = registerKey("add_luminous_bat");
 	public static final ResourceKey<BiomeModifier> ADD_LUMINOUS_GLOW_SQUID = registerKey("add_luminous_glow_squid");
-	public static final ResourceKey<BiomeModifier> ADD_BONEWORM = registerKey("add_boneworm");
-	public static final ResourceKey<BiomeModifier> ADD_BONEWORM_SOUL_SAND_VALLEY = registerKey("add_boneworm_soul_sand_valley");
+	public static final ResourceKey<BiomeModifier> ADD_OSVERMIS = registerKey("add_osvermis");
+	public static final ResourceKey<BiomeModifier> ADD_OSVERMIS_DESERT = registerKey("add_osvermis_desert");
+	public static final ResourceKey<BiomeModifier> ADD_OSVERMIS_SOUL_SAND_VALLEY = registerKey("add_osvermis_soul_sand_valley");
 	public static final ResourceKey<BiomeModifier> ADD_CADAVOAR = registerKey("add_cadavoar");
 	public static final ResourceKey<BiomeModifier> ADD_LAMPREY = registerKey("add_lamprey");
 	public static final ResourceKey<BiomeModifier> ADD_SKELETON_CARRION_HOLLOW = registerKey("add_skeleton_carrion_hollow");
@@ -126,10 +127,10 @@ public class FURBiomeModifier {
         addSpawn(context, ADD_VOID_GLIDER, HolderSet.direct(biomes.getOrThrow(Biomes.THE_END), biomes.getOrThrow(Biomes.END_HIGHLANDS), biomes.getOrThrow(Biomes.END_MIDLANDS), biomes.getOrThrow(Biomes.END_BARRENS), biomes.getOrThrow(Biomes.SMALL_END_ISLANDS)),
                 new MobSpawnSettings.SpawnerData(FUREntityRegistry.VOID_GLIDER.get(), 1, 1, 1));
         addSpawn(context, ADD_FLAREFLY, HolderSet.direct(biomes.getOrThrow(Biomes.WARPED_FOREST)),
-                new MobSpawnSettings.SpawnerData(FUREntityRegistry.FLAREFLY.get(), 2, 4, 8));
+                new MobSpawnSettings.SpawnerData(FUREntityRegistry.FLAREFLY.get(), 2, 2, 4));
         // Higher weight in Lush Caves / Luminous Undergrove than its original Warped Forest spawn.
         addSpawn(context, ADD_FLAREFLY_CAVES, HolderSet.direct(biomes.getOrThrow(Biomes.LUSH_CAVES), biomes.getOrThrow(FURBiomesRegistry.LUMINOUS_UNDERGROVE)),
-                new MobSpawnSettings.SpawnerData(FUREntityRegistry.FLAREFLY.get(), 10, 4, 8));
+                new MobSpawnSettings.SpawnerData(FUREntityRegistry.FLAREFLY.get(), 10, 2, 4));
         // 1.16.5 spawned the Grave Robber only at desert structures (pyramid / desert tomb) via
         // StructureSpawnListGatherEvent. Those structures aren't ported, so this approximates it with a
         // sparse ambient desert spawn (the Grave Robber also appears in raids as a Raider).
@@ -142,14 +143,18 @@ public class FURBiomeModifier {
         // Re-themed as the Shroomlord: it now spawns in the Luminous Undergrove cave biome
         // (alongside the Shroomling), not the original 1.16.5 swamp.
         addSpawn(context, ADD_SHROOMLORD, HolderSet.direct(biomes.getOrThrow(FURBiomesRegistry.LUMINOUS_UNDERGROVE)),
-                new MobSpawnSettings.SpawnerData(FUREntityRegistry.SHROOMLORD.get(), 15, 1, 2));
-        // Exclusive to Carrion Hollow (was any sandy Overworld biome, rate 20).
-        addSpawn(context, ADD_BONEWORM, HolderSet.direct(biomes.getOrThrow(FURBiomesRegistry.CARRION_HOLLOW)),
-                new MobSpawnSettings.SpawnerData(FUREntityRegistry.BONEWORM.get(), 20, 1, 2));
+                new MobSpawnSettings.SpawnerData(FUREntityRegistry.SHROOMLORD.get(), 20, 1, 2));
+        // Carrion Hollow (was any sandy Overworld biome, rate 20).
+        addSpawn(context, ADD_OSVERMIS, HolderSet.direct(biomes.getOrThrow(FURBiomesRegistry.CARRION_HOLLOW)),
+                new MobSpawnSettings.SpawnerData(FUREntityRegistry.OSVERMIS.get(), 20, 1, 2));
+        // Restored: the original 1.16.5 desert spawn (part of its "any sandy Overworld biome" rate-20
+        // spawn), on top of the Carrion Hollow-exclusive spawn added above.
+        addSpawn(context, ADD_OSVERMIS_DESERT, biomes.getOrThrow(Tags.Biomes.IS_DESERT),
+                new MobSpawnSettings.SpawnerData(FUREntityRegistry.OSVERMIS.get(), 20, 1, 2));
         // Restored: the Soul Sand Valley spawn is what naturally triggers the fire-immune "Flame Jet"
-        // skin (BoneWormEntity#finalizeSpawn sets it when spawned in Biomes.SOUL_SAND_VALLEY).
-        addSpawn(context, ADD_BONEWORM_SOUL_SAND_VALLEY, HolderSet.direct(biomes.getOrThrow(Biomes.SOUL_SAND_VALLEY)),
-                new MobSpawnSettings.SpawnerData(FUREntityRegistry.BONEWORM.get(), 2, 1, 2));
+        // skin (OsvermisEntity#finalizeSpawn sets it when spawned in Biomes.SOUL_SAND_VALLEY).
+        addSpawn(context, ADD_OSVERMIS_SOUL_SAND_VALLEY, HolderSet.direct(biomes.getOrThrow(Biomes.SOUL_SAND_VALLEY)),
+                new MobSpawnSettings.SpawnerData(FUREntityRegistry.OSVERMIS.get(), 2, 1, 2));
         // Exclusive to Carrion Hollow (was any forest Overworld biome, rate 15, group 4-8).
         addSpawn(context, ADD_CADAVOAR, HolderSet.direct(biomes.getOrThrow(FURBiomesRegistry.CARRION_HOLLOW)),
                 new MobSpawnSettings.SpawnerData(FUREntityRegistry.CADAVOAR.get(), 15, 4, 8));

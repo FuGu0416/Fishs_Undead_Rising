@@ -10,7 +10,7 @@ import com.Fishmod.fur.client.renderer.FURItemRenderProperties;
 import com.Fishmod.fur.client.renderer.blockentity.ScarecrowHeadTileEntityRenderer;
 import com.Fishmod.fur.client.renderer.entity.AvatonRenderer;
 import com.Fishmod.fur.client.renderer.entity.BansheeRenderer;
-import com.Fishmod.fur.client.renderer.entity.BoneWormRenderer;
+import com.Fishmod.fur.client.renderer.entity.OsvermisRenderer;
 import com.Fishmod.fur.client.renderer.entity.CactoidRenderer;
 import com.Fishmod.fur.client.renderer.entity.CadavoarRenderer;
 import com.Fishmod.fur.client.renderer.entity.ShroomlingRenderer;
@@ -141,7 +141,7 @@ public class ClientProxy extends CommonProxy {
         EntityRenderers.register(FUREntityRegistry.BEELZEBUBPUPA.get(), BeelzebubPupaRenderer::new);
         EntityRenderers.register(FUREntityRegistry.SHROOMLORD.get(), ShroomLordRenderer::new);
         EntityRenderers.register(FUREntityRegistry.SKELETONKING.get(), SkeletonKingRenderer::new);
-        EntityRenderers.register(FUREntityRegistry.BONEWORM.get(), BoneWormRenderer::new);
+        EntityRenderers.register(FUREntityRegistry.OSVERMIS.get(), OsvermisRenderer::new);
         EntityRenderers.register(FUREntityRegistry.CADAVOAR.get(), CadavoarRenderer::new);
 
     	EntityRenderers.register(FUREntityRegistry.CACTUS_THORN.get(), CactusThornRenderer::new);

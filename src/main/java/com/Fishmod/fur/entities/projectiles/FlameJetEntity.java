@@ -14,7 +14,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 
 /**
- * Flame Jet — the Boneworm's Soul Sand Valley-variant ranged glob (skin 1): on a direct hit,
+ * Flame Jet — the Osvermis's Soul Sand Valley-variant ranged glob (skin 1): on a direct hit,
  * deals the shooter's attack damage and sets the victim ablaze, and ignites the block it lands
  * on (respecting mobGriefing), matching vanilla SmallFireball's block-hit behaviour. Ported from
  * 1.16.5; built on the mod's {@link EnchantableFireBallEntity} like {@link SludgeJetEntity}/

@@ -355,39 +355,39 @@
 		"sounds": [{"name": "fur:entity/unburied/death","stream": true}]
 	},
 	
-	"boneworm_ambient":
+	"osvermis_ambient":
 	{
 		"category": "hostile",
-		"subtitle": "entity_boneworm_ambient",
-		"sounds": [{"name": "fur:entity/boneworm/ambient","stream": true}]
+		"subtitle": "entity_osvermis_ambient",
+		"sounds": [{"name": "fur:entity/osvermis/ambient","stream": true}]
 	},
 	
-	"boneworm_attack":
+	"osvermis_attack":
 	{
 		"category": "hostile",
-		"subtitle": "entity_boneworm_attack",
-		"sounds": [{"name": "fur:entity/boneworm/attack","stream": true}]
+		"subtitle": "entity_osvermis_attack",
+		"sounds": [{"name": "fur:entity/osvermis/attack","stream": true}]
 	},
 	
-	"boneworm_burrow":
+	"osvermis_burrow":
 	{
 		"category": "hostile",
-		"subtitle": "entity_boneworm_burrow",
-		"sounds": [{"name": "fur:entity/boneworm/burrow","stream": true}]
+		"subtitle": "entity_osvermis_burrow",
+		"sounds": [{"name": "fur:entity/osvermis/burrow","stream": true}]
 	},
 	
-	"boneworm_hurt":
+	"osvermis_hurt":
 	{
 		"category": "hostile",
-		"subtitle": "entity_boneworm_hurt",
-		"sounds": [{"name": "fur:entity/boneworm/hurt","stream": true}]
+		"subtitle": "entity_osvermis_hurt",
+		"sounds": [{"name": "fur:entity/osvermis/hurt","stream": true}]
 	},
 	
-	"boneworm_death":
+	"osvermis_death":
 	{
 		"category": "hostile",
-		"subtitle": "entity_boneworm_death",
-		"sounds": [{"name": "fur:entity/boneworm/death","stream": true}]
+		"subtitle": "entity_osvermis_death",
+		"sounds": [{"name": "fur:entity/osvermis/death","stream": true}]
 	},
 
 	"pingu_ambient":

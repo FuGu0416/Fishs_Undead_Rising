@@ -270,13 +270,13 @@ public class FUREntityTypeTagsProvider extends ForgeEntityTypeTagsProvider {
 		        .add(FUREntityRegistry.AVATON.get())
 		        .add(FUREntityRegistry.BANSHEE.get())
 		        .add(FUREntityRegistry.BEELZEBUB.get())
-		        .add(FUREntityRegistry.BONEWORM.get())
 		        .add(FUREntityRegistry.ENIGMOTH.get())
 		        .add(FUREntityRegistry.FOGLET.get())
 		        .add(FUREntityRegistry.FRIGID.get())
 		        .add(FUREntityRegistry.GHOUL.get())
 		        .add(FUREntityRegistry.MUMMY.get())
 		        .add(FUREntityRegistry.MYCOSIS.get())
+		        .add(FUREntityRegistry.OSVERMIS.get())
 		        .add(FUREntityRegistry.SCARECROW.get())
 		        .add(FUREntityRegistry.SEAHAG.get())
 		        .add(FUREntityRegistry.UNDERTAKER.get())
@@ -337,7 +337,7 @@ public class FUREntityTypeTagsProvider extends ForgeEntityTypeTagsProvider {
         		.add(FUREntityRegistry.WENDIGO.get());
         tag(EntityTypeTags.SKELETONS)
                 .add(FUREntityRegistry.SKELETONKING.get())
-                .add(FUREntityRegistry.BONEWORM.get())
+                .add(FUREntityRegistry.OSVERMIS.get())
                 .add(FUREntityRegistry.FORSAKEN.get());
     }
 }

@@ -4,10 +4,10 @@
             "item": "fur:acidic_heart"
         },
         "title": {
-            "translate": "advancements.fur.kill_boneworm.title"
+            "translate": "advancements.fur.kill_osvermis.title"
         },
         "description": {
-            "translate": "advancements.fur.kill_boneworm.description"
+            "translate": "advancements.fur.kill_osvermis.description"
         }
     },
     "parent": "fur:root",
@@ -16,7 +16,7 @@
             "trigger": "minecraft:player_killed_entity",
 			    "conditions": {
 					"entity": {
-						"type": "fur:boneworm"
+						"type": "fur:osvermis"
 			        }
 			      }
         }

@@ -16,7 +16,8 @@ import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 
 /**
- * A meandering, still-water stream along the grotto floor — a "river" for the Luminous Undergrove.
+ * A meandering, still-water stream along the grotto floor — used by Carrion Hollow
+ * (the Luminous Undergrove uses {@link GrottoRiverFeature} instead).
  *
  * <p>It traces a wandering path from the origin, following the cave floor, and stamps a small channel
  * disc at each step. The whole channel is then filled with <em>source</em> water (no flowing water, which

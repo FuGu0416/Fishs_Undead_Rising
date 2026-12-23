@@ -26,6 +26,9 @@ public class FURBlockTagsProvider extends BlockTagsProvider {
      *  everything vanilla moss replaces, plus ores so they don't poke through the mat. */
     public static final TagKey<Block> MAT_REPLACEABLE = TagKey.create(Registries.BLOCK, new ResourceLocation(mod_LavaCow.MODID, "mat_replaceable"));
 
+    /** Cave wall blocks the wall Emberwick Fungus may generate on. */
+    public static final TagKey<Block> EMBERWICK_WALL_SUPPORT = TagKey.create(Registries.BLOCK, new ResourceLocation(mod_LavaCow.MODID, "emberwick_wall_support"));
+
     /** Blocks GraveRobberEntity's flavor-loot goal will walk to and mime digging/opening —
      *  purely cosmetic, no block/NBT changes. Tagged (not hardcoded) so more block types
      *  can be added later without touching the goal's code. */
@@ -38,6 +41,8 @@ public class FURBlockTagsProvider extends BlockTagsProvider {
     protected void addTags(HolderLookup.@NotNull Provider lookupProvider) {
     	this.tag(SALAMANDER_EGG_HATCH_BOOST).add(Blocks.MAGMA_BLOCK, FURBlockRegistry.SOUL_FURNACE.get());
     	this.tag(MAT_REPLACEABLE).addTag(BlockTags.MOSS_REPLACEABLE).addTag(Tags.Blocks.ORES);
+    	this.tag(EMBERWICK_WALL_SUPPORT).addTag(BlockTags.BASE_STONE_OVERWORLD).addTag(BlockTags.DIRT)
+    			.add(Blocks.CALCITE, Blocks.SMOOTH_BASALT, Blocks.DRIPSTONE_BLOCK, Blocks.CLAY);
     	this.tag(TOMB_LOOT_FLAVOR).add(Blocks.SUSPICIOUS_SAND, Blocks.DECORATED_POT);
 
     	// These three all call requiresCorrectToolForDrops() at registration but were never added to

@@ -69,7 +69,7 @@ public class FURLuminousUndergroveBiome {
         genBuilder.addFeature(GenerationStep.Decoration.LAKES,
                 placedFeatures.getOrThrow(FURPlacedFeatures.SMALL_POOL));
         genBuilder.addFeature(GenerationStep.Decoration.LAKES,
-                placedFeatures.getOrThrow(FURPlacedFeatures.GROTTO_STREAM));
+                placedFeatures.getOrThrow(FURPlacedFeatures.GROTTO_RIVER));
         genBuilder.addFeature(GenerationStep.Decoration.FLUID_SPRINGS,
                 placedFeatures.getOrThrow(FURPlacedFeatures.SPRING_WATER));
 
@@ -95,6 +95,9 @@ public class FURLuminousUndergroveBiome {
         // chunk's Luminous Undergrove pocket, so players notice the biome is down there. See
         // FURPlacedFeatures.UNDERGROVE_SURFACE_HINT for why it has no BiomeFilter.
         genBuilder.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, placedFeatures.getOrThrow(FURPlacedFeatures.UNDERGROVE_SURFACE_HINT));
+
+        // Walls: scattered Emberwick Fungus, glow-lichen style
+        genBuilder.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, placedFeatures.getOrThrow(FURPlacedFeatures.EMBERWICK_WALL));
 
         // ── Visual effects ────────────────────────────────────────────────────
         BiomeSpecialEffects.Builder effectsBuilder = new BiomeSpecialEffects.Builder()

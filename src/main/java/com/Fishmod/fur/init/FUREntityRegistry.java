@@ -1,7 +1,7 @@
 package com.Fishmod.fur.init;
 
 import com.Fishmod.fur.mod_LavaCow;
-import com.Fishmod.fur.entities.BoneWormEntity;
+import com.Fishmod.fur.entities.OsvermisEntity;
 import com.Fishmod.fur.entities.CactyrantEntity;
 import com.Fishmod.fur.entities.CadavoarEntity;
 import com.Fishmod.fur.entities.FogletEntity;
@@ -89,7 +89,6 @@ public class FUREntityRegistry {
 	public static final RegistryObject<EntityType<BeelzebubEntity>> BEELZEBUB = DEF_REG.register("beelzebub", () -> (EntityType<BeelzebubEntity>) EntityType.Builder.of(BeelzebubEntity::new, MobCategory.MONSTER).sized(1.6F, 1.0F).setTrackingRange(8).build("beelzebub"));
 	public static final RegistryObject<EntityType<CocoonEntity>> BEELZEBUBPUPA = DEF_REG.register("beelzebubpupa", () -> (EntityType<CocoonEntity>) EntityType.Builder.of(CocoonEntity::new, MobCategory.MONSTER).sized(0.8F, 1.0F).setTrackingRange(8).build("beelzebubpupa"));
 	public static final RegistryObject<EntityType<UndeadFishEntity>> BONE_TROUT = DEF_REG.register("bone_trout", () -> (EntityType<UndeadFishEntity>) EntityType.Builder.of(UndeadFishEntity::new, MobCategory.WATER_AMBIENT).sized(0.5F, 0.3F).setTrackingRange(4).build("bone_trout"));
-	public static final RegistryObject<EntityType<BoneWormEntity>> BONEWORM = DEF_REG.register("boneworm", () -> (EntityType<BoneWormEntity>) EntityType.Builder.of(BoneWormEntity::new, MobCategory.MONSTER).sized(0.8F, 2.0F).setTrackingRange(8).build("boneworm"));
 	public static final RegistryObject<EntityType<CactoidEntity>> CACTOID = DEF_REG.register("cactoid", () -> (EntityType<CactoidEntity>) EntityType.Builder.of(CactoidEntity::new, MobCategory.MONSTER).sized(0.5F, 1.1F).setTrackingRange(8).build("cactoid"));
 	public static final RegistryObject<EntityType<CactyrantEntity>> CACTYRANT = DEF_REG.register("cactyrant", () -> (EntityType<CactyrantEntity>) EntityType.Builder.of(CactyrantEntity::new, MobCategory.MONSTER).sized(1.3F, 2.8F).setTrackingRange(8).build("cactyrant"));
 	public static final RegistryObject<EntityType<CadavoarEntity>> CADAVOAR = DEF_REG.register("cadavoar", () -> (EntityType<CadavoarEntity>) EntityType.Builder.of(CadavoarEntity::new, MobCategory.MONSTER).sized(1.6F, 1.8F).setTrackingRange(8).build("cadavoar"));
@@ -110,6 +109,7 @@ public class FUREntityRegistry {
 	public static final RegistryObject<EntityType<MummyEntity>> MUMMY = DEF_REG.register("mummy", () -> (EntityType<MummyEntity>) EntityType.Builder.of(MummyEntity::new, MobCategory.MONSTER).sized(1.0F, 1.95F).setTrackingRange(8).build("mummy"));
 	public static final RegistryObject<EntityType<MummyLordEntity>> MUMMY_LORD = DEF_REG.register("mummy_lord", () -> (EntityType<MummyLordEntity>) EntityType.Builder.of(MummyLordEntity::new, MobCategory.MONSTER).sized(1.2F, 2.4F).setTrackingRange(8).build("mummy_lord"));
 	public static final RegistryObject<EntityType<MycosisEntity>> MYCOSIS = DEF_REG.register("mycosis", () -> (EntityType<MycosisEntity>) EntityType.Builder.of(MycosisEntity::new, MobCategory.MONSTER).sized(1.0F, 1.95F).setTrackingRange(8).build("mycosis"));
+	public static final RegistryObject<EntityType<OsvermisEntity>> OSVERMIS = DEF_REG.register("osvermis", () -> (EntityType<OsvermisEntity>) EntityType.Builder.of(OsvermisEntity::new, MobCategory.MONSTER).sized(0.8F, 2.0F).setTrackingRange(8).build("osvermis"));
 	public static final RegistryObject<EntityType<ParasiteEntity>> PARASITE = DEF_REG.register("parasite", () -> (EntityType<ParasiteEntity>) EntityType.Builder.of(ParasiteEntity::new, MobCategory.MONSTER).sized(0.8F, 0.3F).setTrackingRange(8).build("parasite"));
 	public static final RegistryObject<EntityType<PiranhaEntity>> PIRANHA = DEF_REG.register("piranha", () -> (EntityType<PiranhaEntity>) EntityType.Builder.of(PiranhaEntity::new, MobCategory.WATER_AMBIENT).sized(0.7F, 0.5F).setTrackingRange(8).build("piranha"));
 	public static final RegistryObject<EntityType<PteraEntity>> PTERA = DEF_REG.register("ptera", () -> (EntityType<PteraEntity>) EntityType.Builder.of(PteraEntity::new, MobCategory.MONSTER).sized(1.6F, 0.8F).setTrackingRange(8).build("ptera"));
@@ -163,7 +163,6 @@ public class FUREntityRegistry {
         event.register(BANSHEE.get(), SpawnPlacements.Type.NO_RESTRICTIONS, Heightmap.Types.MOTION_BLOCKING, FloatingMobEntity::checkBansheeSpawnRules, SpawnPlacementRegisterEvent.Operation.AND);
         event.register(BEELZEBUB.get(), SpawnPlacements.Type.NO_RESTRICTIONS, Heightmap.Types.MOTION_BLOCKING, BeelzebubEntity::checkBeelzebubSpawnRules, SpawnPlacementRegisterEvent.Operation.AND);
         event.register(BONE_TROUT.get(), SpawnPlacements.Type.IN_WATER, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, UndeadFishEntity::checkBoneTroutSpawnRules, SpawnPlacementRegisterEvent.Operation.AND);
-        event.register(BONEWORM.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, BoneWormEntity::checkBoneWormSpawnRules, SpawnPlacementRegisterEvent.Operation.AND);
         event.register(CADAVOAR.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, CadavoarEntity::checkCadavoarSpawnRules, SpawnPlacementRegisterEvent.Operation.AND);
         event.register(CACTOID.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, CactoidEntity::checkCactoidSpawnRules, SpawnPlacementRegisterEvent.Operation.AND);
         event.register(CACTYRANT.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, CactyrantEntity::checkCactyrantSpawnRules, SpawnPlacementRegisterEvent.Operation.AND);
@@ -185,6 +184,7 @@ public class FUREntityRegistry {
         event.register(MUMMY.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, MummyEntity::checkMummySpawnRules, SpawnPlacementRegisterEvent.Operation.AND);
         event.register(MUMMY_LORD.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, MummyLordEntity::checkMummyLordSpawnRules, SpawnPlacementRegisterEvent.Operation.AND);
         event.register(MYCOSIS.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING, MycosisEntity::checkMycosisSpawnRules, SpawnPlacementRegisterEvent.Operation.AND);
+        event.register(OSVERMIS.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, OsvermisEntity::checkOsvermisSpawnRules, SpawnPlacementRegisterEvent.Operation.AND);
         event.register(PARASITE.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ParasiteEntity::checkMonsterSpawnRules, SpawnPlacementRegisterEvent.Operation.AND);
         event.register(PIRANHA.get(), SpawnPlacements.Type.IN_WATER, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, PiranhaEntity::checkPiranhaSpawnRules, SpawnPlacementRegisterEvent.Operation.AND);
         event.register(PTERA.get(), SpawnPlacements.Type.NO_RESTRICTIONS, Heightmap.Types.MOTION_BLOCKING, PteraEntity::checkPteraSpawnRules, SpawnPlacementRegisterEvent.Operation.AND);
@@ -218,7 +218,6 @@ public class FUREntityRegistry {
         event.put(BEELZEBUB.get(), BeelzebubEntity.createAttributes().build());
         event.put(BEELZEBUBPUPA.get(), CocoonEntity.createAttributes().build());
         event.put(BONE_TROUT.get(), Cod.createAttributes().build());
-        event.put(BONEWORM.get(), BoneWormEntity.createAttributes().build());
         event.put(CACTOID.get(), CactoidEntity.createAttributes().build());
         event.put(CACTYRANT.get(), CactyrantEntity.createAttributes().build());
         event.put(CADAVOAR.get(), CadavoarEntity.createAttributes().build());
@@ -239,6 +238,7 @@ public class FUREntityRegistry {
         event.put(MUMMY.get(), MummyEntity.createAttributes().build());
         event.put(MUMMY_LORD.get(), MummyLordEntity.createAttributes().build());
         event.put(MYCOSIS.get(), MycosisEntity.createAttributes().build());
+        event.put(OSVERMIS.get(), OsvermisEntity.createAttributes().build());
         event.put(PARASITE.get(), ParasiteEntity.createAttributes().build());
         event.put(PIRANHA.get(), PiranhaEntity.createAttributes().build());
         event.put(PTERA.get(), PteraEntity.createAttributes().build());

@@ -305,11 +305,11 @@
         ]
       }
     },
-    "fur:boneworm": {
+    "fur:osvermis": {
       "trigger": "minecraft:player_killed_entity",
       "conditions": {
         "entity": [
-          { "condition": "minecraft:entity_properties", "entity": "this", "predicate": { "type": "fur:boneworm" } }
+          { "condition": "minecraft:entity_properties", "entity": "this", "predicate": { "type": "fur:osvermis" } }
         ]
       }
     },
@@ -591,7 +591,7 @@
       "minecraft:wither_skeleton", "minecraft:wither", "minecraft:zoglin", "minecraft:zombie_villager",
       "minecraft:zombie", "minecraft:zombified_piglin",
       "fur:avaton", "fur:banshee", "fur:beelzebub", "fur:beelzebubpupa",
-      "fur:boneworm", "fur:cactoid", "fur:cactyrant", "fur:cocoon",
+      "fur:osvermis", "fur:cactoid", "fur:cactyrant", "fur:cocoon",
       "fur:enigmoth", "fur:flarefly", "fur:foglet", "fur:frigid",
       "fur:ghoul", "fur:graverobber", "fur:imp", "fur:isnachi",
       "fur:mimic", "fur:mummy", "fur:mummy_lord", "fur:mycosis",

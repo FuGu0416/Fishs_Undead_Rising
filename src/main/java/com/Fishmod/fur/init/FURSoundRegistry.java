@@ -76,11 +76,11 @@ public class FURSoundRegistry {
 	public static final RegistryObject<SoundEvent> UNBURIED_HURT = addSoundEvent("unburied_hurt");
 	public static final RegistryObject<SoundEvent> UNBURIED_DEATH = addSoundEvent("unburied_death");
 	
-	public static final RegistryObject<SoundEvent> BONEWORM_AMBIENT = addSoundEvent("boneworm_ambient");
-	public static final RegistryObject<SoundEvent> BONEWORM_ATTACK = addSoundEvent("boneworm_attack");
-	public static final RegistryObject<SoundEvent> BONEWORM_BURROW = addSoundEvent("boneworm_burrow");
-	public static final RegistryObject<SoundEvent> BONEWORM_HURT = addSoundEvent("boneworm_hurt");
-	public static final RegistryObject<SoundEvent> BONEWORM_DEATH = addSoundEvent("boneworm_death");
+	public static final RegistryObject<SoundEvent> OSVERMIS_AMBIENT = addSoundEvent("osvermis_ambient");
+	public static final RegistryObject<SoundEvent> OSVERMIS_ATTACK = addSoundEvent("osvermis_attack");
+	public static final RegistryObject<SoundEvent> OSVERMIS_BURROW = addSoundEvent("osvermis_burrow");
+	public static final RegistryObject<SoundEvent> OSVERMIS_HURT = addSoundEvent("osvermis_hurt");
+	public static final RegistryObject<SoundEvent> OSVERMIS_DEATH = addSoundEvent("osvermis_death");
 	
 	public static final RegistryObject<SoundEvent> PINGU_AMBIENT = addSoundEvent("pingu_ambient");
 	public static final RegistryObject<SoundEvent> PINGU_HURT = addSoundEvent("pingu_hurt");
