@@ -4,7 +4,6 @@ import com.Fishmod.fur.mod_LavaCow;
 import com.Fishmod.fur.entities.tameable.WispEntity;
 
 import net.minecraft.resources.ResourceLocation;
-import software.bernie.geckolib.core.animation.AnimationState;
 import software.bernie.geckolib.model.GeoModel;
 
 /**

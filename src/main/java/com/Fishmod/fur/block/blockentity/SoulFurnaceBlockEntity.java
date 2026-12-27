@@ -72,7 +72,8 @@ public class SoulFurnaceBlockEntity extends BlockEntity implements MenuProvider,
     protected final ContainerData cookingPotData;
     private static final int[] INPUT_SLOTS = {0,1,2,3,4,5};
     private static final int[] CONTAINER_SLOTS = {6};
-    private static final int[] OUTPUT_SLOTS = {7};
+    /** The inputs are only here for the empty buckets, bowls and bottles, see {@link #canTakeItemThroughFace}. */
+    private static final int[] OUTPUT_SLOTS = {7,0,1,2,3,4,5};
     private final Object2IntOpenHashMap<ResourceLocation> recipesUsed = new Object2IntOpenHashMap<>();
     private final RecipeManager.CachedCheck<Container, SoulFurnaceRecipe> recipeCheck = RecipeManager.createCheck(FURRecipeTypeRegistry.SOUL_FURNACE.get());
     
@@ -154,29 +155,47 @@ public class SoulFurnaceBlockEntity extends BlockEntity implements MenuProvider,
         
 		for (int i = 0; i < CONTAINER_SLOT; ++i) {
 			ItemStack slotStack = this.items.get(i);
-			if (slotStack.hasCraftingRemainingItem()) {
-				this.ejectIngredientRemainder(slotStack.getCraftingRemainingItem());
-			} else if (INGREDIENT_REMAINDER_OVERRIDES.containsKey(slotStack.getItem())) {
-				this.ejectIngredientRemainder(INGREDIENT_REMAINDER_OVERRIDES.get(slotStack.getItem()).getDefaultInstance());
+			if (slotStack.isEmpty()) continue;
+
+			ItemStack remainder = getRemainder(slotStack);
+			slotStack.shrink(1);
+
+			if (remainder.isEmpty()) continue;
+
+			// Left in the slot like in a crafting grid. With more of the ingredient still in there it has to be dropped.
+			if (slotStack.isEmpty()) {
+				this.items.set(i, remainder);
+			} else {
+				this.dropInFront(remainder);
 			}
-			if (!slotStack.isEmpty())
-				slotStack.shrink(1);
 		}
 		
         setChanged();
     }
     
-	protected void ejectIngredientRemainder(ItemStack remainderStack) {
-		Direction direction = getBlockState().getValue(SoulFurnaceBlock.FACING).getCounterClockWise();
-		double x = this.worldPosition.getX() + 0.5 + (direction.getStepX() * 0.25);
-		double y = this.worldPosition.getY() + 0.7;
-		double z = this.worldPosition.getZ() + 0.5 + (direction.getStepZ() * 0.25);
-		
-		ItemEntity entity = new ItemEntity(this.level, x, y, z, remainderStack);
-		entity.setDeltaMovement(direction.getStepX() * 0.08F, 0.25F, direction.getStepZ() * 0.08F);
-		level.addFreshEntity(entity);
+	private static ItemStack getRemainder(ItemStack ingredient) {
+		if (ingredient.hasCraftingRemainingItem()) {
+			return ingredient.getCraftingRemainingItem();
+		}
+
+		Item override = INGREDIENT_REMAINDER_OVERRIDES.get(ingredient.getItem());
+		return override == null ? ItemStack.EMPTY : new ItemStack(override);
 	}
-    
+
+	/** Spawned outside the furnace: an item that starts inside a solid block gets squeezed out in a random direction. */
+	private void dropInFront(ItemStack stack) {
+		Direction direction = this.getBlockState().getValue(SoulFurnaceBlock.FACING);
+		BlockPos front = this.worldPosition.relative(direction);
+		if (this.level.getBlockState(front).isCollisionShapeFullBlock(this.level, front)) {
+			direction = Direction.UP;
+		}
+
+		double x = this.worldPosition.getX() + 0.5D + direction.getStepX() * 0.7D;
+		double y = this.worldPosition.getY() + (direction == Direction.UP ? 1.1D : 0.4D);
+		double z = this.worldPosition.getZ() + 0.5D + direction.getStepZ() * 0.7D;
+		this.level.addFreshEntity(new ItemEntity(this.level, x, y, z, stack, direction.getStepX() * 0.08D, 0.1D, direction.getStepZ() * 0.08D));
+	}
+
     @Override
     public void load(CompoundTag compound) {
         super.load(compound);
@@ -329,7 +348,7 @@ public class SoulFurnaceBlockEntity extends BlockEntity implements MenuProvider,
 
 	@Override
 	public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) {
-	    return slot == RESULT_SLOT;
+	    return slot == RESULT_SLOT || (slot < CONTAINER_SLOT && (stack.is(Items.BUCKET) || stack.is(Items.BOWL) || stack.is(Items.GLASS_BOTTLE)));
 	}
 	
     public NonNullList<ItemStack> getDroppableInventory() {

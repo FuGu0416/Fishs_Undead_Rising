@@ -15,6 +15,7 @@
   "rewards": {
     "recipes": [
       "fur:chitin",
+      "fur:cooking/crabcake",
       "fur:mimic_claw_cooked_from_campfire_cooking",
       "fur:mimic_claw_cooked_from_smoking",
       "fur:mimic_claw_cooked"
