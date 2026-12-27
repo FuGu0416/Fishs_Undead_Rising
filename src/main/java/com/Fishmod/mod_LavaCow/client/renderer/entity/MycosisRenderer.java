@@ -26,11 +26,6 @@ public class MycosisRenderer extends MobRenderer<MycosisEntity, UnburiedModel<My
 			new ResourceLocation("mod_lavacow:textures/mobs/unburied/unburied2.png"),
 			new ResourceLocation("mod_lavacow:textures/mobs/unburied/unburied3.png")
 	};
-	
-	static{
-		for(ResourceLocation texture: TEXTURES)
-			System.out.println(texture.getPath());
-    }
 
     public MycosisRenderer(EntityRendererManager rendermanagerIn) {
         super(rendermanagerIn, new UnburiedModel<MycosisEntity>(), 0.5F);

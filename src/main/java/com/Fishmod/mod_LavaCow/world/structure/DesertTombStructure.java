@@ -69,11 +69,6 @@ public class DesertTombStructure extends Structure<NoFeatureConfig> {
 				DesertTombPiece desert_tomb_piece = new DesertTombPiece(this.random, (x << 4) + 7, (z << 4) + 7);
 				this.pieces.add(desert_tomb_piece);
 	            this.calculateBoundingBox();
-	            
-	            /*System.out.println("House at " +
-	                    this.pieces.get(0).getBoundingBox().x0 + " " +
-	                    this.pieces.get(0).getBoundingBox().y0 + " " +
-	                    this.pieces.get(0).getBoundingBox().z0);*/
 			}
 		}
     }

@@ -106,7 +106,6 @@ public class WispEntity extends FURTameableEntity implements IFlyingAnimal {
     	this.goalSelector.addGoal(3, new AvoidEntityGoal<>(this, WarpedFireflyEntity.class, 6.0F, 1.0D, 1.2D));
 		this.goalSelector.addGoal(3, new WispEntity.AIChargeAttack());
         this.goalSelector.addGoal(4, new MeleeAttackGoal(this, 1.0D, false));  
-        this.goalSelector.addGoal(8, new WispEntity.AIMoveRandom());
         this.goalSelector.addGoal(8, new LookAtGoal(this, PlayerEntity.class, 8.0F));
         this.applyEntityAI();
     }
@@ -115,9 +114,7 @@ public class WispEntity extends FURTameableEntity implements IFlyingAnimal {
     	this.targetSelector.addGoal(1, new OwnerHurtByTargetGoal(this));
         this.targetSelector.addGoal(2, new OwnerHurtTargetGoal(this));
         this.targetSelector.addGoal(3, new HurtByTargetGoal(this));
-        this.targetSelector.addGoal(4, new NonTamedTargetGoal<>(this, PlayerEntity.class, false, (p_213440_0_) -> {
-            return true;
-        }));
+        this.targetSelector.addGoal(4, new NonTamedTargetGoal<>(this, PlayerEntity.class, false, null));
     }
     
     @Override
@@ -168,7 +165,7 @@ public class WispEntity extends FURTameableEntity implements IFlyingAnimal {
 	
 	@Override
     public void tick() {
-        if (this.isAlive() && (!this.isTame() || (this.isTame() && FURConfig.Wisp_Tamed_Explosion.get()))) {
+        if (this.isAlive() && (!this.isTame() || FURConfig.Wisp_Tamed_Explosion.get())) {
            this.oldSwell = this.swell;
 
            int i = this.getSwellDir();
@@ -187,7 +184,7 @@ public class WispEntity extends FURTameableEntity implements IFlyingAnimal {
            }
         }
         
-        if (this.isGastly() && this.getSkin() != 3) {
+        if (!this.level.isClientSide && this.tickCount % 20 == 0 && this.hasCustomName() && this.getSkin() != 3 && this.isGastly()) {
         	this.setSkin(3);
         }      
 
@@ -257,10 +254,16 @@ public class WispEntity extends FURTameableEntity implements IFlyingAnimal {
     public ActionResultType mobInteract(PlayerEntity player, Hand hand) {
     	ItemStack itemstack = player.getItemInHand(hand);   	
         
-        if (itemstack.getItem() == Items.GLASS_BOTTLE && this.isAlive()) {
-        	this.tame(player);
+        if (itemstack.getItem() == Items.GLASS_BOTTLE && this.isAlive() && (!this.isTame() || this.isOwnedBy(player))) {
+        	// Catching makes it yours, which is why another player's pet can't be caught.
+        	if (!this.isTame()) {
+        		this.tame(player);
+        	}
             this.playSound(SoundEvents.BOTTLE_FILL, 1.0F, 1.0F);
-            itemstack.shrink(1);
+            if (!player.abilities.instabuild) {
+            	itemstack.shrink(1);
+            }
+
             ItemStack itemstack1 = this.getFishBucket();
             if (!this.level.isClientSide) {
                 CriteriaTriggers.FILLED_BUCKET.trigger((ServerPlayerEntity) player, itemstack1);
@@ -384,9 +387,6 @@ public class WispEntity extends FURTameableEntity implements IFlyingAnimal {
         return SoundEvents.FURNACE_FIRE_CRACKLE;
     }
     
-    protected SoundEvent getSpellSound() {
-        return null;
-    }
     
 	@Override
 	protected boolean isMovementNoisy() {
@@ -406,7 +406,9 @@ public class WispEntity extends FURTameableEntity implements IFlyingAnimal {
         if (compound.contains("Fuse", 99)) {
             this.maxSwell = compound.getShort("Fuse");
         }
-        this.setSkin(compound.getInt("Variant"));
+        if (compound.contains("Variant", 99)) {
+        	this.setSkin(compound.getInt("Variant"));
+        }
     }
 
     /**
@@ -437,7 +439,7 @@ public class WispEntity extends FURTameableEntity implements IFlyingAnimal {
          * Returns whether the EntityAIBase should begin execution.
          */
         public boolean canUse() {
-            if (WispEntity.this.getTarget() != null/* && !WispEntity.this.getMoveControl().hasWanted() && WispEntity.this.getRandom().nextInt(7) == 0*/) {
+            if (WispEntity.this.getTarget() != null) {
                 return WispEntity.this.distanceToSqr(WispEntity.this.getTarget()) > 4.0D;
             } else {
                 return false;

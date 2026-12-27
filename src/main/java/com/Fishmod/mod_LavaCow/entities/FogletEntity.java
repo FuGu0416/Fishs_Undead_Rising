@@ -134,10 +134,6 @@ public class FogletEntity extends MonsterEntity implements IAggressive {
     	return (((Byte)this.getEntityData().get(CASTING)).byteValue() & 1) != 0;
     }
     
-    @OnlyIn(Dist.CLIENT)
-    public boolean isSpellcastingC() {
-    	return (((Byte)this.getEntityData().get(CASTING)).byteValue() & 1) != 0;
-    }
     
     protected int getSpellTicks() {
         return this.spellTicks;
@@ -211,11 +207,7 @@ public class FogletEntity extends MonsterEntity implements IAggressive {
     @Override
     public boolean hurt(DamageSource source, float amount) {
     	if (super.hurt(source, amount)) {
-            LivingEntity LivingEntity = this.getTarget();
-        	
-            if (LivingEntity == null && source.getDirectEntity() instanceof LivingEntity) {
-                LivingEntity = (LivingEntity)source.getDirectEntity();
-            }
+            
             
             if(this.getIsClimbing()) {
             	this.setIsClimbing(false);
@@ -252,13 +244,13 @@ public class FogletEntity extends MonsterEntity implements IAggressive {
         this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(FURConfig.Foglet_Attack.get());
     	this.setHealth(this.getMaxHealth());
     	
-    	if (BiomeDictionary.getTypes(SpawnUtil.getRegistryKey(p_213386_1_.getBiome(this.blockPosition()))).contains(Type.JUNGLE)) {
- 		   	this.setSkin(1);		   	
-    	} else if (this.getType().equals(FUREntityRegistry.IMP)) {
+    	if (this.getType().equals(FUREntityRegistry.IMP)) {
     		this.setSkin(2);
             this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(FURConfig.Imp_Health.get());
             this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(FURConfig.Imp_Attack.get());
         	this.setHealth(this.getMaxHealth());
+    	} else if (BiomeDictionary.getTypes(SpawnUtil.getRegistryKey(p_213386_1_.getBiome(this.blockPosition()))).contains(Type.JUNGLE)) {
+    		this.setSkin(1);
     	}
  	   	   
  	   	return super.finalizeSpawn(p_213386_1_, difficulty, p_213386_3_, livingdata, p_213386_5_);
@@ -268,14 +260,15 @@ public class FogletEntity extends MonsterEntity implements IAggressive {
      * Called when the mob's health reaches 0.
      */
     @Override
-    public void die(DamageSource cause) {
-       super.die(cause);
-       
-       int looting = net.minecraftforge.common.ForgeHooks.getLootingLevel(this, cause.getDirectEntity(), cause);
-       int chance = this.random.nextInt(2) + this.random.nextInt(1 + looting);
-       if(!this.level.isClientSide() && this.getSkin() == 1) {			
-			for (int amount = 0; amount < chance; ++amount)
+    protected void dropCustomDeathLoot(DamageSource source, int looting, boolean recentlyHit) {
+       super.dropCustomDeathLoot(source, looting, recentlyHit);
+
+       if (this.getSkin() == 1) {
+			int amount = this.random.nextInt(2) + this.random.nextInt(1 + looting);
+
+			for (int i = 0; i < amount; ++i) {
 				this.spawnAtLocation(new ItemStack(FURItemRegistry.FOUL_BRISTLE), 0.0F);
+			}
        }
     }
     
@@ -311,7 +304,6 @@ public class FogletEntity extends MonsterEntity implements IAggressive {
 				this.spellTicks = 60;
 				break;			
 			default:
-				this.spellTicks = 0;
 				super.handleEntityEvent(id);
 				break;
 		}
@@ -706,9 +698,9 @@ public class FogletEntity extends MonsterEntity implements IAggressive {
         	if (!FogletEntity.this.level.isClientSide) {
     			if (net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(FogletEntity.this.level, FogletEntity.this)) {
     				BlockPos blockpos = FogletEntity.this.blockPosition();
-    				for(int i = -3 ; i < 3 ; i++) {
-    					for(int j = -3 ; j < 3 ; j++) {
-    						for(int k = -3 ; k < 3 ; k++) {					
+    				for(int i = -3 ; i <= 3 ; i++) {
+    					for(int j = -3 ; j <= 3 ; j++) {
+    						for(int k = -3 ; k <= 3 ; k++) {					
     				            if (FogletEntity.this.random.nextFloat() < 0.3F && FogletEntity.this.level.isEmptyBlock(blockpos.offset(i, j, k))) {
     				            	FogletEntity.this.level.setBlockAndUpdate(blockpos.offset(i, j, k), AbstractFireBlock.getState(FogletEntity.this.level, blockpos.offset(i, j, k)));
     				            }

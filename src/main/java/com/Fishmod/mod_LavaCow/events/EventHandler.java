@@ -60,6 +60,7 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.item.PotionItem;
+import net.minecraft.entity.SpawnReason;
 import net.minecraft.nbt.CompoundNBT;
 import net.minecraft.particles.ParticleTypes;
 import net.minecraft.pathfinding.FlyingPathNavigator;
@@ -568,7 +569,6 @@ public class EventHandler {
 		
 		if (world instanceof ServerWorld && have_DreamCatcher != null && have_DreamCatcher != ItemStack.EMPTY && !event.updateWorld() && player.level.getDifficulty() != Difficulty.PEACEFUL) {
 			MobSpawnInfo.Spawners Result = ((MobSpawnInfo.Spawners)WeightedRandom.getRandomItem(world.random, LootTableHandler.DREAMCATCHER_LIST));
-			System.out.println(Result);
 			Entity LivingEntity = Result.type.create(world);
 			int min  = Result.minCount;
 			int max  = Result.maxCount;
@@ -647,7 +647,7 @@ public class EventHandler {
 		Entity entity = event.getEntityLiving();
 		Random random = new Random();
 
-		if (entity.level.isClientSide() || !(entity instanceof PlayerEntity) || random.nextInt(1000) > FURConfig.pSpawnRate_DeathMimic.get()) {
+		if (entity.level.isClientSide() || !(entity instanceof PlayerEntity) || random.nextInt(1000) >= FURConfig.pSpawnRate_DeathMimic.get()) {
 			return;
 		}
 
@@ -674,8 +674,17 @@ public class EventHandler {
 			player.level.addFreshEntity(areaeffectcloudentity);
 			
 			MimicEntity Mimic = FUREntityRegistry.MIMIC.create(player.level);
+			if (Mimic == null) {
+				return;
+			}
+
+			ServerWorld serverWorld = (ServerWorld) player.level;
+			Mimic.moveTo(spawn.getX() + 0.5D, spawn.getY(), spawn.getZ() + 0.5D, 0.0F, 0.0F);
+			Mimic.finalizeSpawn(serverWorld, serverWorld.getCurrentDifficultyAt(spawn), SpawnReason.EVENT, null, null);
+			// finalizeSpawn stocks it with chest loot, which dying repeatedly would turn into free treasure.
+			Mimic.inventory.clearContent();
 			Mimic.setPersistenceRequired();
-			Mimic.moveTo(spawn.getX(), spawn.getY(), spawn.getZ(), 0.0F, 0.0F);							
+			serverWorld.addFreshEntity(Mimic);
 			Mimic.playAmbientSound();
 		}
 	}

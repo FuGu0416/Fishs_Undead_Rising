@@ -194,10 +194,10 @@ public class SalamanderEntity extends FURTameableEntity implements IAggressive, 
         	this.setSkin(0);      	
         	this.playSound(SoundEvents.AMBIENT_CAVE, 1.0F, 1.0F);
         	for (int i = 0; i < 16; ++i) {
-                double d0 = new Random().nextGaussian() * 0.02D;
-                double d1 = new Random().nextGaussian() * 0.02D;
-                double d2 = new Random().nextGaussian() * 0.02D;
-                this.level.addParticle(ParticleTypes.ENTITY_EFFECT, this.getX() + (double)(new Random().nextFloat() * this.getBbWidth()) - (double)this.getBbWidth(), this.getY() + (double)(new Random().nextFloat() * this.getBbHeight()), this.getZ() + (double)(new Random().nextFloat() * this.getBbWidth()) - (double)this.getBbWidth(), d0, d1, d2);
+                double d0 = this.getRandom().nextGaussian() * 0.02D;
+                double d1 = this.getRandom().nextGaussian() * 0.02D;
+                double d2 = this.getRandom().nextGaussian() * 0.02D;
+                this.level.addParticle(ParticleTypes.ENTITY_EFFECT, this.getX() + (double)(this.getRandom().nextFloat() * this.getBbWidth()) - (double)this.getBbWidth(), this.getY() + (double)(this.getRandom().nextFloat() * this.getBbHeight()), this.getZ() + (double)(this.getRandom().nextFloat() * this.getBbWidth()) - (double)this.getBbWidth(), d0, d1, d2);
             }
         	
         	return ActionResultType.sidedSuccess(this.level.isClientSide);
@@ -208,16 +208,19 @@ public class SalamanderEntity extends FURTameableEntity implements IAggressive, 
         	this.setSkin(1);  	
         	this.playSound(SoundEvents.AMBIENT_CAVE, 1.0F, 1.0F);
         	for (int i = 0; i < 16; ++i) {
-                double d0 = new Random().nextGaussian() * 0.02D;
-                double d1 = new Random().nextGaussian() * 0.02D;
-                double d2 = new Random().nextGaussian() * 0.02D;
-                this.level.addParticle(ParticleTypes.ENTITY_EFFECT, this.getX() + (double)(new Random().nextFloat() * this.getBbWidth()) - (double)this.getBbWidth(), this.getY() + (double)(new Random().nextFloat() * this.getBbHeight()), this.getZ() + (double)(new Random().nextFloat() * this.getBbWidth()) - (double)this.getBbWidth(), d0, d1, d2);
+                double d0 = this.getRandom().nextGaussian() * 0.02D;
+                double d1 = this.getRandom().nextGaussian() * 0.02D;
+                double d2 = this.getRandom().nextGaussian() * 0.02D;
+                this.level.addParticle(ParticleTypes.ENTITY_EFFECT, this.getX() + (double)(this.getRandom().nextFloat() * this.getBbWidth()) - (double)this.getBbWidth(), this.getY() + (double)(this.getRandom().nextFloat() * this.getBbHeight()), this.getZ() + (double)(this.getRandom().nextFloat() * this.getBbWidth()) - (double)this.getBbWidth(), d0, d1, d2);
             }
         	
         	return ActionResultType.sidedSuccess(this.level.isClientSide);
-        } else if (this.isTame() && this.isNymph() && itemstack.getItem() == Items.LAVA_BUCKET && this.isAlive()) {
+        } else if (this.isOwnedBy(player) && this.isNymph() && itemstack.getItem() == Items.LAVA_BUCKET && this.isAlive()) {
             this.playSound(SoundEvents.BUCKET_FILL_FISH, 1.0F, 1.0F);
-            itemstack.shrink(1);
+            if (!player.abilities.instabuild) {
+            	itemstack.shrink(1);
+            }
+
             ItemStack itemstack1 = this.getFishBucket();
             if (!this.level.isClientSide) {
                 CriteriaTriggers.FILLED_BUCKET.trigger((ServerPlayerEntity) player, itemstack1);
@@ -326,9 +329,12 @@ public class SalamanderEntity extends FURTameableEntity implements IAggressive, 
                 this.heal(1.0F);
             }
     		
-    		if (this.isVehicle() && this.getControllingPassenger() instanceof LivingEntity && this.tickCount % 40 == 0) {
-    			if (!((LivingEntity) this.getControllingPassenger()).hasEffect(Effects.FIRE_RESISTANCE)) {
-    				((LivingEntity) this.getControllingPassenger()).addEffect(new EffectInstance(Effects.FIRE_RESISTANCE, 3 * 20, 0));
+    		// Topped up well before it lapses (every second, for 3 seconds) so a lava-swimming Salamander never cooks its rider.
+    		if (this.getControllingPassenger() instanceof LivingEntity) {
+    			LivingEntity rider = (LivingEntity) this.getControllingPassenger();
+
+    			if (this.tickCount % 20 == 0 || !rider.hasEffect(Effects.FIRE_RESISTANCE)) {
+    				rider.addEffect(new EffectInstance(Effects.FIRE_RESISTANCE, 3 * 20, 0));
     			}
     		}
 
@@ -475,9 +481,6 @@ public class SalamanderEntity extends FURTameableEntity implements IAggressive, 
         super.onSyncedDataUpdated(p_184206_1_);
 	}
     
-    public boolean isTame() {
-        return (this.entityData.get(DATA_FLAGS_ID) & 4) != 0;
-     }
    
     /**
      * Growing Stage: Nymph -> Child-> Adult
@@ -488,13 +491,14 @@ public class SalamanderEntity extends FURTameableEntity implements IAggressive, 
     
     public void setGrowingStage(int i) {
         this.getEntityData().set(GROWING_STAGE, i);
-        this.refreshDimensions();
         
         switch(i) {
 	        case 0:
 		    	this.xpReward = 5;
 		    	// Only untamed nymphs fear players; a tamed one must not flee its owner
 		    	// (this runs again on world load, after the tame flag is already set).
+		    	this.goalSelector.removeGoal(this.avoid_entity);
+
 		    	if (!this.isTame()) {
 		    		this.avoid_entity = new AvoidEntityGoal<>(this, PlayerEntity.class, 4.0F, 0.8D, 1.6D);
 		    		this.goalSelector.addGoal(3, this.avoid_entity);
@@ -528,7 +532,6 @@ public class SalamanderEntity extends FURTameableEntity implements IAggressive, 
 	    		this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(FURConfig.Salamander_Attack.get() * 0.75D);
         		break;
         	default:
-    			this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(FURConfig.Salamander_Health.get());
 
     	    	this.xpReward = 20;
     	    	
@@ -826,7 +829,8 @@ public class SalamanderEntity extends FURTameableEntity implements IAggressive, 
 
 		public LookatFurnaceGoal(SalamanderEntity p_i1647_1_) {
 			this.mob = p_i1647_1_;
-			this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
+			// LOOK only: the sit goal already holds MOVE whenever this one can run.
+			this.setFlags(EnumSet.of(Goal.Flag.LOOK));
 		}
 
 		public boolean canUse() {

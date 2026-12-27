@@ -72,7 +72,8 @@ public class MessageMountSpecial {
 			// Only allow the special attack while the sender is actually riding the target entity, and
 			// always spawn effects from the entity's own server-side position/rotation - never trust the
 			// client-supplied coordinates in the packet.
-			if (entity == null || player.getVehicle() != entity) {
+			if (entity == null || player.getVehicle() != entity
+					|| (entity instanceof RidableFlyingMobEntity && !((RidableFlyingMobEntity) entity).isRidingPlayer(player))) {
 				return;
 			}
 
@@ -112,8 +113,8 @@ public class MessageMountSpecial {
 			   	 	for (int i = 0 ; i < 5 ; i++) {
 			   	 		MothScalesEntity entityammo = new MothScalesEntity(FUREntityRegistry.MOTH_SCALES, (LivingEntity)entity, 0.0D, 0.0D, 0.0D, entity.level);
 			   	 		entityammo.setPos(posX - entity.getBbWidth() + (entity.getBbWidth() * player.getRandom().nextDouble()), posY - (double)(entity.getBbHeight() / 2.0F), posZ - entity.getBbWidth() + (entity.getBbWidth() * player.getRandom().nextDouble()));
-			   	 		entity.level.addFreshEntity(entityammo);
 			   	 		entityammo.setScaleType(((EnigmothEntity) entity).getSkin());
+			   	 		entity.level.addFreshEntity(entityammo);
 			   	 	}
 			   	 	entity.level.playSound(null, posX, posY, posZ, SoundEvents.EVOKER_CAST_SPELL, SoundCategory.PLAYERS, 1.0F, 1.0F / (new Random().nextFloat() * 0.4F + 1.2F));
 			   	 	entity.level.broadcastEntityEvent(entity, (byte)10);

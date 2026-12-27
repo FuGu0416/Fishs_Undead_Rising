@@ -1,14 +1,13 @@
 package com.Fishmod.mod_LavaCow.entities.tameable.unburied;
 
-import java.util.List;
 import java.util.Random;
 import javax.annotation.Nullable;
 
 import com.Fishmod.mod_LavaCow.config.FURConfig;
+import com.Fishmod.mod_LavaCow.core.SpawnUtil;
 import com.Fishmod.mod_LavaCow.entities.tameable.FURTameableEntity;
 import com.Fishmod.mod_LavaCow.init.FURBlockRegistry;
 import net.minecraft.entity.AreaEffectCloudEntity;
-import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.ILivingEntityData;
 import net.minecraft.entity.LivingEntity;
@@ -38,7 +37,7 @@ import net.minecraft.world.World;
 
 public class MycosisEntity extends UnburiedEntity {	
 	private static final DataParameter<Integer> SKIN_TYPE = EntityDataManager.defineId(MycosisEntity.class, DataSerializers.INT);
-	private Vector3f[] spore_color = {new Vector3f(0.83F, 0.73F, 0.5F), new Vector3f(0.0F, 0.98F, 0.93F)};
+	private static final Vector3f[] SPORE_COLOR = {new Vector3f(0.83F, 0.73F, 0.5F), new Vector3f(0.0F, 0.98F, 0.93F)};
 		
     public MycosisEntity(EntityType<? extends MycosisEntity> p_i48549_1_, World worldIn) {
         super(p_i48549_1_, worldIn);
@@ -69,15 +68,7 @@ public class MycosisEntity extends UnburiedEntity {
     public static boolean checkMycosisSpawnRules(EntityType<? extends MycosisEntity> p_223316_0_, IWorld p_223316_1_, SpawnReason p_223316_2_, BlockPos p_223316_3_, Random p_223316_4_) {
         return FURTameableEntity.checkMonsterSpawnRules(p_223316_0_, (IServerWorld) p_223316_1_, p_223316_2_, p_223316_3_, p_223316_4_);//SpawnUtil.isAllowedDimension(this.dimension);
     }
-    
-    protected boolean convertsInWater() {
-        return false;
-    }
-    
-    protected boolean supportsBreakDoorGoal() {
-        return true;
-    }
-    
+
     @Override
     public double getMyRidingOffset() {
         return this.isBaby() ? 0.0D : -0.25D;
@@ -89,24 +80,21 @@ public class MycosisEntity extends UnburiedEntity {
     public void tick() {
     	super.tick();
 
-        if(this.tickCount % 20 == 0) {
-        	List<Entity> list = this.level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(2.0D));
+        if (!this.level.isClientSide && this.tickCount % 20 == 0) {
+        	int duration = 2 * 20 * Math.max(1, (int)this.level.getCurrentDifficultyAt(this.blockPosition()).getEffectiveDifficulty());
 
-        	for (Entity entity1 : list) {
-        		if (entity1 instanceof LivingEntity && !this.isOwnedBy((LivingEntity) entity1)) {
-        			float local_difficulty = this.level.getCurrentDifficultyAt(this.blockPosition()).getEffectiveDifficulty();
-                        
-        			if (!((LivingEntity)entity1).hasEffect(Effects.POISON))
-        				((LivingEntity)entity1).addEffect(new EffectInstance(Effects.POISON, 2 * 20 * (int)local_difficulty, 0));
+        	for (LivingEntity target : this.level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(2.0D))) {
+        		if (!SpawnUtil.isFriendlyTo(this, target) && !target.hasEffect(Effects.POISON)) {
+        			target.addEffect(new EffectInstance(Effects.POISON, duration, 0));
         		}
-        	}         		
+        	}
         }
-        
-        if (this.tickCount % 10 == 0 && this.level.isClientSide) {
-        	this.level.addParticle(new RedstoneParticleData(this.spore_color[this.getSkin()].x(), this.spore_color[this.getSkin()].y(), this.spore_color[this.getSkin()].z(), 0.6F),
-        			this.getX() + (double)(new Random().nextFloat() * this.getBbWidth() * 2.0F) - (double)this.getBbWidth(),
-        			this.getY() + (double)(new Random().nextFloat() * this.getBbHeight()),
-        			this.getZ() + (double)(new Random().nextFloat() * this.getBbWidth() * 2.0F) - (double)this.getBbWidth(), 0.0D, 0.0D, 0.0D);
+if (this.tickCount % 10 == 0 && this.level.isClientSide) {
+        	Vector3f color = SPORE_COLOR[MathHelper.clamp(this.getSkin(), 0, SPORE_COLOR.length - 1)];
+        	this.level.addParticle(new RedstoneParticleData(color.x(), color.y(), color.z(), 0.6F),
+        			this.getX() + (double)(this.getRandom().nextFloat() * this.getBbWidth() * 2.0F) - (double)this.getBbWidth(),
+        			this.getY() + (double)(this.getRandom().nextFloat() * this.getBbHeight()),
+        			this.getZ() + (double)(this.getRandom().nextFloat() * this.getBbWidth() * 2.0F) - (double)this.getBbWidth(), 0.0D, 0.0D, 0.0D);
         }
     }
     
@@ -117,10 +105,6 @@ public class MycosisEntity extends UnburiedEntity {
         int dz = MathHelper.floor(this.getZ());
         int r = 4;
 
-        this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(FURConfig.ZombieMushroom_Health.get());
-        this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(FURConfig.ZombieMushroom_Attack.get());
-    	this.setHealth(this.getMaxHealth());
-    	
         for(BlockPos C : BlockPos.betweenClosed(new BlockPos(dx - r, dy - r, dz - r), new BlockPos(dx + r, dy + r, dz + r)))
         	if(worldIn.getBlockState(C).getBlock() == FURBlockRegistry.GLOWSHROOM
         	|| worldIn.getBlockState(C).getBlock() == FURBlockRegistry.GLOWSHROOM_BLOCK_STEM
@@ -155,7 +139,7 @@ public class MycosisEntity extends UnburiedEntity {
         entityareaeffectcloud.setWaitTime(10);
         entityareaeffectcloud.setRadiusPerTick(-entityareaeffectcloud.getRadius() / (float)entityareaeffectcloud.getDuration());
         entityareaeffectcloud.setPotion(Potions.POISON);
-        entityareaeffectcloud.addEffect(new EffectInstance(Effects.POISON, 2 * 20 * (int)local_difficulty, 0));
+        entityareaeffectcloud.addEffect(new EffectInstance(Effects.POISON, 2 * 20 * Math.max(1, (int)local_difficulty), 0));
 
         EntityIn.level.addFreshEntity(entityareaeffectcloud);
     }
@@ -195,5 +179,10 @@ public class MycosisEntity extends UnburiedEntity {
     @Override
     protected double getBaseMaxHealth() {
         return FURConfig.ZombieMushroom_Health.get();
+    }
+
+    @Override
+    protected double getBaseAttackDamage() {
+        return FURConfig.ZombieMushroom_Attack.get();
     }
 }

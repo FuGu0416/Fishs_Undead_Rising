@@ -19,11 +19,6 @@ public class BeelzebubRenderer extends MobRenderer<BeelzebubEntity, BeelzebubMod
 			new ResourceLocation("mod_lavacow:textures/mobs/beelzebub/beelzebub.png"),
 	};
 	private static final ResourceLocation TEXTURES_GLAND = new ResourceLocation("mod_lavacow:textures/mobs/beelzebub/beelzebub_gland.png");
-	
-	static{
-		for(ResourceLocation texture: TEXTURES)
-			System.out.println(texture.getPath());
-    }
 
     public BeelzebubRenderer(EntityRendererManager rendermanagerIn) {
         super(rendermanagerIn, new BeelzebubModel<BeelzebubEntity>(), 0.5F);

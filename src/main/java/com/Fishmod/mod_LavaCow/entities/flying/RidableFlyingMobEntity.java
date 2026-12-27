@@ -37,6 +37,8 @@ public class RidableFlyingMobEntity extends FlyingMobEntity implements IEquipabl
 	private static final DataParameter<Boolean> SADDLED = EntityDataManager.defineId(RidableFlyingMobEntity.class, DataSerializers.BOOLEAN);
 	private static final DataParameter<Byte> CONTROL_STATE = EntityDataManager.defineId(RidableFlyingMobEntity.class, DataSerializers.BYTE); // BIT(0): up, BIT(1): down, BIT(2): ability 
 	public int abilityCooldown;
+	/** Client only: whether the local player was riding this mount last tick. */
+	private boolean wasRiddenByLocalPlayer;
 	protected int spellTicks;
 	
 	public RidableFlyingMobEntity(EntityType<? extends FlyingMobEntity> p_i48549_1_, World worldIn) {
@@ -169,15 +171,25 @@ public class RidableFlyingMobEntity extends FlyingMobEntity implements IEquipabl
     protected void ClientControl() {
     	Minecraft game = Minecraft.getInstance();
     	
-		if (this.abilityCooldown == 0 && FURKeybindRegistry.MOUNT_SPECIAL.isDown() && this.isRidingPlayer(game.player) && this.getLandTimer() <= 10) {
+		if (!this.isRidingPlayer(game.player)) {
+			if (this.wasRiddenByLocalPlayer) {
+				// Dismounted with a key still held: don't leave the mount rising/sinking on its own.
+				this.wasRiddenByLocalPlayer = false;
+				this.setControlState(0, false);
+				this.setControlState(1, false);
+			}
+			return;
+		}
+
+		this.wasRiddenByLocalPlayer = true;
+
+		if (this.abilityCooldown == 0 && FURKeybindRegistry.MOUNT_SPECIAL.isDown() && this.getLandTimer() <= 10) {
 			this.abilityCooldown = this.abilityCooldown();
 			mod_LavaCow.NETWORK.sendToServer(new MessageMountSpecial(this.getId(), this.getX(), this.getY(), this.getZ()));
 		}
-    	
-    	if (this.isRidingPlayer(game.player)) {
-        	this.setControlState(0, game.options.keyJump.isDown());
-        	this.setControlState(1, FURKeybindRegistry.MOUNT_DOWN.isDown());
-    	}
+
+		this.setControlState(0, game.options.keyJump.isDown());
+		this.setControlState(1, FURKeybindRegistry.MOUNT_DOWN.isDown());
 	
     }
     

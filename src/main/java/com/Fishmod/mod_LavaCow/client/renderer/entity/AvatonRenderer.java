@@ -19,11 +19,6 @@ public class AvatonRenderer extends MobRenderer<AvatonEntity, AvatonModel<Avaton
 			new ResourceLocation("mod_lavacow:textures/mobs/avaton.png"),
 			new ResourceLocation("mod_lavacow:textures/mobs/sea_hag.png")
 	};
-	
-	static{
-		for(ResourceLocation texture: TEXTURES)
-			System.out.println(texture.getPath());
-    }
 
     public AvatonRenderer(EntityRendererManager rendermanagerIn) {
         super(rendermanagerIn, new AvatonModel<>(), 0.0F);

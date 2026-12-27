@@ -149,7 +149,7 @@ public class SeaHagEntity extends FloatingMobEntity {
          * Returns whether the EntityAIBase should begin execution.
          */
         public boolean canUse() {
-        	if (SeaHagEntity.this.isSpellcasting()) {
+        	if (SeaHagEntity.this.isSpellcasting() || SeaHagEntity.this.getTarget() == null || SeaHagEntity.this.tickCount < this.spellCooldown) {
                 return false;
             } else {
                 int i = SeaHagEntity.this.level.getEntitiesOfClass(PufferfishEntity.class, SeaHagEntity.this.getBoundingBox().inflate(16.0D)).size();               
@@ -194,7 +194,7 @@ public class SeaHagEntity extends FloatingMobEntity {
         protected void castSpell() {
             for (int i = 0; i < FURConfig.SeaHag_Ability_Num.get(); ++i) {
             	if (SeaHagEntity.this.level instanceof ServerWorld) {
-	                BlockPos blockpos = SeaHagEntity.this.blockPosition().offset(-2 + SeaHagEntity.this.getRandom().nextInt(3), 1, -2 + SeaHagEntity.this.getRandom().nextInt(3));
+	                BlockPos blockpos = SeaHagEntity.this.blockPosition().offset(-2 + SeaHagEntity.this.getRandom().nextInt(5), 1, -2 + SeaHagEntity.this.getRandom().nextInt(5));
 	                PufferfishEntity entity = SpawnUtil.trySpawnEntity(EntityType.PUFFERFISH, ((ServerWorld) SeaHagEntity.this.level), blockpos);
 	          
 	                if (entity != null) {

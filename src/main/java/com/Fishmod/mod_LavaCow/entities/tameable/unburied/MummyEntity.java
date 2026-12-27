@@ -1,7 +1,6 @@
 package com.Fishmod.mod_LavaCow.entities.tameable.unburied;
 
 import java.util.Random;
-import javax.annotation.Nullable;
 
 import com.Fishmod.mod_LavaCow.config.FURConfig;
 import com.Fishmod.mod_LavaCow.entities.tameable.FURTameableEntity;
@@ -10,7 +9,6 @@ import com.Fishmod.mod_LavaCow.init.FURParticleRegistry;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.EntityType;
-import net.minecraft.entity.ILivingEntityData;
 import net.minecraft.entity.SpawnReason;
 import net.minecraft.entity.ai.attributes.AttributeModifierMap;
 import net.minecraft.entity.ai.attributes.Attributes;
@@ -22,7 +20,6 @@ import net.minecraft.network.datasync.DataSerializers;
 import net.minecraft.network.datasync.EntityDataManager;
 import net.minecraft.potion.EffectInstance;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.IServerWorld;
 import net.minecraft.world.IWorld;
 import net.minecraft.world.World;
@@ -72,7 +69,7 @@ public class MummyEntity extends UnburiedEntity {
     	super.tick();
 
     	if(this.tickCount % 2 == 0)
-    		this.level.addParticle(FURParticleRegistry.LOCUST_SWARM, this.getX() + (double)(this.getRandom().nextFloat() * this.getBbWidth() * 2.0F) - (double)this.getBbWidth(), this.getY() + (double)((0.4F + new Random().nextFloat() * 0.6F) * this.getBbHeight()), this.getZ() + (double)(new Random().nextFloat() * this.getBbWidth() * 2.0F) - (double)this.getBbWidth(), 0.0D, 0.0D, 0.0D);
+    		this.level.addParticle(FURParticleRegistry.LOCUST_SWARM, this.getX() + (double)(this.getRandom().nextFloat() * this.getBbWidth() * 2.0F) - (double)this.getBbWidth(), this.getY() + (double)((0.4F + this.getRandom().nextFloat() * 0.6F) * this.getBbHeight()), this.getZ() + (double)(this.getRandom().nextFloat() * this.getBbWidth() * 2.0F) - (double)this.getBbWidth(), 0.0D, 0.0D, 0.0D);
     }
     
     public boolean doHurtTarget(Entity par1Entity) {
@@ -86,7 +83,7 @@ public class MummyEntity extends UnburiedEntity {
 		            }
             	} else {
             		float local_difficulty = this.level.getCurrentDifficultyAt(this.blockPosition()).getEffectiveDifficulty();
-                	((LivingEntity)par1Entity).addEffect(new EffectInstance(FUREffectRegistry.CORRODED, 2 * 20 * (int)local_difficulty, 1));
+                	((LivingEntity)par1Entity).addEffect(new EffectInstance(FUREffectRegistry.CORRODED, 2 * 20 * Math.max(1, (int)local_difficulty), 1));
             	}
             }
 
@@ -100,15 +97,6 @@ public class MummyEntity extends UnburiedEntity {
      * Called only once on an entity when first time spawned, via egg, mob spawner, natural spawning etc, but not called
      * when entity is reloaded from nbt. Mainly used for initializing attributes and inventory
      */
-    @Nullable
-    @Override
-    public ILivingEntityData finalizeSpawn(IServerWorld p_213386_1_, DifficultyInstance difficulty, SpawnReason p_213386_3_, @Nullable ILivingEntityData livingdata, @Nullable CompoundNBT p_213386_5_) {
-        this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(FURConfig.Mummy_Health.get());
-        this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(FURConfig.Mummy_Attack.get());
-    	this.setHealth(this.getMaxHealth());
-    	
-    	return super.finalizeSpawn(p_213386_1_, difficulty, p_213386_3_, livingdata, p_213386_5_);
-    }
        
     public int getSkin() {
         return this.entityData.get(SKIN_TYPE).intValue();
@@ -133,5 +121,10 @@ public class MummyEntity extends UnburiedEntity {
     @Override
     protected double getBaseMaxHealth() {
         return FURConfig.Mummy_Health.get();
+    }
+
+    @Override
+    protected double getBaseAttackDamage() {
+        return FURConfig.Mummy_Attack.get();
     }
 }

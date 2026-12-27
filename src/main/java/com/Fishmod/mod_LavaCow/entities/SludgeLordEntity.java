@@ -58,6 +58,8 @@ import net.minecraftforge.common.BiomeDictionary;
 import net.minecraftforge.common.BiomeDictionary.Type;
 
 public class SludgeLordEntity extends MonsterEntity implements IAggressive {
+	private final Goal spellGoal = new SludgeLordEntity.AIUseSpell();
+	private Goal rangeGoal;
 	private static final DataParameter<Integer> SKIN_TYPE =  EntityDataManager.defineId(SludgeLordEntity.class, DataSerializers.INT);
 	public static final int ATTACK_TIMER = 30;
 	private int attackTimer;
@@ -168,16 +170,22 @@ public class SludgeLordEntity extends MonsterEntity implements IAggressive {
     	return super.hurt(source, amount);
     }
 	
+	/** Runs from both finalizeSpawn() and NBT loading (a spawn egg with data does both), so the previous goals go first. */
 	private void addRangeAtkBehavior(int skin) {
+		this.goalSelector.removeGoal(this.rangeGoal);
+		this.goalSelector.removeGoal(this.spellGoal);
+
 		switch (skin) {
 			case 1:
-				this.goalSelector.addGoal(2, new EntityFishAIAttackRange<>(this, FUREntityRegistry.SAPJET, FURSoundRegistry.SLUDGELORD_ATTACK, 1, 2, 0.2D, 8.0D, 1.2D, 0.6D, 1.2D));
+				this.rangeGoal = new EntityFishAIAttackRange<>(this, FUREntityRegistry.SAPJET, FURSoundRegistry.SLUDGELORD_ATTACK, 1, 2, 0.2D, 8.0D, 1.2D, 0.6D, 1.2D);
 				break;
 			default:
-	 	   		this.goalSelector.addGoal(2, new EntityFishAIAttackRange<>(this, FUREntityRegistry.SLUDGEJET, FURSoundRegistry.SLUDGELORD_ATTACK, 1, 2, 0.0D, 8.0D, 1.2D, 0.6D, 1.2D));
-	 	   		this.goalSelector.addGoal(3, new SludgeLordEntity.AIUseSpell());
+				this.rangeGoal = new EntityFishAIAttackRange<>(this, FUREntityRegistry.SLUDGEJET, FURSoundRegistry.SLUDGELORD_ATTACK, 1, 2, 0.0D, 8.0D, 1.2D, 0.6D, 1.2D);
+				this.goalSelector.addGoal(3, this.spellGoal);
 				break;
 		}
+
+		this.goalSelector.addGoal(2, this.rangeGoal);
 	}
     
     /**
@@ -493,14 +501,8 @@ public class SludgeLordEntity extends MonsterEntity implements IAggressive {
 	        	this.mob.playSound(state.getSoundType(this.mob.level, new BlockPos(d0, d1, d2).below(), this.mob).getBreakSound(), 1, 0.5F);
 	        	
                 if (this.mob.level instanceof ServerWorld) {
-                	for (int i = 0; i < 64; i++) {                	
-	                	((ServerWorld) this.mob.level).sendParticles(new BlockParticleData(ParticleTypes.BLOCK, state).setPos(new BlockPos(d0, d1, d2).below()), 
-	            				d0 + (double) (this.mob.getRandom().nextFloat() * this.mob.getBbWidth() * 2.0F) - (double) this.mob.getBbWidth(), 
-	            				d1 + (double) (this.mob.getRandom().nextFloat() * this.mob.getBbWidth() * 2.0F) - (double) this.mob.getBbWidth(), 
-	            				d2 + (double) (this.mob.getRandom().nextFloat() * this.mob.getBbWidth() * 2.0F) - (double) this.mob.getBbWidth(), 
-	            				15, this.mob.getRandom().nextGaussian() * 0.02D, this.mob.getRandom().nextGaussian() * 0.02D, this.mob.getRandom().nextGaussian() * 0.02D, (double)0.15F);
-	                	
-	                }
+                	((ServerWorld) this.mob.level).sendParticles(new BlockParticleData(ParticleTypes.BLOCK, state).setPos(new BlockPos(d0, d1, d2).below()),
+                			d0, d1, d2, 240, this.mob.getBbWidth() * 0.5D, this.mob.getBbWidth() * 0.5D, this.mob.getBbWidth() * 0.5D, (double)0.15F);
                 }
 	        }
 	        

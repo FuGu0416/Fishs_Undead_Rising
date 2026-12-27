@@ -40,7 +40,9 @@ public class FURShroomBlock extends MushroomBlock implements IGrowable {
 	
 	@Override
 	public void onPlace(BlockState stateIn, World worldIn, BlockPos pos, BlockState p_220082_4_, boolean p_220082_5_) {
-		worldIn.setBlock(pos, this.getStateForAge(this.RANDOM.nextInt(2)), 2);
+		if (!worldIn.isClientSide() && !p_220082_4_.is(this)) {
+			worldIn.setBlock(pos, this.getStateForAge(worldIn.random.nextInt(2)), 2);
+		}
 	}
 	
     protected int getAge(BlockState p_185527_1_) {

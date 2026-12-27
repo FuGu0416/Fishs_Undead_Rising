@@ -2,6 +2,7 @@ package com.Fishmod.mod_LavaCow.entities.projectiles;
 
 import com.Fishmod.mod_LavaCow.init.FUREntityRegistry;
 import com.Fishmod.mod_LavaCow.init.FURItemRegistry;
+import com.Fishmod.mod_LavaCow.init.FURSoundRegistry;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.projectile.ProjectileItemEntity;
@@ -22,88 +23,20 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.fml.network.NetworkHooks;
 
 public class BasicBombEntity extends ProjectileItemEntity {		
-	Item getDefaultItem = FURItemRegistry.BASIC_BOMB;
-	SoundEvent usedSound = SoundEvents.GENERIC_EXPLODE;
-	float radius = 2.0F;
+	// Item, sound and radius all follow from the entity type, so they survive a save/reload in flight.
 	
     public BasicBombEntity(EntityType<? extends BasicBombEntity> p_i48540_1_, World worldIn) {
     	super(p_i48540_1_, worldIn);
-    	
-    	if (p_i48540_1_.equals(FUREntityRegistry.HOLY_GRENADE)) {
-    		this.getDefaultItem = FURItemRegistry.HOLY_GRENADE;
-    	} else if (p_i48540_1_.equals(FUREntityRegistry.GHOSTBOMB)) {
-    		this.getDefaultItem = FURItemRegistry.GHOSTBOMB;
-    	} else if (p_i48540_1_.equals(FUREntityRegistry.SONICBOMB)) {
-    		this.getDefaultItem = FURItemRegistry.SONICBOMB;
-    	}
     }
 
     public BasicBombEntity(EntityType<? extends BasicBombEntity> p_i48540_1_, LivingEntity throwerIn, World worldIn) {
     	super(p_i48540_1_, throwerIn, worldIn);
-    	
-    	if (p_i48540_1_.equals(FUREntityRegistry.HOLY_GRENADE)) {
-    		this.getDefaultItem = FURItemRegistry.HOLY_GRENADE;
-    	} else if (p_i48540_1_.equals(FUREntityRegistry.GHOSTBOMB)) {
-    		this.getDefaultItem = FURItemRegistry.GHOSTBOMB;
-    	} else if (p_i48540_1_.equals(FUREntityRegistry.SONICBOMB)) {
-    		this.getDefaultItem = FURItemRegistry.SONICBOMB;
-    	}
     }
 
     public BasicBombEntity(EntityType<? extends BasicBombEntity> p_i48540_1_, double x, double y, double z, World worldIn) {
     	super(p_i48540_1_, x, y, z, worldIn);
-    	
-    	if (p_i48540_1_.equals(FUREntityRegistry.HOLY_GRENADE)) {
-    		this.getDefaultItem = FURItemRegistry.HOLY_GRENADE;
-    	} else if (p_i48540_1_.equals(FUREntityRegistry.GHOSTBOMB)) {
-    		this.getDefaultItem = FURItemRegistry.GHOSTBOMB;
-    	} else if (p_i48540_1_.equals(FUREntityRegistry.SONICBOMB)) {
-    		this.getDefaultItem = FURItemRegistry.SONICBOMB;
-    	}
-    }
-    
-    public BasicBombEntity(EntityType<? extends BasicBombEntity> p_i48540_1_, World worldIn, SoundEvent soundIn, float radiusIn) {
-    	super(p_i48540_1_, worldIn);
-    	this.usedSound = soundIn;
-    	this.radius = radiusIn;
-    	
-    	if (p_i48540_1_.equals(FUREntityRegistry.HOLY_GRENADE)) {
-    		this.getDefaultItem = FURItemRegistry.HOLY_GRENADE;
-    	} else if (p_i48540_1_.equals(FUREntityRegistry.GHOSTBOMB)) {
-    		this.getDefaultItem = FURItemRegistry.GHOSTBOMB;
-    	} else if (p_i48540_1_.equals(FUREntityRegistry.SONICBOMB)) {
-    		this.getDefaultItem = FURItemRegistry.SONICBOMB;
-    	}
     }
 
-    public BasicBombEntity(EntityType<? extends BasicBombEntity> p_i48540_1_, LivingEntity throwerIn, World worldIn, SoundEvent soundIn, float radiusIn) {
-    	super(p_i48540_1_, throwerIn, worldIn);
-    	this.usedSound = soundIn;
-    	this.radius = radiusIn;
-    	
-    	if (p_i48540_1_.equals(FUREntityRegistry.HOLY_GRENADE)) {
-    		this.getDefaultItem = FURItemRegistry.HOLY_GRENADE;
-    	} else if (p_i48540_1_.equals(FUREntityRegistry.GHOSTBOMB)) {
-    		this.getDefaultItem = FURItemRegistry.GHOSTBOMB;
-    	} else if (p_i48540_1_.equals(FUREntityRegistry.SONICBOMB)) {
-    		this.getDefaultItem = FURItemRegistry.SONICBOMB;
-    	}
-    }
-
-    public BasicBombEntity(EntityType<? extends BasicBombEntity> p_i48540_1_, double x, double y, double z, World worldIn, SoundEvent soundIn, float radiusIn) {
-    	super(p_i48540_1_, x, y, z, worldIn);
-    	this.usedSound = soundIn;
-    	this.radius = radiusIn;
-    	
-    	if (p_i48540_1_.equals(FUREntityRegistry.HOLY_GRENADE)) {
-    		this.getDefaultItem = FURItemRegistry.HOLY_GRENADE;
-    	} else if (p_i48540_1_.equals(FUREntityRegistry.GHOSTBOMB)) {
-    		this.getDefaultItem = FURItemRegistry.GHOSTBOMB;
-    	} else if (p_i48540_1_.equals(FUREntityRegistry.SONICBOMB)) {
-    		this.getDefaultItem = FURItemRegistry.SONICBOMB;
-    	}
-    }
-    
     @OnlyIn(Dist.CLIENT)
     @Override
     public void handleEntityEvent(byte id) {
@@ -129,19 +62,41 @@ public class BasicBombEntity extends ProjectileItemEntity {
         	// Direct entity = this bomb (so EventHandler can tell bombs apart by type);
         	// owner entity = the thrower, so vanilla attributes kills to a player for XP drops.
         	DamageSource damageSource = (new IndirectEntityDamageSource("explosion.player", this, this.getOwner())).setScalesWithDifficulty().setExplosion();
-        	this.level.explode(this, damageSource, null, this.getX(), this.getY(), this.getZ(), this.radius, false, Explosion.Mode.NONE);
-        	this.level.playSound(null, this.blockPosition(), this.usedSound, SoundCategory.BLOCKS, 1.0F, (this.random.nextFloat() - this.random.nextFloat()) * 0.2F + 1.0F);
+        	this.level.explode(this, damageSource, null, this.getX(), this.getY(), this.getZ(), this.getRadius(), false, Explosion.Mode.NONE);
+        	this.level.playSound(null, this.blockPosition(), this.getExplosionSound(), SoundCategory.BLOCKS, 1.0F, (this.random.nextFloat() - this.random.nextFloat()) * 0.2F + 1.0F);
         	this.remove();
         }
 	}
 	
 	@Override
 	protected Item getDefaultItem() {
-		return this.getDefaultItem;
-	}
-	
+		EntityType<?> type = this.getType();
 
-	
+		if (type.equals(FUREntityRegistry.HOLY_GRENADE)) {
+			return FURItemRegistry.HOLY_GRENADE;
+		} else if (type.equals(FUREntityRegistry.GHOSTBOMB)) {
+			return FURItemRegistry.GHOSTBOMB;
+		} else if (type.equals(FUREntityRegistry.SONICBOMB)) {
+			return FURItemRegistry.SONICBOMB;
+		}
+
+		return FURItemRegistry.BASIC_BOMB;
+	}
+
+	private SoundEvent getExplosionSound() {
+		if (this.getType().equals(FUREntityRegistry.GHOSTBOMB)) {
+			return FURSoundRegistry.BANSHEE_HURT;
+		} else if (this.getType().equals(FUREntityRegistry.SONICBOMB)) {
+			return FURSoundRegistry.BANSHEE_ATTACK;
+		}
+
+		return SoundEvents.GENERIC_EXPLODE;
+	}
+
+	private float getRadius() {
+		return this.getType().equals(FUREntityRegistry.BASIC_BOMB) ? 2.0F : 4.0F;
+	}
+
     @Override
     public IPacket<?> getAddEntityPacket() {
         return NetworkHooks.getEntitySpawningPacket(this);

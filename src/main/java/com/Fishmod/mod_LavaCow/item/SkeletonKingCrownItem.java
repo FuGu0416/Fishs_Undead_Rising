@@ -3,10 +3,8 @@ package com.Fishmod.mod_LavaCow.item;
 import java.lang.reflect.Field;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.WeakHashMap;
 import java.util.stream.Collectors;
 
 import javax.annotation.Nullable;
@@ -73,11 +71,18 @@ import top.theillusivec4.curios.api.type.capability.ICurio;
  */
 public class SkeletonKingCrownItem extends ArmorItem {
 	/**
-	 * Vanilla target goals stripped from a governed skeleton, keyed by the skeleton itself so they
-	 * can be restored verbatim (same instances, same priorities) on release. WeakHashMap so entries
-	 * for skeletons that die/unload while governed are reclaimed by the GC instead of leaking.
+	 * The follow goal of a governed skeleton. It carries the vanilla target goals stripped from the
+	 * skeleton, so they can be restored verbatim (same instances, same priorities) on release and
+	 * are gone together with the skeleton if it dies or unloads while governed.
 	 */
-	private static final Map<CreatureEntity, List<PrioritizedGoal>> SUPPRESSED_TARGET_GOALS = new WeakHashMap<>();
+	private static final class FollowWearerGoal extends EntityAIFollowEntity {
+		private final List<PrioritizedGoal> suppressedTargetGoals;
+
+		private FollowWearerGoal(CreatureEntity skeleton, UUID ownerId, List<PrioritizedGoal> suppressedTargetGoals) {
+			super(skeleton, ownerId, 1.0D, 10.0F, 2.0F);
+			this.suppressedTargetGoals = suppressedTargetGoals;
+		}
+	}
 
 	/**
 	 * 1.16.5's {@link GoalSelector} only exposes {@code getRunningGoals()} (goals currently active),
@@ -173,7 +178,6 @@ public class SkeletonKingCrownItem extends ArmorItem {
 				.filter(wrapped -> wrapped.getGoal() instanceof NearestAttackableTargetGoal<?>)
 				.collect(Collectors.toList());
 		stripped.forEach(wrapped -> skeleton.targetSelector.removeGoal(wrapped.getGoal()));
-		SUPPRESSED_TARGET_GOALS.put(skeleton, stripped);
 
 		skeleton.playSound(SoundEvents.EVOKER_CAST_SPELL, 1.0F, 1.0F);
 		// Broadcast via ServerWorld#sendParticles -- govern() only runs server side, where
@@ -182,7 +186,7 @@ public class SkeletonKingCrownItem extends ArmorItem {
 			((ServerWorld) skeleton.level).sendParticles(ParticleTypes.ENTITY_EFFECT, skeleton.getX(), skeleton.getY(0.5D), skeleton.getZ(), 16, skeleton.getBbWidth() * 0.5D, skeleton.getBbHeight() * 0.5D, skeleton.getBbWidth() * 0.5D, 0.02D);
 		}
 
-		skeleton.goalSelector.addGoal(6, new EntityAIFollowEntity(skeleton, owner.getUUID(), 1.0D, 10.0F, 2.0F));
+		skeleton.goalSelector.addGoal(6, new FollowWearerGoal(skeleton, owner.getUUID(), stripped));
 		skeleton.targetSelector.addGoal(1, new SkeletonOwnerHurtByTargetGoal(skeleton, owner.getUUID()));
 		skeleton.targetSelector.addGoal(2, new SkeletonOwnerHurtTargetGoal(skeleton, owner.getUUID()));
 	}
@@ -204,10 +208,11 @@ public class SkeletonKingCrownItem extends ArmorItem {
 				.collect(Collectors.toList());
 		ownTargetGoals.forEach(skeleton.targetSelector::removeGoal);
 
-		List<PrioritizedGoal> restored = SUPPRESSED_TARGET_GOALS.remove(skeleton);
-		if (restored != null) {
-			for (PrioritizedGoal wrapped : restored) {
+		for (Goal goal : ownGoals) {
+			if (goal instanceof FollowWearerGoal) {
+				for (PrioritizedGoal wrapped : ((FollowWearerGoal) goal).suppressedTargetGoals) {
 				skeleton.targetSelector.addGoal(wrapped.getPriority(), wrapped.getGoal());
+				}
 			}
 		}
 	}

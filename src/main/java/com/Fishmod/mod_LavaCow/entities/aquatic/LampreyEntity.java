@@ -17,10 +17,10 @@ import net.minecraft.entity.MobEntity;
 import net.minecraft.entity.SpawnReason;
 import net.minecraft.entity.ai.attributes.AttributeModifierMap;
 import net.minecraft.entity.ai.attributes.Attributes;
+import net.minecraft.entity.ai.goal.Goal;
 import net.minecraft.entity.ai.goal.HurtByTargetGoal;
 import net.minecraft.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.entity.ai.goal.NearestAttackableTargetGoal;
-import net.minecraft.entity.ai.goal.RandomSwimmingGoal;
 import net.minecraft.entity.merchant.villager.AbstractVillagerEntity;
 import net.minecraft.entity.monster.AbstractRaiderEntity;
 import net.minecraft.entity.monster.AbstractSkeletonEntity;
@@ -48,13 +48,9 @@ public class LampreyEntity extends SwarmerEntity {
     }
     
     @Override
-    protected void registerGoals() {
-        super.registerGoals();
-        this.goalSelector.addGoal(1, new AIPiranhaLeapAtTarget(this, 0.6F));
-        this.goalSelector.addGoal(2, new LampreyEntity.AttackGoal(this));      
-        this.goalSelector.addGoal(4, new RandomSwimmingGoal(this, 1.0D, 10));
-        this.applyEntityAI();
-	}
+    protected Goal meleeGoal() {
+    	return new LampreyEntity.AttackGoal(this);
+    }
     
     @Override
     protected void applyEntityAI() {

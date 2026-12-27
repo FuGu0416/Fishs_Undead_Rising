@@ -29,7 +29,6 @@ import net.minecraft.entity.ai.goal.HurtByTargetGoal;
 import net.minecraft.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.entity.ai.goal.NearestAttackableTargetGoal;
 import net.minecraft.entity.ai.goal.RandomSwimmingGoal;
-import net.minecraft.entity.item.ItemEntity;
 import net.minecraft.entity.passive.fish.AbstractFishEntity;
 import net.minecraft.entity.passive.fish.AbstractGroupFishEntity;
 import net.minecraft.entity.player.PlayerEntity;
@@ -75,11 +74,15 @@ public class SwarmerEntity extends AbstractGroupFishEntity {
     protected void registerGoals() {
         super.registerGoals();
         this.goalSelector.addGoal(1, new AIPiranhaLeapAtTarget(this, 0.6F));
-        this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.2D, true));      
+        this.goalSelector.addGoal(2, this.meleeGoal());      
         this.goalSelector.addGoal(4, new RandomSwimmingGoal(this, 1.0D, 10));
         this.applyEntityAI();
 	}
     
+    protected Goal meleeGoal() {
+    	return new MeleeAttackGoal(this, 1.2D, true);
+    }
+
     protected void applyEntityAI() {
     	this.targetSelector.addGoal(1, new HurtByTargetGoal(this).setAlertOthers());
     	this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, PlayerEntity.class, 10, true, false, (p_210136_0_) -> {
@@ -89,7 +92,7 @@ public class SwarmerEntity extends AbstractGroupFishEntity {
     		ITag<EntityType<?>> tag = EntityTypeTags.getAllTags().getTag(FURTagRegistry.SWARMER_TARGETS);
     		return tag != null && p_210136_0_ instanceof LivingEntity && ((LivingEntity)p_210136_0_).attackable() && p_210136_0_.getType().is(tag) && ((LivingEntity)p_210136_0_).getHealth() < ((LivingEntity)p_210136_0_).getMaxHealth();
     	}));	
-    	this.targetSelector.addGoal(5, new EntityAIPickupMeat<>(this, ItemEntity.class, true));
+    	this.targetSelector.addGoal(5, new EntityAIPickupMeat(this, true));
     }
 
     public static AttributeModifierMap.MutableAttribute createAttributes() {

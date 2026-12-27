@@ -328,7 +328,7 @@ public class SkeletonKingEntity extends MonsterEntity implements IAggressive {
         public boolean canUse() {
         	if (SkeletonKingEntity.this.getTarget() == null || SkeletonKingEntity.this.getAttackTimer() > 0)
                 return false;
-            else if ((SkeletonKingEntity.this.isSpellcasting() || !SkeletonKingEntity.this.canSee(SkeletonKingEntity.this.getTarget())) && SkeletonKingEntity.this.distanceTo(SkeletonKingEntity.this.getTarget()) > 16.0D)
+            else if (SkeletonKingEntity.this.isSpellcasting() || (!SkeletonKingEntity.this.canSee(SkeletonKingEntity.this.getTarget()) && SkeletonKingEntity.this.distanceTo(SkeletonKingEntity.this.getTarget()) > 16.0D))
                 return false;
 
         	return SkeletonKingEntity.this.tickCount >= this.spellCooldown;
@@ -363,7 +363,6 @@ public class SkeletonKingEntity extends MonsterEntity implements IAggressive {
 
             if (this.spellWarmup == 0) {
                 this.castSpell();
-                //EntitySkeletonKing.this.playSound(EntitySkeletonKing.this.getSpellSound(), 1.0F, 1.0F);
             }
         }
 
@@ -478,7 +477,7 @@ public class SkeletonKingEntity extends MonsterEntity implements IAggressive {
         public boolean canUse() {
         	if (SkeletonKingEntity.this.getTarget() == null || SkeletonKingEntity.this.getHealth() >  SkeletonKingEntity.this.getMaxHealth() * 0.5F || SkeletonKingEntity.this.getAttackTimer() > 0)
                 return false;
-            else if ((SkeletonKingEntity.this.isSpellcasting() || !SkeletonKingEntity.this.canSee(SkeletonKingEntity.this.getTarget())) && SkeletonKingEntity.this.distanceTo(SkeletonKingEntity.this.getTarget()) > 16.0D)
+            else if (SkeletonKingEntity.this.isSpellcasting() || (!SkeletonKingEntity.this.canSee(SkeletonKingEntity.this.getTarget()) && SkeletonKingEntity.this.distanceTo(SkeletonKingEntity.this.getTarget()) > 16.0D))
                 return false;
 
         	return SkeletonKingEntity.this.tickCount >= this.spellCooldown;

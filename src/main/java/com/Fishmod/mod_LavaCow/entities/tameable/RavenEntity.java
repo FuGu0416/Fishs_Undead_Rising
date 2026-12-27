@@ -43,7 +43,6 @@ import net.minecraft.entity.ai.goal.SwimGoal;
 import net.minecraft.entity.ai.goal.TemptGoal;
 import net.minecraft.entity.ai.goal.WaterAvoidingRandomFlyingGoal;
 import net.minecraft.entity.ai.goal.WaterAvoidingRandomWalkingGoal;
-import net.minecraft.entity.item.ItemEntity;
 import net.minecraft.entity.passive.AnimalEntity;
 import net.minecraft.entity.passive.IFlyingAnimal;
 import net.minecraft.entity.player.PlayerEntity;
@@ -100,7 +99,7 @@ public class RavenEntity extends FURTameableEntity implements IFlyingAnimal {
     private float TargetLocationY = -1.0F;
     private float TargetLocationZ = -1.0F;
     
-    private EntityAITargetItem<ItemEntity> AITargetItem;
+    private EntityAITargetItem AITargetItem;
 	
 	public RavenEntity(EntityType<? extends RavenEntity> p_i48549_1_, World worldIn) {
 		super(p_i48549_1_, worldIn);
@@ -121,6 +120,13 @@ public class RavenEntity extends FURTameableEntity implements IFlyingAnimal {
         this.goalSelector.addGoal(2, new LookAtGoal(this, PlayerEntity.class, 8.0F));
         this.goalSelector.addGoal(5, new RavenEntity.RaidFarmGoal(this));
         this.goalSelector.addGoal(8, new FollowMobGoal(this, 1.0D, 3.0F, 7.0F));
+        // By type, not in finalizeSpawn(): that one doesn't run again when the entity is loaded from disk.
+        if (this.getType().equals(FUREntityRegistry.SEAGULL)) {
+        	this.goalSelector.addGoal(3, new TemptGoal(this, 1.25D, Ingredient.of(ItemTags.FISHES), false));
+        } else {
+        	this.goalSelector.addGoal(3, new TemptGoal(this, 1.25D, Ingredient.of(FURItemRegistry.PARASITE_COMMON, FURItemRegistry.PARASITE_COOKED, FURItemRegistry.PARASITE_DESERT), false));
+        }
+
         this.applyEntityAI();
     }
     
@@ -135,7 +141,7 @@ public class RavenEntity extends FURTameableEntity implements IFlyingAnimal {
     }
     
     protected void applyEntityAI() {
-    	this.AITargetItem = new EntityAITargetItem<>(this, ItemEntity.class, true);
+    	this.AITargetItem = new EntityAITargetItem(this, true);
     	this.targetSelector.addGoal(1, this.AITargetItem);
 	}
     
@@ -188,10 +194,6 @@ public class RavenEntity extends FURTameableEntity implements IFlyingAnimal {
         return this.moreCropTicks == 0;
 	}
     
-    @Override
-    public void rideTick() {
-    	super.rideTick();
-    }
     
     @Override
     public void customServerAiStep() {
@@ -252,7 +254,7 @@ public class RavenEntity extends FURTameableEntity implements IFlyingAnimal {
 	        	}
 	        }
 	        
-	    	if(!this.isInSittingPose() && !this.isPassenger() && this.getMainHandItem().isEmpty() && this.tickCount % 200 == 0 && this.getRandom().nextFloat() < 0.02f) {
+	    	if(!this.level.isClientSide && !this.isInSittingPose() && !this.isPassenger() && this.getMainHandItem().isEmpty() && this.tickCount % 200 == 0 && this.getRandom().nextFloat() < 0.02f) {
 	    	    ItemStack chosenDrop = null;
                 Map<ItemStack, Float> lootTable = null;
 
@@ -368,11 +370,13 @@ public class RavenEntity extends FURTameableEntity implements IFlyingAnimal {
         	if (!this.level.isClientSide() && itemstack.isEmpty() && !this.getMainHandItem().isEmpty()) {     	
              	player.playSound(SoundEvents.ITEM_PICKUP, 1.0F, 1.0F);
              	
-             	if (!player.inventory.add(this.getMainHandItem().copy())) {
-                     player.spawnAtLocation(this.getMainHandItem().copy());
-                 }
-             	
-             	this.getMainHandItem().shrink(this.getMainHandItem().getCount());
+             	// PlayerInventory#add shrinks the stack it is given, so only what didn't fit is dropped.
+             	ItemStack held = this.getMainHandItem().copy();
+             	this.setItemInHand(Hand.MAIN_HAND, ItemStack.EMPTY);
+
+             	if (!player.inventory.add(held)) {
+             		player.spawnAtLocation(held);
+             	}
          		
          		return ActionResultType.CONSUME;	            
  	        } else if (FURConfig.Raven_Perch.get() && player.isShiftKeyDown() && player.getPassengers().isEmpty()) {
@@ -400,10 +404,10 @@ public class RavenEntity extends FURTameableEntity implements IFlyingAnimal {
 	        	this.playSound(SoundEvents.PARROT_EAT, 1.0F, 1.0F);
 	        	this.playSound(SoundEvents.AMBIENT_CAVE, 1.0F, 1.0F);
 	        	for (int i = 0; i < 16; ++i) {
-	                double d0 = new Random().nextGaussian() * 0.02D;
-	                double d1 = new Random().nextGaussian() * 0.02D;
-	                double d2 = new Random().nextGaussian() * 0.02D;
-	                this.level.addParticle(ParticleTypes.ENTITY_EFFECT, this.getX() + (double)(new Random().nextFloat() * this.getBbWidth()) - (double)this.getBbWidth(), this.getY() + (double)(new Random().nextFloat() * this.getBbHeight()), this.getZ() + (double)(new Random().nextFloat() * this.getBbWidth()) - (double)this.getBbWidth(), d0, d1, d2);
+	                double d0 = this.getRandom().nextGaussian() * 0.02D;
+	                double d1 = this.getRandom().nextGaussian() * 0.02D;
+	                double d2 = this.getRandom().nextGaussian() * 0.02D;
+	                this.level.addParticle(ParticleTypes.ENTITY_EFFECT, this.getX() + (double)(this.getRandom().nextFloat() * this.getBbWidth()) - (double)this.getBbWidth(), this.getY() + (double)(this.getRandom().nextFloat() * this.getBbHeight()), this.getZ() + (double)(this.getRandom().nextFloat() * this.getBbWidth()) - (double)this.getBbWidth(), d0, d1, d2);
 	            }
 	        	
 	        	return ActionResultType.CONSUME;
@@ -553,7 +557,7 @@ public class RavenEntity extends FURTameableEntity implements IFlyingAnimal {
      */
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (this.isInvulnerableTo(source) || this.getSkin() == 3) {
+        if (this.isInvulnerableTo(source)) {
             return false;
         } else {
             if (this.aiSit != null) {
@@ -574,7 +578,8 @@ public class RavenEntity extends FURTameableEntity implements IFlyingAnimal {
      */
     @Override
     public boolean isInvulnerableTo(DamageSource source) {
-        return super.isInvulnerableTo(source) || this.isPassenger();
+        // The void and /kill still have to get through.
+        return super.isInvulnerableTo(source) || ((this.isPassenger() || this.getSkin() == 3) && !source.isBypassInvul());
     }
 
     @Override
@@ -591,11 +596,6 @@ public class RavenEntity extends FURTameableEntity implements IFlyingAnimal {
 
     	if(this.getType().equals(FUREntityRegistry.SEAGULL)) {
   		   this.setSkin(2);
-  		   this.goalSelector.addGoal(3, new TemptGoal(this, 1.25D, Ingredient.of(ItemTags.FISHES), false));
-  	   	} else {
-  	   		this.goalSelector.addGoal(3, new TemptGoal(this, 1.25D, Ingredient.of(FURItemRegistry.PARASITE_COMMON), false));
-  	   		this.goalSelector.addGoal(3, new TemptGoal(this, 1.25D, Ingredient.of(FURItemRegistry.PARASITE_COOKED), false));
-  	   		this.goalSelector.addGoal(3, new TemptGoal(this, 1.25D, Ingredient.of(FURItemRegistry.PARASITE_DESERT), false));
   	   	}
     	
  	   	return super.finalizeSpawn(worldIn, difficulty, p_213386_3_, livingdata, p_213386_5_);
@@ -718,12 +718,7 @@ public class RavenEntity extends FURTameableEntity implements IFlyingAnimal {
 	        	entityscarecrow.setSkin(2);
 	        	this.playSound(SoundEvents.AMBIENT_CAVE, 1.0F, 1.0F);
 	        	
-	        	for (int i = 0; i < 8; i++) {
-		            double d3 = this.getX() + this.getRandom().nextDouble();
-		            double d4 = this.getY() + this.getRandom().nextDouble();
-		            double d5 = this.getZ() + this.getRandom().nextDouble();
-		            this.level.addParticle(ParticleTypes.SMOKE, d3, d4, d5, 0.0D, 0.0D, 0.0D);
-	        	}
+	        	((ServerWorld) this.level).sendParticles(ParticleTypes.SMOKE, this.getX(), this.getY() + 0.5D, this.getZ(), 8, 0.3D, 0.3D, 0.3D, 0.02D);
 	        	
 	        	entityscarecrow.addEffect(new EffectInstance(Effects.HEALTH_BOOST, 8 * 20, 2));
 	        	entityscarecrow.addEffect(new EffectInstance(Effects.MOVEMENT_SPEED, 3 * 20, 1));

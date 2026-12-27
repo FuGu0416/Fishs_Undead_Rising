@@ -48,7 +48,7 @@ public class AvatonEntity extends FloatingMobEntity {
     	super.registerGoals();  
         this.goalSelector.addGoal(0, new SwimGoal(this));
     	this.goalSelector.addGoal(3, new AvatonEntity.AIUseSpell());
-    	this.goalSelector.addGoal(6, new MoveThroughVillageGoal(this, 1.0D, true, 4, this::canBreakDoors));
+    	this.goalSelector.addGoal(6, new MoveThroughVillageGoal(this, 1.0D, true, 4, () -> false));
     }
 
     @Override
@@ -95,9 +95,6 @@ public class AvatonEntity extends FloatingMobEntity {
 		return false;
     }
     
-    public boolean canBreakDoors() {
-        return false;
-	}
     	    
     public class AIUseSpell extends Goal {
         protected int spellWarmup;
@@ -107,7 +104,8 @@ public class AvatonEntity extends FloatingMobEntity {
          * Returns whether the EntityAIBase should begin execution.
          */
         public boolean canUse() {
-        	if (AvatonEntity.this.isSpellcasting()) {
+        	// Cheap checks first; the block and entity scans only run when a cast could actually happen.
+        	if (AvatonEntity.this.isSpellcasting() || AvatonEntity.this.tickCount < this.spellCooldown) {
                 return false;
             } else {
                 int i = AvatonEntity.this.level.getEntitiesOfClass(WetaEntity.class, AvatonEntity.this.getBoundingBox().inflate(16.0D)).size();

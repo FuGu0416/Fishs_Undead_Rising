@@ -15,6 +15,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.SpawnReason;
+import net.minecraft.entity.passive.TameableEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.CompoundNBT;
 import net.minecraft.util.RegistryKey;
@@ -32,7 +33,7 @@ import net.minecraft.world.gen.Heightmap;
 public class SpawnUtil {
 	
 	public static boolean isDay(World worldIn) {
-		return worldIn.getDayTime() <= 12000;
+		return worldIn.getDayTime() % 24000L <= 12000L;
 	}
 	
 	public static boolean isAllowedDimension(String dimensionIn) {
@@ -102,6 +103,26 @@ public class SpawnUtil {
         return null;
     }
     
+    /**
+     * Whether area damage caused by {@code source} should spare {@code target}: itself, its team, its
+     * riders/mount, its own owner, its minions, and anything else belonging to the same owner.
+     */
+    public static boolean isFriendlyTo(@Nullable LivingEntity source, LivingEntity target) {
+    	if (source == null) {
+    		return false;
+    	}
+
+    	if (source == target || source.isAlliedTo(target) || source.getRootVehicle() == target.getRootVehicle()) {
+    		return true;
+    	}
+
+    	UUID sourceOwner = source instanceof TameableEntity ? ((TameableEntity) source).getOwnerUUID() : null;
+    	UUID targetOwner = target instanceof TameableEntity ? ((TameableEntity) target).getOwnerUUID() : null;
+
+    	return source.getUUID().equals(targetOwner)
+    			|| (sourceOwner != null && (sourceOwner.equals(target.getUUID()) || sourceOwner.equals(targetOwner)));
+    }
+
     public static BlockPos isNearBlock(IWorld p_223316_1_, Block BlockIn, BlockPos pos, int r) {
         int dx = MathHelper.floor(pos.getX());
         int dy = MathHelper.floor(pos.getY());
@@ -155,6 +176,16 @@ public class SpawnUtil {
     	}
     	
     	return null;
+	}
+
+	/**
+	 * Same as {@link #trySpawnEntity(EntityType, ServerWorld, BlockPos)}, but falls back to {@code pos} itself when
+	 * there is no solid ground nearby (mid-air, in water...). For metamorphoses, where failing would lose the animal.
+	 */
+	@Nullable
+	public static <T extends CreatureEntity> T spawnEntityNearOrAt(EntityType<T> entityIn, ServerWorld worldIn, BlockPos pos) {
+		T entity = trySpawnEntity(entityIn, worldIn, pos);
+		return entity != null ? entity : entityIn.spawn(worldIn, (CompoundNBT)null, (ITextComponent)null, (PlayerEntity)null, pos, SpawnReason.MOB_SUMMONED, false, false);
 	}
 
 	@Nullable

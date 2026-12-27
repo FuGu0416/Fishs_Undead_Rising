@@ -11,13 +11,12 @@ import com.Fishmod.mod_LavaCow.init.FURSoundRegistry;
 
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.CreatureAttribute;
-import net.minecraft.entity.CreatureEntity;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityPredicate;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.ILivingEntityData;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.MobEntity;
+import com.Fishmod.mod_LavaCow.entities.ai.CopyOwnerTargetGoal;
 import net.minecraft.entity.SpawnReason;
 import net.minecraft.entity.ai.attributes.AttributeModifierMap;
 import net.minecraft.entity.ai.attributes.Attributes;
@@ -29,7 +28,6 @@ import net.minecraft.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.entity.ai.goal.NearestAttackableTargetGoal;
 import net.minecraft.entity.ai.goal.OwnerHurtByTargetGoal;
 import net.minecraft.entity.ai.goal.OwnerHurtTargetGoal;
-import net.minecraft.entity.ai.goal.TargetGoal;
 import net.minecraft.entity.ai.goal.WaterAvoidingRandomWalkingGoal;
 import net.minecraft.entity.merchant.villager.AbstractVillagerEntity;
 import net.minecraft.entity.passive.IronGolemEntity;
@@ -89,7 +87,7 @@ public class UnburiedEntity extends FURTameableEntity implements IAggressive {
         this.targetSelector.addGoal(1, new OwnerHurtByTargetGoal(this));
         this.targetSelector.addGoal(2, new OwnerHurtTargetGoal(this));
         this.targetSelector.addGoal(3, (new HurtByTargetGoal(this)));
-    	this.targetSelector.addGoal(4, new AICopyOwnerTarget(this));
+    	this.targetSelector.addGoal(4, new CopyOwnerTargetGoal(this));
     	this.targetSelector.addGoal(5, new NearestAttackableTargetGoal<>(this, PlayerEntity.class, 10, true, false, (p_210136_0_) -> {
 	  	      return !(this.getOwner() instanceof PlayerEntity);
 	   }));
@@ -123,7 +121,12 @@ public class UnburiedEntity extends FURTameableEntity implements IAggressive {
      * summoned/reloaded instance of the subclass silently reverts to Unburied's health.
      */
     protected double getBaseMaxHealth() {
-    	return FURConfig.Unburied_Health.get();
+        return FURConfig.Unburied_Health.get();
+    }
+
+    /** Overridden by subclasses, whose config values finalizeSpawn() would otherwise replace with the Unburied's. */
+    protected double getBaseAttackDamage() {
+        return FURConfig.Unburied_Attack.get();
     }
     
     public float getBonusDamage(LivingEntity LivingEntityIn) {
@@ -301,8 +304,8 @@ public class UnburiedEntity extends FURTameableEntity implements IAggressive {
 	@Nullable
 	public ILivingEntityData finalizeSpawn(IServerWorld worldIn, DifficultyInstance difficulty, SpawnReason p_213386_3_, @Nullable ILivingEntityData livingdata, @Nullable CompoundNBT p_213386_5_) {
         livingdata = super.finalizeSpawn(worldIn, difficulty, p_213386_3_, livingdata, p_213386_5_);       
-        this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(FURConfig.Unburied_Health.get());
-        this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(FURConfig.Unburied_Attack.get());
+        this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(this.getBaseMaxHealth());
+        this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(this.getBaseAttackDamage());
     	this.setHealth(this.getMaxHealth());
         
         this.populateDefaultEquipmentSlots(difficulty);        
@@ -334,31 +337,7 @@ public class UnburiedEntity extends FURTameableEntity implements IAggressive {
             super.handleEntityEvent(id);
         }
     }
-   
-    class AICopyOwnerTarget extends TargetGoal {
-    	private final EntityPredicate copyOwnerTargeting = (new EntityPredicate()).allowUnseeable().ignoreInvisibilityTesting();
-    	private LivingEntity owner = UnburiedEntity.this.getOwner();
-    	
-        public AICopyOwnerTarget(CreatureEntity creature) {
-            super(creature, false);
-        }
 
-        /**
-         * Returns whether the EntityAIBase should begin execution.
-         */
-        public boolean canUse() {
-            return this.owner != null && this.owner instanceof MobEntity && ((MobEntity) this.owner).isAggressive() && this.canAttack(((MobEntity) this.owner).getTarget(), this.copyOwnerTargeting);
-        }
-
-        /**
-         * Execute a one shot task or start executing a continuous task
-         */
-        public void start() {
-            UnburiedEntity.this.setTarget(((MobEntity) this.owner).getTarget());
-            super.start();
-        }
-    }
-    
     @Override
     protected SoundEvent getAmbientSound() {
         return FURSoundRegistry.UNBURIED_AMBIENT;
@@ -390,7 +369,11 @@ public class UnburiedEntity extends FURTameableEntity implements IAggressive {
     	this.poisonous = compound.getInt("poisonous");
     	this.corrosive = compound.getInt("corrosive");
     	this.unbreaking = compound.getInt("unbreaking");   
-    	this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(this.getBaseMaxHealth() + ((float)this.unbreaking * 2.0F));
+    	// Only for the weapon enchantment data handed over when summoned: on a world load the attributes
+    	// have been restored already, and this would undo custom values (e.g. weaker summons).
+    	if (!compound.contains("Attributes")) {
+    		this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(this.getBaseMaxHealth() + ((float)this.unbreaking * 2.0F));
+    	}
     }
 
     /**
@@ -424,6 +407,6 @@ public class UnburiedEntity extends FURTameableEntity implements IAggressive {
      */
     @Override
     public boolean shouldDropLoot() {
-    	return !this.isTame() || (this.isTame() && !(this.getOwner() instanceof PlayerEntity));
+    	return !this.isTame() || !(this.getOwner() instanceof PlayerEntity);
     }
 }

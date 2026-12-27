@@ -1,6 +1,5 @@
 package com.Fishmod.mod_LavaCow.entities;
 
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -14,6 +13,7 @@ import com.Fishmod.mod_LavaCow.init.FURItemRegistry;
 import com.Fishmod.mod_LavaCow.init.FURSoundRegistry;
 import com.Fishmod.mod_LavaCow.init.FURTagRegistry;
 
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntitySize;
@@ -155,67 +155,15 @@ public class ParasiteEntity extends SpiderEntity {
         this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(FURConfig.Parasite_Attack.get());
     	this.setHealth(this.getMaxHealth());
     	
-    	return livingdata;
+    	return super.finalizeSpawn(p_213386_1_, difficulty, p_213386_3_, livingdata, p_213386_5_);
     }
 	
 	@Override
 	public void tick() {
-        if (this.lifespawn > 0) {
-        	if (this.getVehicle() == null) {
-        		this.lifespawn--;
-        	}
-        } else if (!this.isSummoned() && this.getSkin() == 2 && (this.getRandom().nextInt(100) < FURConfig.pEvolveRate_Vespa.get() || this.isTame())) {
-        	double d0 = this.getAttributeValue(Attributes.FOLLOW_RANGE);
-        	List<PlayerEntity> list = this.level.getEntitiesOfClass(PlayerEntity.class, this.getBoundingBox().inflate(d0));
-
-        	if(!list.isEmpty() || this.isTame()) {
-            	this.lifespawn = 5 * 20;
-        		
-        		if (this.level instanceof ServerWorld) {
-        			this.playSound(FURSoundRegistry.PARASITE_WEAVE, 1.0F, 1.0F);
-        			
-		    		VespaCocoonEntity pupa = SpawnUtil.trySpawnEntity(FUREntityRegistry.VESPACOCOON, ((ServerWorld) this.level), this.blockPosition());
-		    		
-		    		if (pupa != null) {
-			    		pupa.setSkin(0);
-			    		
-			    		if (this.isTame() && this.getOwner() instanceof PlayerEntity) {
-			    			pupa.tame((PlayerEntity) this.getOwner());
-			    			pupa.setCustomName(this.getCustomName());
-			    		}
-		    		}
-        		}   
-        		
-        		this.remove();
-        	} else
-        		this.hurt(DamageSource.mobAttack(this).bypassInvul().bypassArmor() , this.getMaxHealth());
-        } else if (!this.isSummoned() && this.getSkin() == 3 && this.isTame()) {
-        	double d0 = this.getAttributeValue(Attributes.FOLLOW_RANGE);
-        	List<PlayerEntity> list = this.level.getEntitiesOfClass(PlayerEntity.class, this.getBoundingBox().inflate(d0));
-
-        	if(!list.isEmpty() || this.isTame()) {
-            	this.lifespawn = 5 * 20;
-        		
-            	if (this.level instanceof ServerWorld) {		
-        			this.playSound(FURSoundRegistry.PARASITE_WEAVE, 1.0F, 1.0F);
-        			
-		    		VespaCocoonEntity pupa = SpawnUtil.trySpawnEntity(FUREntityRegistry.BEELZEBUBPUPA, ((ServerWorld) this.level), this.blockPosition());
-
-		    		if (pupa != null && this.isTame() && this.getOwner() instanceof PlayerEntity) {
-		    			pupa.tame((PlayerEntity) this.getOwner());
-		    			pupa.setCustomName(this.getCustomName());
-		    		}
-        		}   
-        		
-        		this.remove();
-        	} else {
-        		this.hurt(DamageSource.mobAttack(this).bypassInvul().bypassArmor() , this.getMaxHealth());
-        	}
-        } else {
-        	this.hurt(DamageSource.mobAttack(this).bypassInvul().bypassArmor() , this.getMaxHealth());
+        if (this.level instanceof ServerWorld && this.isAlive()) {
+        	this.handleLifespanAndEvolution((ServerWorld) this.level);
         }
-        	     
-        if (this.getVehicle() != null && this.getVehicle() instanceof LivingEntity && this.getVehicle().isAlive() && !this.level.isClientSide()) {
+if (this.getVehicle() != null && this.getVehicle() instanceof LivingEntity && this.getVehicle().isAlive() && !this.level.isClientSide()) {
         	Entity mount = this.getVehicle();
         	
         	if (mount instanceof PlayerEntity && ((PlayerEntity) mount).isCrouching()) {
@@ -258,6 +206,38 @@ public class ParasiteEntity extends SpiderEntity {
         super.tick();
     }
 	
+    private void handleLifespanAndEvolution(ServerWorld server) {
+    	if (this.lifespawn > 0) {
+    		if (this.getVehicle() == null) {
+    			this.lifespawn--;
+    		}
+    		return;
+    	}
+
+    	boolean evolves = !this.isSummoned() && (this.isTame()
+    			? this.getSkin() == 2 || this.getSkin() == 3
+    			: this.getSkin() == 2 && this.getRandom().nextInt(100) < FURConfig.pEvolveRate_Vespa.get()
+    					&& !this.level.getEntitiesOfClass(PlayerEntity.class, this.getBoundingBox().inflate(this.getAttributeValue(Attributes.FOLLOW_RANGE))).isEmpty());
+
+    	if (!evolves) {
+    		this.hurt(DamageSource.mobAttack(this).bypassInvul().bypassArmor(), this.getMaxHealth());
+    		return;
+    	}
+
+    	EntityType<VespaCocoonEntity> cocoonType = this.getSkin() == 2 ? FUREntityRegistry.VESPACOCOON : FUREntityRegistry.BEELZEBUBPUPA;
+    	VespaCocoonEntity pupa = SpawnUtil.spawnEntityNearOrAt(cocoonType, server, this.blockPosition());
+
+    	if (pupa == null) {
+    		this.lifespawn = 5 * 20; // try again later
+    		return;
+    	}
+
+    	pupa.setCustomName(this.getCustomName());
+    	pupa.inheritOwner(this.getOwnerUUID());
+    	pupa.playSound(FURSoundRegistry.PARASITE_WEAVE, 1.0F, 1.0F);
+    	this.remove();
+    }
+
     @Override
     public ActionResultType mobInteract(PlayerEntity player, Hand hand) {
         ItemStack itemstack = player.getItemInHand(hand);
@@ -293,6 +273,9 @@ public class ParasiteEntity extends SpiderEntity {
 	@Override
 	public boolean doHurtTarget(Entity entity) {
 		if (super.doHurtTarget(entity)) {
+			if (!(entity instanceof LivingEntity)) {
+				return true;
+			}
 			if (!this.isSummoned()) {
 				((LivingEntity) entity).addEffect(new EffectInstance(FUREffectRegistry.INFESTED, 8*20, 0));		
 			}
@@ -401,7 +384,12 @@ public class ParasiteEntity extends SpiderEntity {
         super.readAdditionalSaveData(compound);
         UUID uuid;
         
-        this.setSkin(compound.getInt("Variant"));
+        this.setSkin(MathHelper.clamp(compound.getInt("Variant"), 0, ParasiteDrop.length - 1));
+        this.setSummoned(compound.getBoolean("Summoned"));
+
+        if (compound.contains("Lifespan", 99)) {
+        	this.lifespawn = compound.getInt("Lifespan");
+        }
         
         if (compound.hasUUID("Owner")) {
            uuid = compound.getUUID("Owner");
@@ -428,6 +416,8 @@ public class ParasiteEntity extends SpiderEntity {
     public void addAdditionalSaveData(CompoundNBT compound) {
         super.addAdditionalSaveData(compound);
         compound.putInt("Variant", getSkin());
+        compound.putBoolean("Summoned", this.isSummoned());
+        compound.putInt("Lifespan", this.lifespawn);
         
         if (this.getOwnerUUID() != null) {
         	compound.putUUID("Owner", this.getOwnerUUID());

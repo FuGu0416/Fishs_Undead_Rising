@@ -23,8 +23,6 @@ public class FURMeleeAttackGoal extends Goal {
     private int ticksUntilNextAttack;
     private final int attackInterval;
     private long lastCanUseCheck;
-    private int failedPathFindingPenalty = 0;
-    private boolean canPenalize = false;
    
 	public FURMeleeAttackGoal(CreatureEntity p_i1636_1_, double p_i1636_2_, boolean p_i1636_4_, int attackIntervalIn) {
 		this.mob = p_i1636_1_;
@@ -35,11 +33,7 @@ public class FURMeleeAttackGoal extends Goal {
 	}
    
 	public FURMeleeAttackGoal(CreatureEntity p_i1636_1_, double p_i1636_2_, boolean p_i1636_4_) {
-		this.mob = p_i1636_1_;
-		this.speedModifier = p_i1636_2_;
-		this.followingTargetEvenIfNotSeen = p_i1636_4_;
-		this.attackInterval = 20;
-		this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
+		this(p_i1636_1_, p_i1636_2_, p_i1636_4_, 20);
 	}
 
 	public boolean canUse() {
@@ -54,15 +48,7 @@ public class FURMeleeAttackGoal extends Goal {
 			} else if (!livingentity.isAlive()) {
 				return false;
 			} else {
-				if (canPenalize) {
-					if (--this.ticksUntilNextPathRecalculation <= 0) {
-						this.path = this.mob.getNavigation().createPath(livingentity, 0);
-						this.ticksUntilNextPathRecalculation = 4 + this.mob.getRandom().nextInt(7);
-						return this.path != null;
-					} else {
-						return true;
-					}
-				}
+				
 				this.path = this.mob.getNavigation().createPath(livingentity, 0);
 				if (this.path != null) {
 					return true;
@@ -126,18 +112,6 @@ public class FURMeleeAttackGoal extends Goal {
 			this.pathedTargetY = livingentity.getY();
 			this.pathedTargetZ = livingentity.getZ();
 			this.ticksUntilNextPathRecalculation = 4 + this.mob.getRandom().nextInt(7);
-			if (this.canPenalize) {
-				this.ticksUntilNextPathRecalculation += failedPathFindingPenalty;
-				if (this.mob.getNavigation().getPath() != null) {
-					net.minecraft.pathfinding.PathPoint finalPathPoint = this.mob.getNavigation().getPath().getEndNode();
-					if (finalPathPoint != null && livingentity.distanceToSqr(finalPathPoint.x, finalPathPoint.y, finalPathPoint.z) < 1)
-						failedPathFindingPenalty = 0;
-					else
-						failedPathFindingPenalty += 10;
-				} else {
-					failedPathFindingPenalty += 10;
-				}
-			}
 			if (d0 > 1024.0D) {
 				this.ticksUntilNextPathRecalculation += 10;
 			} else if (d0 > 256.0D) {

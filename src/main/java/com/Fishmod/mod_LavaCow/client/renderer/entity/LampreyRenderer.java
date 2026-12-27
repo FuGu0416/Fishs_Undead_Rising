@@ -20,11 +20,6 @@ public class LampreyRenderer extends MobRenderer<LampreyEntity, LampreyModel<Lam
 	private static final ResourceLocation[] TEXTURES = new ResourceLocation[] {
 			new ResourceLocation("mod_lavacow:textures/mobs/lamprey.png")
 	};
-	
-	static {
-		for(ResourceLocation texture: TEXTURES)
-			System.out.println(texture.getPath());
-    }
 
     public LampreyRenderer(EntityRendererManager rendermanagerIn) {
         super(rendermanagerIn, new LampreyModel<LampreyEntity>(), 0.3F);

@@ -19,10 +19,6 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 public class WarpedFireflyRenderer extends MobRenderer<WarpedFireflyEntity, WarpedFireflyModel<WarpedFireflyEntity>> {		
 	private static final ResourceLocation TEXTURES_EYE = new ResourceLocation("mod_lavacow:textures/mobs/warped_firefly/warped_firefly_glow.png");
 	private static final ResourceLocation TEXTURES = new ResourceLocation("mod_lavacow:textures/mobs/warped_firefly/warped_firefly.png");	
-	
-	static{
-        System.out.println(TEXTURES.getPath());
-    }
 
     public WarpedFireflyRenderer(EntityRendererManager rendermanagerIn) {
         super(rendermanagerIn, new WarpedFireflyModel<>(), 0.4F);

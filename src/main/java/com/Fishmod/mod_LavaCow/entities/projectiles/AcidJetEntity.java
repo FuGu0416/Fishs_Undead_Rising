@@ -55,8 +55,8 @@ public class AcidJetEntity extends ProjectileItemEntity {
 	    	
 	    	if (result.getEntity().hurt(DamageSource.indirectMobAttack(this, (LivingEntity) this.getOwner()).setProjectile(), this.getDamage())) {
 	    		float local_difficulty = this.level.getCurrentDifficultyAt(this.blockPosition()).getEffectiveDifficulty();	    		
-		    	((LivingEntity)result.getEntity()).addEffect(new EffectInstance(Effects.POISON, 2 * 20 * (int)local_difficulty, 0));
-		    	((LivingEntity)result.getEntity()).addEffect(new EffectInstance(FUREffectRegistry.CORRODED, 2 * 20 * (int)local_difficulty, 3));			 
+		    	((LivingEntity)result.getEntity()).addEffect(new EffectInstance(Effects.POISON, 2 * 20 * Math.max(1, (int)local_difficulty), 0));
+		    	((LivingEntity)result.getEntity()).addEffect(new EffectInstance(FUREffectRegistry.CORRODED, 2 * 20 * Math.max(1, (int)local_difficulty), 3));			 
 	            this.doEnchantDamageEffects((LivingEntity)this.getOwner(), result.getEntity());
 	    	}
 	    	

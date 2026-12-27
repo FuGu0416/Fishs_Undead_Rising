@@ -53,6 +53,10 @@ public class GoldenHeartItem extends FURItem {
      * @param PlayerIn
      */
     public static void onTick(ItemStack stack, PlayerEntity PlayerIn) {
+    	if (PlayerIn.level.isClientSide()) {
+    		return;
+    	}
+
     	boolean flag = false;
 
     	if (((stack.getMaxDamage() > 0 && stack.getDamageValue() != stack.getMaxDamage()) || stack.getMaxDamage() == 0)) {

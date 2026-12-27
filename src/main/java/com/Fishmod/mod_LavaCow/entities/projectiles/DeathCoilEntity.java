@@ -65,8 +65,8 @@ public class DeathCoilEntity extends DamagingProjectileEntity {
 	    	
 	    	if (target.hurt(DamageSource.indirectMobAttack(this, (LivingEntity)shooter).setProjectile(), this.getDamage())) {	    		
 	    		float local_difficulty = this.level.getCurrentDifficultyAt(this.blockPosition()).getEffectiveDifficulty();
-		    	((LivingEntity)target).addEffect(new EffectInstance(Effects.WITHER, 10 * 20 * (int)local_difficulty, 1));
-		    	((LivingEntity)target).addEffect(new EffectInstance(FUREffectRegistry.FRAGILE, 10 * 20 * (int)local_difficulty, 2));	 
+		    	((LivingEntity)target).addEffect(new EffectInstance(Effects.WITHER, 10 * 20 * Math.max(1, (int)local_difficulty), 1));
+		    	((LivingEntity)target).addEffect(new EffectInstance(FUREffectRegistry.FRAGILE, 10 * 20 * Math.max(1, (int)local_difficulty), 2));	 
 
 	    		if (this.isOnFire()) {
 	    			target.setSecondsOnFire(5);

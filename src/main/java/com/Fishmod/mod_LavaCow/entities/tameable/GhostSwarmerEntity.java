@@ -85,7 +85,6 @@ public class GhostSwarmerEntity extends FURTameableEntity implements IFlyingAnim
         this.goalSelector.addGoal(0, new SwimGoal(this));
 		this.goalSelector.addGoal(3, new GhostSwarmerEntity.AIChargeAttack());
         this.goalSelector.addGoal(4, new MeleeAttackGoal(this, 1.0D, false));  
-        this.goalSelector.addGoal(8, new GhostSwarmerEntity.AIMoveRandom());
         this.goalSelector.addGoal(8, new LookAtGoal(this, PlayerEntity.class, 8.0F));
         this.applyEntityAI();
     }
@@ -94,9 +93,7 @@ public class GhostSwarmerEntity extends FURTameableEntity implements IFlyingAnim
     	this.targetSelector.addGoal(1, new OwnerHurtByTargetGoal(this));
         this.targetSelector.addGoal(2, new OwnerHurtTargetGoal(this));
         this.targetSelector.addGoal(3, new HurtByTargetGoal(this).setAlertOthers(GhostSwarmerEntity.class));
-        this.targetSelector.addGoal(4, new NonTamedTargetGoal<>(this, PlayerEntity.class, false, (p_213440_0_) -> {
-            return true;
-        }));
+        this.targetSelector.addGoal(4, new NonTamedTargetGoal<>(this, PlayerEntity.class, false, null));
     }
     
     @Override
@@ -115,7 +112,7 @@ public class GhostSwarmerEntity extends FURTameableEntity implements IFlyingAnim
         		.add(Attributes.FLYING_SPEED, 0.6F)
         		.add(Attributes.FOLLOW_RANGE, 16.0D)
         		.add(Attributes.MAX_HEALTH, FURConfig.GhostSwarmer_Health.get())
-        		.add(Attributes.ATTACK_DAMAGE, FURConfig.GhostSwarmer_Health.get())
+        		.add(Attributes.ATTACK_DAMAGE, FURConfig.GhostSwarmer_Attack.get())
         		.add(Attributes.KNOCKBACK_RESISTANCE, 1.0D);
     }
     
@@ -131,10 +128,6 @@ public class GhostSwarmerEntity extends FURTameableEntity implements IFlyingAnim
     /**
      * Called to update the entity's position/logic.
      */
-	@Override
-    public void aiStep() {
-        super.aiStep();
-    }
 	
 	@Override
     public void tick() {
@@ -176,10 +169,16 @@ public class GhostSwarmerEntity extends FURTameableEntity implements IFlyingAnim
     public ActionResultType mobInteract(PlayerEntity player, Hand hand) {
     	ItemStack itemstack = player.getItemInHand(hand);   	
         
-        if (itemstack.getItem() == Items.BUCKET && this.isAlive()) {
-        	this.tame(player);
+        if (itemstack.getItem() == Items.BUCKET && this.isAlive() && (!this.isTame() || this.isOwnedBy(player))) {
+        	// Catching makes it yours, which is why another player's pet can't be caught.
+        	if (!this.isTame()) {
+        		this.tame(player);
+        	}
             this.playSound(SoundEvents.BUCKET_FILL_FISH, 1.0F, 1.0F);
-            itemstack.shrink(1);
+            if (!player.abilities.instabuild) {
+            	itemstack.shrink(1);
+            }
+
             ItemStack itemstack1 = this.getFishBucket();
             if (!this.level.isClientSide) {
                 CriteriaTriggers.FILLED_BUCKET.trigger((ServerPlayerEntity) player, itemstack1);
@@ -302,7 +301,7 @@ public class GhostSwarmerEntity extends FURTameableEntity implements IFlyingAnim
          * Returns whether the EntityAIBase should begin execution.
          */
         public boolean canUse() {
-            if (GhostSwarmerEntity.this.getTarget() != null/* && !WispEntity.this.getMoveControl().hasWanted() && WispEntity.this.getRandom().nextInt(7) == 0*/) {
+            if (GhostSwarmerEntity.this.getTarget() != null) {
                 return GhostSwarmerEntity.this.distanceToSqr(GhostSwarmerEntity.this.getTarget()) > 4.0D;
             } else {
                 return false;

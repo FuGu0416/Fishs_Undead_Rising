@@ -1,117 +1,71 @@
 package com.Fishmod.mod_LavaCow.entities.ai;
 
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 
-import javax.annotation.Nullable;
-
-import com.google.common.base.Predicate;
-
-import net.minecraft.entity.Entity;
 import net.minecraft.entity.CreatureEntity;
 import net.minecraft.entity.ai.goal.TargetGoal;
 import net.minecraft.entity.item.ItemEntity;
+import net.minecraft.item.Food;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.SoundEvents;
-import net.minecraft.util.math.AxisAlignedBB;
 
-public class EntityAIPickupMeat<T extends ItemEntity> extends TargetGoal {
-    protected final Class<T> targetClass;
-    private final int targetChance;
-    /** Instance of EntityAINearestAttackableTargetSorter. */
-    protected final Sorter sorter;
-    protected final Predicate <? super ItemEntity > targetEntitySelector;
-    protected ItemEntity targetEntity;
+/** Walks to a nearby dropped meat item, eats one of it and heals 10% of max health. */
+public class EntityAIPickupMeat extends TargetGoal {
+	private static final int TARGET_CHANCE = 10;
 
-    public EntityAIPickupMeat(CreatureEntity creature, Class<T> classTarget, boolean checkSight) {
-        this(creature, classTarget, checkSight, false);
-    }
+	private ItemEntity meat;
+	private boolean eaten;
 
-    public EntityAIPickupMeat(CreatureEntity creature, Class<T> classTarget, boolean checkSight, boolean onlyNearby) {
-        this(creature, classTarget, 10, checkSight, onlyNearby, (Predicate<? super ItemEntity>)null);
-    }
+	public EntityAIPickupMeat(CreatureEntity creature, boolean checkSight) {
+		super(creature, checkSight, false);
+	}
 
-    public EntityAIPickupMeat(CreatureEntity creature, Class<T> classTarget, int chance, boolean checkSight, boolean onlyNearby, @Nullable final Predicate <? super T > targetSelector) {
-        super(creature, checkSight, onlyNearby);
-        this.targetClass = classTarget;
-        this.targetChance = chance;
-        this.sorter = new Sorter(creature);
-        this.targetEntitySelector = new Predicate<ItemEntity>() {
-            @Override
-        	public boolean apply(@Nullable ItemEntity item) {
-            	return item instanceof ItemEntity && !item.getItem().isEmpty() && item.getItem().isEdible() && item.getItem().getItem().getFoodProperties().isMeat();
-            }
-        };
-    }
-
-    /**
-     * Returns whether the EntityAIBase should begin execution.
-     */
-    public boolean canUse() {
-        if (this.targetChance > 0 && this.mob.getRandom().nextInt(this.targetChance) != 0) {
-            return false;
-        } else {
-            List<ItemEntity> list = this.mob.level.getEntitiesOfClass(ItemEntity.class, this.getTargetableArea(this.getFollowDistance()), this.targetEntitySelector);
-            
-            if (list.isEmpty()) {
-                return false;
-            } else {
-                Collections.sort(list, this.sorter);
-                this.targetEntity = list.get(0);
-                return true;
-            }
-        }
-    }
-
-    protected AxisAlignedBB getTargetableArea(double targetDistance) {
-        return this.mob.getBoundingBox().expandTowards(targetDistance, 4.0D, targetDistance);
-    }
-
-    /**
-     * Execute a one shot task or start executing a continuous task
-     */
-    public void start() {
-    	this.mob.getNavigation().moveTo(this.targetEntity.getX(), this.targetEntity.getY(), this.targetEntity.getZ(), 1);
-        super.start();
-    }
+	private static boolean isMeat(ItemEntity item) {
+		ItemStack stack = item.getItem();
+		Food food = stack.isEmpty() ? null : stack.getItem().getFoodProperties();
+		return food != null && food.isMeat();
+	}
 
 	@Override
-	public void tick() {
-		super.tick();
-		if (this.targetEntity == null || this.targetEntity != null && !this.targetEntity.isAlive()) {
-			this.stop();
+	public boolean canUse() {
+		if (this.mob.getRandom().nextInt(TARGET_CHANCE) != 0) {
+			return false;
 		}
-		
-		if (this.targetEntity != null && this.targetEntity.isAlive() && this.mob.distanceToSqr(this.targetEntity) < 1.5D) {
-			this.targetEntity.getItem().shrink(1);
-			this.mob.playSound(SoundEvents.GENERIC_EAT, 1, 1);
-			this.mob.heal(this.mob.getMaxHealth() * 0.1F);
 
-			this.stop();
-		}
+		double range = this.getFollowDistance();
+		List<ItemEntity> list = this.mob.level.getEntitiesOfClass(ItemEntity.class, this.mob.getBoundingBox().inflate(range, 4.0D, range), EntityAIPickupMeat::isMeat);
+		this.meat = list.stream().min(Comparator.comparingDouble(this.mob::distanceToSqr)).orElse(null);
+
+		return this.meat != null;
 	}
 
 	@Override
 	public boolean canContinueToUse() {
-		return !this.mob.getNavigation().isDone();
-	}    
-    
-    public static class Sorter implements Comparator<Entity> {
-    	private final Entity entity;
+		return !this.eaten && this.meat != null && this.meat.isAlive() && !this.mob.getNavigation().isDone();
+	}
 
-    	public Sorter(Entity entityIn) {
-    		this.entity = entityIn;
-    	}
+	@Override
+	public void start() {
+		this.eaten = false;
+		this.mob.getNavigation().moveTo(this.meat.getX(), this.meat.getY(), this.meat.getZ(), 1.0D);
+		super.start();
+	}
 
-    	public int compare(Entity p_compare_1_, Entity p_compare_2_) {
-    		double d0 = this.entity.distanceToSqr(p_compare_1_);
-    		double d1 = this.entity.distanceToSqr(p_compare_2_);
-	
-    		if (d0 < d1) {
-    			return -1;
-    		} else {
-    			return d0 > d1 ? 1 : 0;
-    		}
-    	}
+	@Override
+	public void stop() {
+		this.meat = null;
+		super.stop();
+	}
+
+	@Override
+	public void tick() {
+		if (!this.eaten && this.meat.isAlive() && this.mob.distanceToSqr(this.meat) < 1.5D) {
+			this.meat.getItem().shrink(1);
+			this.mob.playSound(SoundEvents.GENERIC_EAT, 1.0F, 1.0F);
+			this.mob.heal(this.mob.getMaxHealth() * 0.1F);
+			// canContinueToUse() ends the goal from here.
+			this.eaten = true;
+		}
 	}
 }

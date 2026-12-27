@@ -53,7 +53,8 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 public class CactyrantEntity extends MonsterEntity implements IAggressive {	
 	private static final DataParameter<Boolean> DATA_IS_CAMOUFLAGING = EntityDataManager.defineId(CactyrantEntity.class, DataSerializers.BOOLEAN);
 	private static final DataParameter<Integer> GROWING_STAGE = EntityDataManager.defineId(CactyrantEntity.class, DataSerializers.INT);
-	private static final DataParameter<Integer> HUGGING_CD = EntityDataManager.defineId(CactyrantEntity.class, DataSerializers.INT);
+	/** Ticks until it may grab someone again. Server only. */
+	private int huggingCooldown;
 	public static final int ATTACK_TIMER = 15;
 	private int attackTimer;
 	protected int spellTicks;
@@ -84,7 +85,7 @@ public class CactyrantEntity extends MonsterEntity implements IAggressive {
     protected void applyEntityAI() {
     	this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
     	this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, PlayerEntity.class, 10, true, true, (p_210136_0_) -> {
-	  	      return !this.isSilent();
+	  	      return !this.isCamouflaging();
 	  	   }));
     }
     
@@ -93,7 +94,7 @@ public class CactyrantEntity extends MonsterEntity implements IAggressive {
         super.defineSynchedData();
         this.entityData.define(DATA_IS_CAMOUFLAGING, false);
         this.entityData.define(GROWING_STAGE, Integer.valueOf(0));
-        this.entityData.define(HUGGING_CD, Integer.valueOf(0));
+        
 	}
     
     public static AttributeModifierMap.MutableAttribute createAttributes() {
@@ -135,15 +136,14 @@ public class CactyrantEntity extends MonsterEntity implements IAggressive {
     
     public void setGrowingStage(int i) {
         this.getEntityData().set(GROWING_STAGE, i);
-        this.refreshDimensions();
     }
 
     public int getHuggingCooldown() {
-        return this.getEntityData().get(HUGGING_CD).intValue();
+        return this.huggingCooldown;
 	}
      
 	public void setHuggingCooldown(int i) {
-		this.getEntityData().set(HUGGING_CD, i);
+		this.huggingCooldown = i;
 	}
      
     public boolean isSpellcasting() {
@@ -169,8 +169,8 @@ public class CactyrantEntity extends MonsterEntity implements IAggressive {
             --this.spellTicks;
         }
         
-        if (this.getHuggingCooldown() > 0) {
-        	this.setHuggingCooldown(this.getHuggingCooldown() - 1);
+        if (this.huggingCooldown > 0) {
+        	--this.huggingCooldown;
         }
  
         if(!this.level.isClientSide()) {
@@ -258,6 +258,12 @@ public class CactyrantEntity extends MonsterEntity implements IAggressive {
         super.readAdditionalSaveData(compound);
         this.spellTicks = compound.getInt("SpellTicks");
         this.setGrowingStage(compound.getInt("GrowingStage"));
+
+        // Camouflage isn't restored - tick() re-applies it - but vanilla does save the silence that came
+        // with it, which would otherwise be left on for good.
+        if (!compound.contains("Camouflaging") || compound.getBoolean("Camouflaging")) {
+        	this.setSilent(false);
+        }
     }
 
     /**
@@ -268,6 +274,7 @@ public class CactyrantEntity extends MonsterEntity implements IAggressive {
         super.addAdditionalSaveData(compound);
         compound.putInt("SpellTicks", this.spellTicks);
         compound.putInt("GrowingStage", this.getGrowingStage());
+        compound.putBoolean("Camouflaging", this.isCamouflaging());
     }
     
     /**
@@ -466,14 +473,15 @@ public class CactyrantEntity extends MonsterEntity implements IAggressive {
      * Called when the mob's health reaches 0.
      */
     @Override
-    public void die(DamageSource cause) {
-       super.die(cause);
-       
-       int looting = net.minecraftforge.common.ForgeHooks.getLootingLevel(this, cause.getDirectEntity(), cause);
-       int chance = this.random.nextInt(5) + this.random.nextInt(1 + looting);
-       if(!this.level.isClientSide() && this.getGrowingStage() == 2) {			
-			for (int amount = 0; amount <= chance; ++amount)
+    protected void dropCustomDeathLoot(DamageSource source, int looting, boolean recentlyHit) {
+       super.dropCustomDeathLoot(source, looting, recentlyHit);
+
+       if (this.getGrowingStage() == 2) {
+			int count = 1 + this.random.nextInt(5) + this.random.nextInt(1 + looting);
+
+			for (int i = 0; i < count; ++i) {
 				this.spawnAtLocation(new ItemStack(FURItemRegistry.CACTUS_FRUIT), 0.0F);
+			}
        }
     }
     
@@ -509,9 +517,9 @@ public class CactyrantEntity extends MonsterEntity implements IAggressive {
     		float f2 = this.mob.level.getCurrentDifficultyAt(this.mob.blockPosition()).getEffectiveDifficulty();
     		boolean flag = false;
     		
-    		if (!this.mob.getTarget().isBlocking()) {
-                if (!this.mob.isVehicle() && !this.mob.getTarget().isShiftKeyDown() && ((CactyrantEntity)this.mob).getHuggingCooldown() == 0) {
-                	this.mob.getTarget().startRiding(this.mob, true);
+    		if (!target.isBlocking()) {
+                if (!this.mob.isVehicle() && !target.isShiftKeyDown() && ((CactyrantEntity)this.mob).getHuggingCooldown() == 0) {
+                	target.startRiding(this.mob, true);
                 	((CactyrantEntity)this.mob).setHuggingCooldown(120);
                 } else if (!this.mob.isVehicle()) {
                 	flag = target.hurt(DamageSource.mobAttack(this.mob), f);

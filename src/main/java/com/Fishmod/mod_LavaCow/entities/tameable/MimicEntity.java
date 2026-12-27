@@ -35,7 +35,6 @@ import net.minecraft.entity.ai.goal.HurtByTargetGoal;
 import net.minecraft.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.entity.ai.goal.OwnerHurtByTargetGoal;
 import net.minecraft.entity.ai.goal.OwnerHurtTargetGoal;
-import net.minecraft.entity.item.ItemEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.entity.player.ServerPlayerEntity;
@@ -102,7 +101,7 @@ public class MimicEntity extends FURTameableEntity implements IAggressive {
     public float rotationAngle = 0.0F;
     public int IdleTimer, SitTimer;
 	public Inventory inventory;
-    private EntityAITargetItem<ItemEntity> AITargetItem;
+    private EntityAITargetItem AITargetItem;
 	
 	public MimicEntity(EntityType<? extends MimicEntity> p_i48549_1_, World worldIn) {
         super(p_i48549_1_, worldIn);
@@ -122,7 +121,7 @@ public class MimicEntity extends FURTameableEntity implements IAggressive {
         this.targetSelector.addGoal(1, new OwnerHurtByTargetGoal(this));
         this.targetSelector.addGoal(2, new OwnerHurtTargetGoal(this));
         this.targetSelector.addGoal(3, (new HurtByTargetGoal(this)));
-        this.AITargetItem = new EntityAITargetItem<>(this, ItemEntity.class, true);
+        this.AITargetItem = new EntityAITargetItem(this, true);
         this.targetSelector.addGoal(4, this.AITargetItem);
     }
     
@@ -181,16 +180,16 @@ public class MimicEntity extends FURTameableEntity implements IAggressive {
     	super.setTame(tamed);
         
         if (tamed) {
-        	this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(FURConfig.Mimic_Health.get() * 3.0D);
+        	this.rescaleMaxHealth(FURConfig.Mimic_Health.get() * 3.0D);
         	this.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.3D);
         	this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(FURConfig.Mimic_Attack.get() * 0.5D);
         	this.setSilent(false);
-        	this.setHealth(this.getHealth() * 3.0F);
+        	
         } else {
-        	this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(FURConfig.Mimic_Health.get());
+        	this.rescaleMaxHealth(FURConfig.Mimic_Health.get());
         	this.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.22D);
         	this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(FURConfig.Mimic_Attack.get());
-        	this.setHealth(this.getHealth() * 0.334F);
+        	
         }
 	}
 
@@ -230,10 +229,13 @@ public class MimicEntity extends FURTameableEntity implements IAggressive {
 			for (int i = 0; i < this.inventory.getContainerSize();i++)
 				if (this.isFood(this.inventory.getItem(i))) {
 					Item item = this.inventory.getItem(i).getItem();
+
 					this.playSound(SoundEvents.GENERIC_EAT, 0.4F, 1.0F);
 					this.heal((float)item.getFoodProperties().getNutrition());
                     this.addEffect(new EffectInstance(Effects.REGENERATION, 8*20, 0));
-                    this.inventory.setItem(i, new ItemStack(this.inventory.getItem(i).getItem(), this.inventory.getItem(i).getCount() - 1));
+                    this.inventory.removeItem(i, 1);
+                    // One bite at a time, instead of one from every stack at once.
+                    return;
 				}
     }
 	
@@ -284,13 +286,13 @@ public class MimicEntity extends FURTameableEntity implements IAggressive {
 		if (this.isTame() && this.getHealth() <= this.getMaxHealth() * 0.5F)
 			this.EmergencyFood();
 		
-		if (this.getSkin() == getVoidSkin() && this.tickCount % 100 == 0) {
+		if (this.level.isClientSide() && this.getSkin() == getVoidSkin() && this.tickCount % 100 == 0) {
             for (int i = 0; i < 8; ++i) {
                 int j = this.getRandom().nextInt(2) * 2 - 1;
                 int k = this.getRandom().nextInt(2) * 2 - 1;
-                double d0 = (double)this.getX() + 0.5D + 0.25D * (double)j;
+                double d0 = this.getX() + 0.25D * (double)j;
                 double d1 = (double)((float)this.getY() + this.getRandom().nextFloat());
-                double d2 = (double)this.getZ() + 0.5D + 0.25D * (double)k;
+                double d2 = this.getZ() + 0.25D * (double)k;
                 double d3 = (double)(this.getRandom().nextFloat() * (float)j);
                 double d4 = ((double)this.getRandom().nextFloat() - 0.5D) * 0.125D;
                 double d5 = (double)(this.getRandom().nextFloat() * (float)k);
@@ -336,18 +338,11 @@ public class MimicEntity extends FURTameableEntity implements IAggressive {
      */
     @Override
     public boolean hurt(DamageSource source, float amount) {
-    	Entity entity = source.getDirectEntity();
+    	
     	this.setInSittingPose(false);
 		this.AggressiveTimer = 200;
 		this.setSilent(false);
 		this.setSpeed(0.19F);
-		
-    	// Check the indirect (causing) entity for Player, not the direct one - the direct source of a
-    	// player-fired arrow/trident/firework is the projectile itself, never the player, so checking
-    	// instanceof Player on the direct entity would miss all player-caused ranged damage.
-    	if (entity != null && !(source.getEntity() instanceof PlayerEntity)) {
-    		amount = (amount + 1.0F) / 2.0F;
-    	}
 
     	return super.hurt(source, amount);
     }
@@ -460,7 +455,7 @@ public class MimicEntity extends FURTameableEntity implements IAggressive {
         	       }
 
         	       return ActionResultType.SUCCESS;
-                } else if (this.isOwnedBy(player) && this.getSkin() != getVoidSkin() && item == FURItemRegistry.MOOTENHEART) {
+                } else if (this.isOwnedBy(player) && this.getSkin() != 6 && this.getSkin() != getVoidSkin() && item == FURItemRegistry.MOOTENHEART) {
                 	if (!player.abilities.instabuild) {
                 		itemstack.shrink(1);
                 	}
@@ -638,7 +633,9 @@ public class MimicEntity extends FURTameableEntity implements IAggressive {
         super.readAdditionalSaveData(compound);
 		this.inventory.fromTag(compound.getList("Items", 10));
 		this.setSkin(compound.getInt("Variant"));
-		this.setChestTexture(compound.getString("Chest"));
+		if (compound.contains("Chest", 8)) {
+			this.setChestTexture(compound.getString("Chest"));
+		}
     }
 
     /**

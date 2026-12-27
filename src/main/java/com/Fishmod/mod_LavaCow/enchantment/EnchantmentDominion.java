@@ -44,7 +44,7 @@ public class EnchantmentDominion extends Enchantment {
      */
     @Override
     public boolean canApplyAtEnchantingTable(ItemStack stack) {
-        return FURConfig.Enchantment_Enable.get() ? super.canApplyAtEnchantingTable(stack) : false;
+        return this.canEnchant(stack);
     }
 	
     /**

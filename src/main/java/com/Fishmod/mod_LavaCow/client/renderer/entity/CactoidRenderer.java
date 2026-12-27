@@ -22,11 +22,6 @@ public class CactoidRenderer extends MobRenderer<CactoidEntity, CactoidModel<Cac
 			new ResourceLocation("mod_lavacow:textures/mobs/cactoid/cactoid2_camo.png"),
 			new ResourceLocation("mod_lavacow:textures/mobs/cactoid/cactoid3_camo.png")
 	};
-	
-	static{
-		for(ResourceLocation texture: TEXTURES)
-			System.out.println(texture.getPath());
-    }
 
 	public CactoidRenderer(EntityRendererManager rendermanagerIn) {
         super(rendermanagerIn, new CactoidModel<>(), 0.25F);

@@ -17,9 +17,6 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 public class UnburiedRenderer extends MobRenderer<UnburiedEntity, UnburiedModel<UnburiedEntity>> {
 	private static final ResourceLocation TEXTURES_EYE = new ResourceLocation("mod_lavacow:textures/mobs/unburied/unburied_eyes.png");
 	private static final ResourceLocation TEXTURES = new ResourceLocation("mod_lavacow:textures/mobs/unburied/unburied.png");
-	static{
-        System.out.println(TEXTURES.getPath());
-    }
 
     public UnburiedRenderer(EntityRendererManager rendermanagerIn) {
         super(rendermanagerIn, new UnburiedModel<UnburiedEntity>(), 0.5F);

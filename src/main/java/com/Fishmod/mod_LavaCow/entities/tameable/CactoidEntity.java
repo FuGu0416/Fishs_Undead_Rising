@@ -11,7 +11,6 @@ import com.Fishmod.mod_LavaCow.init.FURSoundRegistry;
 
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.block.BlockState;
-import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntitySize;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.ILivingEntityData;
@@ -121,7 +120,6 @@ public class CactoidEntity extends FURTameableEntity {
     
     public void setGrowingStage(int i) {
         this.getEntityData().set(GROWING_STAGE, i);
-        this.refreshDimensions();
     }
     
     public int getSkin() {
@@ -165,9 +163,11 @@ public class CactoidEntity extends FURTameableEntity {
     public void tick() {   	
     	if (!this.level.isClientSide && !this.isTame()) {
     		if (this.isSunBurnTick() && !this.isAggressive() && this.getLastHurtByMob() == null) {
-    			this.doSitCommand(null);
+    			// guarded so the whole goal switch doesn't rerun every tick while asleep
+    			if (this.state != FURTameableEntity.State.SITTING) {
+    				this.doSitCommand(null);
+    			}
     		} else if (this.state != FURTameableEntity.State.WANDERING) {
-    			this.doFollowCommand(null);
     			this.doWanderCommand(null);
     		}
     	}    	
@@ -212,9 +212,12 @@ public class CactoidEntity extends FURTameableEntity {
     public ActionResultType mobInteract(PlayerEntity player, Hand hand) {
     	ItemStack itemstack = player.getItemInHand(hand);
     	
-        if (itemstack.getItem() == Items.FLOWER_POT && this.isAlive()) {
+        if (itemstack.getItem() == Items.FLOWER_POT && this.isAlive() && (!this.isTame() || this.isOwnedBy(player))) {
             this.playSound(SoundEvents.BUCKET_FILL_FISH, 1.0F, 1.0F);
-            itemstack.shrink(1);
+            if (!player.abilities.instabuild) {
+            	itemstack.shrink(1);
+            }
+
             ItemStack itemstack1 = this.getFishBucket();
             if (!this.level.isClientSide) {
                 CriteriaTriggers.FILLED_BUCKET.trigger((ServerPlayerEntity) player, itemstack1);
@@ -228,7 +231,7 @@ public class CactoidEntity extends FURTameableEntity {
 
             this.remove();            
             return ActionResultType.sidedSuccess(this.level.isClientSide);
-        } if (this.isTame() && this.getGrowingStage() == 2) {
+        } else if (this.isTame() && this.isOwnedBy(player) && this.getGrowingStage() == 2) {
     		this.playSound(SoundEvents.ITEM_PICKUP, 1.0F, 1.0F);
     		this.spawnAtLocation(new ItemStack(FURItemRegistry.CACTUS_FRUIT), 0.0F);
     		this.setGrowingStage(0);
@@ -242,26 +245,35 @@ public class CactoidEntity extends FURTameableEntity {
     
     @Override
 	public void doSitCommand(PlayerEntity playerIn) {
-        this.goalSelector.removeGoal(this.watch);
-        this.goalSelector.removeGoal(this.look);
-        this.setSilent(true);
+    	this.setIdleGoalsActive(false);
     	super.doSitCommand(playerIn);
     }
     
     @Override
 	public void doFollowCommand(PlayerEntity playerIn) {
-        this.goalSelector.addGoal(10, this.watch);
-        this.goalSelector.addGoal(10, this.look);
-		this.setSilent(false);
+    	this.setIdleGoalsActive(true);
         super.doFollowCommand(playerIn);
     }
 
-	@Override
-    public boolean doHurtTarget(Entity entityIn) {
-        boolean flag = super.doHurtTarget(entityIn);
+    @Override
+	public void doWanderCommand(PlayerEntity playerIn) {
+    	this.setIdleGoalsActive(true);
+        super.doWanderCommand(playerIn);
+    }
 
-        return flag;
-    }    
+    /** Sitting means posing motionless: silent and not looking around. Removed first so repeated commands can't stack copies. */
+    private void setIdleGoalsActive(boolean active) {
+    	this.goalSelector.removeGoal(this.watch);
+    	this.goalSelector.removeGoal(this.look);
+
+    	if (active) {
+    		this.goalSelector.addGoal(10, this.watch);
+    		this.goalSelector.addGoal(10, this.look);
+    	}
+
+    	this.setSilent(!active);
+    }
+
 	
 	/**
 	* Called when the entity is attacked.
@@ -403,16 +415,17 @@ public class CactoidEntity extends FURTameableEntity {
      * Called when the mob's health reaches 0.
      */
     @Override
-    public void die(DamageSource cause) {
-       super.die(cause);
-       
-       if(!this.level.isClientSide() && this.getGrowingStage() == 2) {			
+    protected void dropCustomDeathLoot(DamageSource source, int looting, boolean recentlyHit) {
+       super.dropCustomDeathLoot(source, looting, recentlyHit);
+
+       if (this.getGrowingStage() == 2) {			
 			this.spawnAtLocation(new ItemStack(FURItemRegistry.CACTUS_FRUIT), 0.0F);
        }
     }
     
     @Override
     public boolean shouldDropLoot() {
-    	return this.isTame() || !(this.getOwner() instanceof PlayerEntity);
+    	// Its age only tracks the fruit, so unlike other "babies" it always drops loot.
+    	return true;
     }
 }

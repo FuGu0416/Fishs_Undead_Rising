@@ -90,6 +90,13 @@ public class PinguEntity extends MonsterEntity implements ISemiAquatic {
         return false;
 	}
 
+	@Override
+	public void readAdditionalSaveData(CompoundNBT compound) {
+		super.readAdditionalSaveData(compound);
+		// Saved while swimming: tick() only switches back to walking speed when it leaves the water after that.
+		this.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.16F);
+	}
+
     @Override
 	public boolean canBreatheUnderwater() {
         return true;

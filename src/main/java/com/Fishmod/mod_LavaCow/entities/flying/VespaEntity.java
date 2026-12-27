@@ -3,6 +3,7 @@ package com.Fishmod.mod_LavaCow.entities.flying;
 import javax.annotation.Nullable;
 
 import com.Fishmod.mod_LavaCow.config.FURConfig;
+import com.Fishmod.mod_LavaCow.core.SpawnUtil;
 import com.Fishmod.mod_LavaCow.entities.ParasiteEntity;
 import com.Fishmod.mod_LavaCow.entities.ai.FlyerFollowOwnerGoal;
 import com.Fishmod.mod_LavaCow.init.FUREffectRegistry;
@@ -39,6 +40,7 @@ import net.minecraft.tags.ITag;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.SoundEvent;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundEvents;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
@@ -88,13 +90,8 @@ public class VespaEntity extends RidableFlyingMobEntity {
     public void setTame(boolean tamed) {
     	super.setTame(tamed);
         
-        if (tamed) {
-        	this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(FURConfig.Vespa_Health.get() * 2.0D);
-        	this.setHealth(this.getHealth() * 2.0F);
-        } else {
-        	this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(FURConfig.Vespa_Health.get());
-        	this.setHealth(this.getHealth() * 0.5F);
-        }
+        // Called on every load too (from TameableEntity's NBT reading), not just when tamed.
+    	this.rescaleMaxHealth(FURConfig.Vespa_Health.get() * (tamed ? 2.0D : 1.0D));
 	}
     
     @Override
@@ -140,13 +137,13 @@ public class VespaEntity extends RidableFlyingMobEntity {
     		this.playSound(this.getFlyingSound(), 1.0F, 1.0F);
     	}
     	
-    	if (this.getAttackTimer() == 6 && this.abilityCooldown > 0 && this.deathTime <= 0) {
+    	if (!this.level.isClientSide && this.getAttackTimer() == 6 && this.abilityCooldown > 0 && this.deathTime <= 0) {
 			double d0 = this.getX() + 1.75D * this.getLookAngle().normalize().x;
             double d1 = this.getY();
             double d2 = this.getZ() + 1.75D * this.getLookAngle().normalize().z;
     		      		        
             for (LivingEntity entitylivingbase : this.level.getEntitiesOfClass(LivingEntity.class, new AxisAlignedBB(d0, d1, d2, d0, d1, d2).inflate(1.0D))) {
-            	if (!this.equals(entitylivingbase) && !this.isAlliedTo(entitylivingbase)) {
+            	if (!SpawnUtil.isFriendlyTo(this, entitylivingbase)) {
             		this.doHurtTarget(entitylivingbase);
                 }
             }	
@@ -168,8 +165,9 @@ public class VespaEntity extends RidableFlyingMobEntity {
     			larva.moveTo(this.getX(), this.getY(), this.getZ(), this.yRot, this.xRot);
     			larva.setSkin(2);
     			
-	    		if (this.isTame() && this.getOwner() instanceof PlayerEntity) {
-	    			larva.tame((PlayerEntity) this.getOwner());
+	    		if (this.isTame()) {
+	    			larva.setOwnerUUID(this.getOwnerUUID());
+	    			larva.setTame(true);
 	    			larva.setCustomName(this.getCustomName());
 	    		}
     			
@@ -181,23 +179,20 @@ public class VespaEntity extends RidableFlyingMobEntity {
     }    
    
     @Override
-	public boolean doHurtTarget(Entity par1Entity) {
-    	ITag<EntityType<?>> tag = EntityTypeTags.getAllTags().getTag(FURTagRegistry.VESPA_TARGETS);
+    protected ResourceLocation getPreyTag() {
+    	return FURTagRegistry.VESPA_TARGETS;
+    }
 
-    	if (tag != null && par1Entity instanceof LivingEntity && par1Entity.getType().is(tag)) {
-    		this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(FURConfig.Vespa_Attack.get() * 2.0D);
-    	} else {
-    		this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(FURConfig.Vespa_Attack.get());
-    	}
- 	   
+    @Override
+	public boolean doHurtTarget(Entity par1Entity) {
     	if (super.doHurtTarget(par1Entity)) {
     		if (par1Entity instanceof LivingEntity) {
     			float local_difficulty = this.level.getCurrentDifficultyAt(this.blockPosition()).getEffectiveDifficulty();
 
-    			((LivingEntity) par1Entity).addEffect(new EffectInstance(Effects.POISON, 6 * 20 * (int)local_difficulty, 0));
+    			((LivingEntity) par1Entity).addEffect(new EffectInstance(Effects.POISON, 6 * 20 * Math.max(1, (int)local_difficulty), 0));
 				
     			if(this.getRandom().nextInt(5) == 0) {
-    				((LivingEntity) par1Entity).addEffect(new EffectInstance(FUREffectRegistry.INFESTED, 6 * 20 * (int)local_difficulty, 0));
+    				((LivingEntity) par1Entity).addEffect(new EffectInstance(FUREffectRegistry.INFESTED, 6 * 20 * Math.max(1, (int)local_difficulty), 0));
     			}
     		}
 
@@ -254,6 +249,7 @@ public class VespaEntity extends RidableFlyingMobEntity {
     @Override
     public void readAdditionalSaveData(CompoundNBT compound) {
         super.readAdditionalSaveData(compound);
+        this.repairDoubledAttack(FURConfig.Vespa_Attack.get());
         this.setSkin(compound.getInt("Variant"));
     }
 

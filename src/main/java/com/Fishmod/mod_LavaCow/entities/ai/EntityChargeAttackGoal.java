@@ -41,6 +41,8 @@ public class EntityChargeAttackGoal extends Goal {
      */
     @Override
     public void stop() {
+    	// isCharging() is derived from this counter, so it must not outlive the goal.
+    	this.attackStep = 0;
     }
 
     /**
@@ -60,18 +62,18 @@ public class EntityChargeAttackGoal extends Goal {
                  this.charger.doHurtTarget(LivingEntity);
                  LivingEntity.knockback(2.0F * 0.5F, (double)MathHelper.sin(this.charger.yRot * ((float)Math.PI / 180F)), (double)(-MathHelper.cos(this.charger.yRot * ((float)Math.PI / 180F))));
               }
-           } else if (d0 < this.getFollowDistance() * this.getFollowDistance()) {
+           } else if (d0 < this.getFollowDistance()) {
               double v = 4.0D;
         	  double d1 = v * (LivingEntity.getX() - this.charger.getX())/d0;
               double d2 = v * (LivingEntity.getY() - this.charger.getY())/d0;
               double d3 = v * (LivingEntity.getZ() - this.charger.getZ())/d0;
               if (this.attackTime <= 0) {
                  ++this.attackStep;
-                 if (this.attackStep > 20) {
-                	 this.charger.getMoveControl().setWantedPosition(this.charger.getX() + d1, this.charger.getY() + d2, this.charger.getZ() + d3, 2.0D);
-                 } else if(this.attackStep > 100) {
+                 if (this.attackStep > 100) {
                 	 this.attackTime = 60;
                 	 this.attackStep = 0;
+                 } else if (this.attackStep > 20) {
+                	 this.charger.getMoveControl().setWantedPosition(this.charger.getX() + d1, this.charger.getY() + d2, this.charger.getZ() + d3, 2.0D);
                  }
               }
               this.charger.getLookControl().setLookAt(LivingEntity, 100.0F, 100.0F);

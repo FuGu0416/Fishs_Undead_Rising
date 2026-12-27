@@ -14,11 +14,6 @@ public class GhostSwarmerRenderer extends MobRenderer<GhostSwarmerEntity, Swarme
 	private static final ResourceLocation[] TEXTURES = new ResourceLocation[] {
 			new ResourceLocation("mod_lavacow:textures/mobs/piranha/zombiepiranha1.png"),
 	};
-	
-	static{
-		for(ResourceLocation texture: TEXTURES)
-			System.out.println(texture.getPath());
-    }
 
     public GhostSwarmerRenderer(EntityRendererManager rendermanagerIn) {
         super(rendermanagerIn, new SwarmerModel<GhostSwarmerEntity>(), 0.0F);

@@ -16,12 +16,7 @@ public class LivingArmorRenderer extends MobRenderer<LivingArmorEntity, LivingAr
 	private static final ResourceLocation[] TEXTURES = new ResourceLocation[] {
 			new ResourceLocation("mod_lavacow:textures/mobs/living_armor/living_armor.png")
 	};
-	
-	static{
-		for(ResourceLocation texture: TEXTURES)
-			System.out.println(texture.getPath());
-    }
-	
+
     public LivingArmorRenderer(EntityRendererManager rendermanagerIn) {
         super(rendermanagerIn, new LivingArmorModel<LivingArmorEntity>(), 0.5F);
         this.addLayer(new LayerGenericGlowing<>(this, TEXTURES_EYE));

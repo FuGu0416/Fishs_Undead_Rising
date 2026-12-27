@@ -12,10 +12,6 @@ import net.minecraft.util.ResourceLocation;
 public class ScarabRenderer extends MobRenderer<ScarabEntity, ScarabModel<ScarabEntity>> {	
 	private static final ResourceLocation TEXTURES_EYE = new ResourceLocation("mod_lavacow:textures/mobs/scarab/scarab_glow.png");
 	private static final ResourceLocation TEXTURES = new ResourceLocation("mod_lavacow:textures/mobs/scarab/scarab.png");
-	
-	static{
-        System.out.println(TEXTURES.getPath());
-    }
 
     public ScarabRenderer(EntityRendererManager rendermanagerIn) {
         super(rendermanagerIn, new ScarabModel<ScarabEntity>(), 0.5F);

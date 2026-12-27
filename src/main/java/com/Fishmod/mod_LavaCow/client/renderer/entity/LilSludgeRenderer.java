@@ -18,11 +18,6 @@ public class LilSludgeRenderer extends MobRenderer<LilSludgeEntity, LilSludgeMod
 			new ResourceLocation("mod_lavacow:textures/mobs/lilsludge/lilsludge2.png")
 	};
 
-	static{
-		for(ResourceLocation texture: TEXTURES)
-			System.out.println(texture.getPath());
-    }
-
     public LilSludgeRenderer(EntityRendererManager rendermanagerIn) {
     	super(rendermanagerIn, new LilSludgeModel<LilSludgeEntity>(), 0.5F);
     }

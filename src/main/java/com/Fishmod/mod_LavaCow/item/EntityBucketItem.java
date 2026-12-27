@@ -47,7 +47,7 @@ public class EntityBucketItem extends Item {
 	}
 	
 	private void spawn(ServerWorld worldIn, ItemStack stack, BlockPos pos) {
-		Entity entity = this.type.spawn(worldIn, stack, (PlayerEntity)null, pos, SpawnReason.BUCKET, true, false);
+		Entity entity = this.type.spawn(worldIn, stack, (PlayerEntity)null, pos, SpawnReason.BUCKET, false, false);
 		
 		if (entity != null && entity.getType() == FUREntityRegistry.CACTOID) {
 			CompoundNBT compoundnbt = stack.getOrCreateTag();
@@ -74,18 +74,29 @@ public class EntityBucketItem extends Item {
 	public ActionResult<ItemStack> use(World worldIn, PlayerEntity player, Hand hand) {
 		ItemStack itemstack = player.getItemInHand(hand);
 		RayTraceResult raytraceresult = getPlayerPOVHitResult(worldIn, player, RayTraceContext.FluidMode.SOURCE_ONLY);
+        if (raytraceresult.getType() != RayTraceResult.Type.BLOCK) {
+        	return ActionResult.pass(itemstack);
+        }
+
         BlockRayTraceResult blockraytraceresult = (BlockRayTraceResult)raytraceresult;
         BlockPos blockpos = blockraytraceresult.getBlockPos();
-        
+        if (!worldIn.mayInteract(player, blockpos) || !player.mayUseItemAt(blockpos, blockraytraceresult.getDirection(), itemstack)) {
+        	return ActionResult.fail(itemstack);
+        }
+
+        // Release it next to a solid block rather than inside it.
+        if (!worldIn.getBlockState(blockpos).getCollisionShape(worldIn, blockpos).isEmpty()) {
+        	blockpos = blockpos.relative(blockraytraceresult.getDirection());
+        }
+
         if (!worldIn.isClientSide) {
-            if(player == null || !player.isCreative()){
+            this.checkExtraContent((ServerWorld)worldIn, itemstack, blockpos);
+            this.playEmptySound(null, worldIn, blockpos);
+            if (!player.isCreative()) {
             	itemstack.shrink(1);
             }
-            
-            this.checkExtraContent((ServerWorld)worldIn, itemstack, blockpos);
-            this.playEmptySound(player, worldIn, blockpos);                  
         }
-        
+
         return ActionResult.sidedSuccess(this.getEmptySuccessItem(itemstack, player), worldIn.isClientSide());
 	}
 	

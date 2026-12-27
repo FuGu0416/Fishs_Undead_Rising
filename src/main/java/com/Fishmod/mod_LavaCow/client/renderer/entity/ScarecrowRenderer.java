@@ -20,11 +20,6 @@ public class ScarecrowRenderer extends MobRenderer<ScarecrowEntity, ScarecrowMod
 			new ResourceLocation("mod_lavacow:textures/mobs/scarecrow/scarecrow1.png"),
 			new ResourceLocation("mod_lavacow:textures/mobs/scarecrow/scarecrow2.png")
 	};
-	
-	static{
-		for(ResourceLocation texture: TEXTURES)
-			System.out.println(texture.getPath());
-    }
 
 	public ScarecrowRenderer(EntityRendererManager rendermanagerIn) {
     	super(rendermanagerIn, new ScarecrowModel<>(), 0.5F);

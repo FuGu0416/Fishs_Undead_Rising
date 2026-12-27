@@ -1,118 +1,71 @@
 package com.Fishmod.mod_LavaCow.entities.ai;
 
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
 
-import javax.annotation.Nullable;
-
-import com.google.common.base.Predicate;
-
-import net.minecraft.entity.Entity;
 import net.minecraft.entity.CreatureEntity;
 import net.minecraft.entity.ai.goal.Goal;
 import net.minecraft.entity.ai.goal.TargetGoal;
 import net.minecraft.entity.item.ItemEntity;
 import net.minecraft.entity.passive.TameableEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.math.AxisAlignedBB;
 
-public class EntityAITargetItem<T extends ItemEntity> extends TargetGoal {
-    protected final Class<T> targetClass;
-    private final int targetChance;
-    /** Instance of EntityAINearestAttackableTargetSorter. */
-    protected final Sorter sorter;
-    protected final Predicate <? super ItemEntity > targetEntitySelector;
-    protected ItemEntity targetEntity;
+/** Walks to the closest dropped item the mob is able to take, as long as its main hand is empty. */
+public class EntityAITargetItem extends TargetGoal {
+	private static final int TARGET_CHANCE = 10;
 
-    public EntityAITargetItem(CreatureEntity creature, Class<T> classTarget, boolean checkSight) {
-        this(creature, classTarget, checkSight, false);
-    }
+	protected ItemEntity targetEntity;
 
-    public EntityAITargetItem(CreatureEntity creature, Class<T> classTarget, boolean checkSight, boolean onlyNearby) {
-        this(creature, classTarget, 10, checkSight, onlyNearby, (Predicate<? super ItemEntity>)null);
-    }
-
-    public EntityAITargetItem(CreatureEntity creature, Class<T> classTarget, int chance, boolean checkSight, boolean onlyNearby, @Nullable final Predicate <? super T > targetSelector) {
-        super(creature, checkSight, onlyNearby);
-        this.targetClass = classTarget;
-        this.targetChance = chance;
-        this.sorter = new Sorter(creature);
-        this.targetEntitySelector = new Predicate<ItemEntity>() {
-            @Override
-        	public boolean apply(@Nullable ItemEntity item) {
-            	ItemStack stack = item.getItem();
-            	return item instanceof ItemEntity && !stack.isEmpty() && creature.canTakeItem(stack);
-            }
-        };
-        this.setFlags(EnumSet.of(Goal.Flag.MOVE));
-    }
-
-    /**
-     * Returns whether the EntityAIBase should begin execution.
-     */
-    public boolean canUse() {
-        if ((this.mob.isPassenger() || (mob.isVehicle() && mob.getControllingPassenger() != null)) && (this.mob instanceof TameableEntity && ((TameableEntity) this.mob).isInSittingPose()) || (!this.mob.getMainHandItem().isEmpty() && this.targetChance > 0 && this.mob.getRandom().nextInt(this.targetChance) != 0)) {
-            return false;
-        } else {
-        	List<ItemEntity> list = this.mob.level.getEntitiesOfClass(ItemEntity.class, this.getTargetableArea(this.getFollowDistance()), this.targetEntitySelector);
-        	
-            if (list.isEmpty()) {
-                return false;
-            } else {
-                Collections.sort(list, this.sorter);
-                this.targetEntity = list.get(0);
-                return true;
-            }
-        }
-    }
-
-    protected AxisAlignedBB getTargetableArea(double targetDistance) {
-        return this.mob.getBoundingBox().expandTowards(targetDistance, 4.0D, targetDistance);
-    }
-
-    /**
-     * Execute a one shot task or start executing a continuous task
-     */
-    public void start() {
-    	this.mob.getNavigation().moveTo(this.targetEntity.getX(), this.targetEntity.getY(), this.targetEntity.getZ(), 1);
-        super.start();
-    }
+	public EntityAITargetItem(CreatureEntity creature, boolean checkSight) {
+		super(creature, checkSight, false);
+		this.setFlags(EnumSet.of(Goal.Flag.MOVE));
+	}
 
 	@Override
-	public void tick() {
-		super.tick();
-		
-		if (this.targetEntity == null || (this.targetEntity != null && !this.targetEntity.isAlive()) || !this.mob.getMainHandItem().isEmpty()) {
-            this.stop();
-            this.mob.getNavigation().stop();
-        } else {
-        	this.mob.getNavigation().moveTo(this.targetEntity.getX(), this.targetEntity.getY(), this.targetEntity.getZ(), 1);
-        }
-		
-        if (targetEntity != null && this.mob.canSee(targetEntity) && this.mob.isOnGround()) {
-            this.mob.getMoveControl().setWantedPosition(targetEntity.getX(), targetEntity.getY(), targetEntity.getZ(), 1);
-        }       
+	public boolean canUse() {
+		if (this.mob.isPassenger() || this.mob.getControllingPassenger() != null
+				|| (this.mob instanceof TameableEntity && ((TameableEntity) this.mob).isInSittingPose())
+				|| !this.mob.getMainHandItem().isEmpty()
+				|| this.mob.getRandom().nextInt(TARGET_CHANCE) != 0) {
+			return false;
+		}
+
+		double range = this.getFollowDistance();
+		List<ItemEntity> list = this.mob.level.getEntitiesOfClass(ItemEntity.class, this.mob.getBoundingBox().inflate(range, 4.0D, range),
+				item -> !item.getItem().isEmpty() && this.mob.canTakeItem(item.getItem()));
+		this.targetEntity = list.stream().min(Comparator.comparingDouble(this.mob::distanceToSqr)).orElse(null);
+
+		return this.targetEntity != null;
 	}
 
 	@Override
 	public boolean canContinueToUse() {
-		return this.targetEntity != null && this.targetEntity.isAlive() && !this.mob.getNavigation().isDone();
-	}    
-    
-    public static class Sorter implements Comparator<Entity> {
-    	private final Entity entity;
+		return this.targetEntity != null && this.targetEntity.isAlive() && this.mob.getMainHandItem().isEmpty() && !this.mob.getNavigation().isDone();
+	}
 
-    	public Sorter(Entity entityIn) {
-    		this.entity = entityIn;
-    	}
+	@Override
+	public void start() {
+		this.moveToItem();
+		super.start();
+	}
 
-    	public int compare(Entity p_compare_1_, Entity p_compare_2_) {
-    		double d0 = this.entity.distanceToSqr(p_compare_1_);
-    		double d1 = this.entity.distanceToSqr(p_compare_2_);
+	@Override
+	public void stop() {
+		this.mob.getNavigation().stop();
+		this.targetEntity = null;
+		super.stop();
+	}
 
-    		return Double.compare(d0, d1);
-    	}
+	@Override
+	public void tick() {
+		this.moveToItem();
+
+		if (this.mob.isOnGround() && this.mob.canSee(this.targetEntity)) {
+			this.mob.getMoveControl().setWantedPosition(this.targetEntity.getX(), this.targetEntity.getY(), this.targetEntity.getZ(), 1.0D);
+		}
+	}
+
+	private void moveToItem() {
+		this.mob.getNavigation().moveTo(this.targetEntity.getX(), this.targetEntity.getY(), this.targetEntity.getZ(), 1.0D);
 	}
 }

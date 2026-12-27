@@ -110,9 +110,7 @@ public class ScarecrowEntity extends FURTameableEntity implements IAggressive {
     	this.targetSelector.addGoal(1, new OwnerHurtByTargetGoal(this));
         this.targetSelector.addGoal(2, new OwnerHurtTargetGoal(this));
         this.targetSelector.addGoal(3, new HurtByTargetGoal(this));
-        this.targetSelector.addGoal(4, new NonTamedTargetGoal<>(this, PlayerEntity.class, false, (p_213440_0_) -> {
-            return true;
-        }));
+        this.targetSelector.addGoal(4, new NonTamedTargetGoal<>(this, PlayerEntity.class, false, null));
     }
 
     public static AttributeModifierMap.MutableAttribute createAttributes() {
@@ -167,7 +165,6 @@ public class ScarecrowEntity extends FURTameableEntity implements IAggressive {
     				this.doSitCommand(null);
     			}
     		} else if (this.state != FURTameableEntity.State.WANDERING) {
-    			this.doFollowCommand(null);
     			this.doWanderCommand(null);
     		}
     	}
@@ -285,25 +282,40 @@ public class ScarecrowEntity extends FURTameableEntity implements IAggressive {
     
     @Override
 	public void doSitCommand(PlayerEntity playerIn) {
-        this.goalSelector.removeGoal(this.watch);
-        this.goalSelector.removeGoal(this.look);
-        this.setSilent(true);
+    	this.setIdleGoalsActive(false);
     	super.doSitCommand(playerIn);
     }
     
     @Override
 	public void doFollowCommand(PlayerEntity playerIn) {
-        this.goalSelector.addGoal(8, this.watch);
-        this.goalSelector.addGoal(8, this.look);
-		this.setSilent(false);
+    	this.setIdleGoalsActive(true);
         super.doFollowCommand(playerIn);
+    }
+
+    @Override
+	public void doWanderCommand(PlayerEntity playerIn) {
+    	this.setIdleGoalsActive(true);
+        super.doWanderCommand(playerIn);
+    }
+
+    /** Sitting means posing motionless: silent and not looking around. Removed first so repeated commands can't stack copies. */
+    private void setIdleGoalsActive(boolean active) {
+    	this.goalSelector.removeGoal(this.watch);
+    	this.goalSelector.removeGoal(this.look);
+
+    	if (active) {
+    		this.goalSelector.addGoal(8, this.watch);
+    		this.goalSelector.addGoal(8, this.look);
+    	}
+
+    	this.setSilent(!active);
     }
     
 	@Override
 	public boolean doHurtTarget(Entity entity) {
 		boolean flag = super.doHurtTarget(entity);
-		
-		if (flag) {
+
+		if (flag && entity instanceof LivingEntity) {
 			float f = this.level.getCurrentDifficultyAt(this.blockPosition()).getEffectiveDifficulty();
 			
             if (this.getMainHandItem().isEmpty() && this.isOnFire() && this.getRandom().nextFloat() < f * 0.3F) {
@@ -311,9 +323,9 @@ public class ScarecrowEntity extends FURTameableEntity implements IAggressive {
             }
             
 			if (this.getSkin() != 2)
-				((LivingEntity)entity).addEffect(new EffectInstance(FUREffectRegistry.CORRODED, 4 * 20 * (int)f, 1));
+				((LivingEntity)entity).addEffect(new EffectInstance(FUREffectRegistry.CORRODED, 4 * 20 * Math.max(1, (int)f), 1));
 			else
-				((LivingEntity)entity).addEffect(new EffectInstance(Effects.WITHER, 4 * 20 * (int)f, 1));
+				((LivingEntity)entity).addEffect(new EffectInstance(Effects.WITHER, 4 * 20 * Math.max(1, (int)f), 1));
 		}
 		
 		return flag;

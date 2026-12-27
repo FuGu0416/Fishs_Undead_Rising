@@ -17,12 +17,7 @@ public class MummyRenderer extends MobRenderer<MummyEntity, UnburiedModel<MummyE
 	private static final ResourceLocation[] TEXTURES = new ResourceLocation[] {
 			new ResourceLocation("mod_lavacow:textures/mobs/unburied/unburied4.png")
 	};
-	
-	static{
-		for(ResourceLocation texture: TEXTURES)
-			System.out.println(texture.getPath());
-    }
-	
+
     public MummyRenderer(EntityRendererManager rendermanagerIn) {
         super(rendermanagerIn, new UnburiedModel<MummyEntity>(), 0.5F);
         this.addLayer(new LayerGenericHeldItem<>(this, 0.0F, 0.15F, -0.6F, 1.0F));

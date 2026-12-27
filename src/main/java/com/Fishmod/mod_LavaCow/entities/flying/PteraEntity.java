@@ -10,6 +10,7 @@ import com.Fishmod.mod_LavaCow.init.FURSoundRegistry;
 import com.Fishmod.mod_LavaCow.init.FURTagRegistry;
 import com.Fishmod.mod_LavaCow.misc.LootTableHandler;
 
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntitySize;
 import net.minecraft.entity.EntityType;
@@ -33,7 +34,6 @@ import net.minecraft.util.DamageSource;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.SoundEvent;
 import net.minecraft.util.WeightedRandom;
-import net.minecraft.world.Difficulty;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.IServerWorld;
 import net.minecraft.world.World;
@@ -58,8 +58,7 @@ public class PteraEntity extends FlyingMobEntity {
 	protected void registerGoals() {
 		super.registerGoals();
 		this.goalSelector.addGoal(5, new FlyingMobEntity.AIRandomFly(this));
-		if(this.level.getDifficulty() == Difficulty.HARD)
-			this.goalSelector.addGoal(1, new EntityAIDropRider(this));
+		this.goalSelector.addGoal(1, new EntityAIDropRider(this));
 		this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
 		this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, PlayerEntity.class, true).setUnseenMemoryTicks(160));
     	this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 120, true, true, (p_210136_0_) -> {
@@ -115,16 +114,8 @@ public class PteraEntity extends FlyingMobEntity {
    }
 
    @Override
-   public boolean doHurtTarget(Entity par1Entity) {
-	   ITag<EntityType<?>> tag = EntityTypeTags.getAllTags().getTag(FURTagRegistry.PTERA_TARGETS);
-
-	   if (tag != null && par1Entity instanceof LivingEntity && par1Entity.getType().is(tag)) {
-		   this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(FURConfig.Ptera_Attack.get() * 2.0D);
-	   } else {
-		   this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(FURConfig.Ptera_Attack.get());
-	   }
-	   
-	   return super.doHurtTarget(par1Entity);
+   protected ResourceLocation getPreyTag() {
+	   return FURTagRegistry.PTERA_TARGETS;
    }
    
    /**
@@ -192,6 +183,7 @@ public class PteraEntity extends FlyingMobEntity {
     @Override
     public void readAdditionalSaveData(CompoundNBT compound) {
         super.readAdditionalSaveData(compound);
+        this.repairDoubledAttack(FURConfig.Ptera_Attack.get());
         this.setSkin(compound.getInt("Variant"));
     }
 

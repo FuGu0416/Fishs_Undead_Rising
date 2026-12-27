@@ -676,7 +676,7 @@ public final class FURConfig {
 						"mod_lavacow:avaton,20,1,1"), 
 				o -> o instanceof String);
 		DreamCatcher_dur = BUILDER.comment("The durability lost each time when the Dreamcatcher is triggered, 0 = Infinite [0-120]").defineInRange("dreamcatcher durability drop", 30, 0, 120);				
-		SludgeWand_Cooldown = BUILDER.comment("Ability cooldown of \\\"Pestilence\\\" [1-10000]").defineInRange("pestilence cooldown", 60, 0, 10000);
+		SludgeWand_Cooldown = BUILDER.comment("Ability cooldown of \"Pestilence\" [1-10000]").defineInRange("pestilence cooldown", 60, 0, 10000);
 		Undertaker_Shovel_Cooldown = BUILDER.comment("Ability cooldown of Midnight Mourne [1-10000]").defineInRange("midnight mourne cooldown", 60, 0, 10000);							
 		BoneSword_DamageCap = BUILDER.comment("Set the bonus damage cap of Bone Sword [0-10000]").defineInRange("bonesword bonus damage cap", 10000, 0, 10000);		
 		MootenHeart_Damage = BUILDER.comment("Set the fire damage reduction of Molten Heart to X% [0-10000]").defineInRange("molten heart damage reduction", 20, 0, 10000);	

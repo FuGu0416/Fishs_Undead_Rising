@@ -2,6 +2,7 @@ package com.Fishmod.mod_LavaCow.entities.flying;
 
 import java.util.EnumSet;
 import java.util.Random;
+import java.util.UUID;
 
 import javax.annotation.Nullable;
 
@@ -10,6 +11,11 @@ import com.Fishmod.mod_LavaCow.core.SpawnUtil;
 import com.Fishmod.mod_LavaCow.entities.IAggressive;
 import com.Fishmod.mod_LavaCow.entities.tameable.FURTameableEntity;
 
+import net.minecraft.entity.ai.attributes.AttributeModifier;
+import net.minecraft.entity.ai.attributes.ModifiableAttributeInstance;
+import net.minecraft.tags.EntityTypeTags;
+import net.minecraft.tags.ITag;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.entity.Entity;
@@ -47,6 +53,9 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 public class FlyingMobEntity extends FURTameableEntity implements IAggressive {
+	/** Doubles the damage of a hit against {@link #getPreyTag()}; only on the attribute for the duration of that hit. */
+	private static final AttributeModifier PREY_BONUS = new AttributeModifier(UUID.fromString("7e1d5a52-3b0c-4a8e-8f6d-91c4b2e0a637"), "Prey damage bonus", 1.0D, AttributeModifier.Operation.MULTIPLY_TOTAL);
+
 	private int attackTimer;
 	private int hoverTimer;
 	private int landTimer;
@@ -75,7 +84,7 @@ public class FlyingMobEntity extends FURTameableEntity implements IAggressive {
 	
     public static boolean checkFlyerSpawnRules(EntityType<? extends FlyingMobEntity> p_223316_0_, IWorld p_223316_1_, SpawnReason p_223316_2_, BlockPos p_223316_3_, Random p_223316_4_) {
     	return FURTameableEntity.checkMonsterSpawnRules(p_223316_0_, (IServerWorld) p_223316_1_, p_223316_2_, p_223316_3_, p_223316_4_)
-        		&& (p_223316_1_.canSeeSky(p_223316_3_) || ((World) p_223316_1_).dimension() != World.OVERWORLD);
+        		&& (p_223316_1_.canSeeSky(p_223316_3_) || ((IServerWorld) p_223316_1_).getLevel().dimension() != World.OVERWORLD);
     }
     
     public static boolean checkFlyerSpawnRulesNoSky(EntityType<? extends FlyingMobEntity> p_223316_0_, IWorld p_223316_1_, SpawnReason p_223316_2_, BlockPos p_223316_3_, Random p_223316_4_) {
@@ -86,14 +95,6 @@ public class FlyingMobEntity extends FURTameableEntity implements IAggressive {
     	return p_223316_1_.getDifficulty() != Difficulty.PEACEFUL && FURTameableEntity.isDarkEnoughToSpawn((IServerWorld) p_223316_1_, p_223316_3_, p_223316_4_);
     }
     
-    @Override
-    public void doSitCommand(PlayerEntity playerIn) {
-    	/*if (SpawnUtil.getHeight(this).getY() > 0 || this.isBaby()) {   		
-    		this.setNoGravity(false);
-    	}*/
-    	
-    	super.doSitCommand(playerIn);
-    }
     
     @Override
     public void doFollowCommand(PlayerEntity playerIn) {
@@ -165,8 +166,38 @@ public class FlyingMobEntity extends FURTameableEntity implements IAggressive {
     		this.level.broadcastEntityEvent(this, (byte)4);
 		}
 		
-        return super.doHurtTarget(entityIn);
+        ResourceLocation prey = this.getPreyTag();
+		ITag<EntityType<?>> tag = prey == null ? null : EntityTypeTags.getAllTags().getTag(prey);
+
+		if (tag == null || !entityIn.getType().is(tag)) {
+			return super.doHurtTarget(entityIn);
+		}
+
+		ModifiableAttributeInstance attack = this.getAttribute(Attributes.ATTACK_DAMAGE);
+		attack.removeModifier(PREY_BONUS);
+		attack.addTransientModifier(PREY_BONUS);
+
+		try {
+			return super.doHurtTarget(entityIn);
+		} finally {
+			attack.removeModifier(PREY_BONUS);
+		}
     }
+
+	/** Tag of the entity types this flyer deals double damage to, if any. */
+	@Nullable
+	protected ResourceLocation getPreyTag() {
+		return null;
+	}
+
+	/** Earlier versions wrote the doubled damage into the base value, where it was saved until the next hit. */
+	protected void repairDoubledAttack(double configuredAttack) {
+		ModifiableAttributeInstance attack = this.getAttribute(Attributes.ATTACK_DAMAGE);
+
+		if (attack.getBaseValue() == configuredAttack * 2.0D) {
+			attack.setBaseValue(configuredAttack);
+		}
+	}
     
     @Override
 	public int getAttackTimer() {

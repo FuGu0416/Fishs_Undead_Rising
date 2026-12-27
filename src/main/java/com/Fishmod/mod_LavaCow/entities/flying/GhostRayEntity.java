@@ -29,6 +29,7 @@ import net.minecraft.util.DamageSource;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.SoundEvent;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.IServerWorld;
 import net.minecraft.world.IWorld;
@@ -73,7 +74,7 @@ public class GhostRayEntity extends FlyingMobEntity {
     
     public static boolean checkGhostRaySpawnRules(EntityType<? extends GhostRayEntity> p_223316_0_, IWorld p_223316_1_, SpawnReason p_223316_2_, BlockPos p_223316_3_, Random p_223316_4_) {
     	BlockPos ground = p_223316_1_.getHeightmapPos(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, p_223316_3_);
-    	boolean flag = (p_223316_1_ == World.END) ? ((ground.getY() == 0) && (p_223316_1_.canSeeSky(p_223316_3_))) : p_223316_4_.nextInt(10) == 0;   	
+    	boolean flag = ((IServerWorld) p_223316_1_).getLevel().dimension() == World.END ? ground.getY() == 0 && p_223316_1_.canSeeSky(p_223316_3_) && p_223316_4_.nextInt(3) == 0 : p_223316_4_.nextInt(10) == 0;   	
     	return flag && FlyingMobEntity.checkFlyerSpawnRulesNoRestriction(p_223316_0_, p_223316_1_, p_223316_2_, p_223316_3_, p_223316_4_);
     }
     
@@ -159,7 +160,16 @@ public class GhostRayEntity extends FlyingMobEntity {
 	}
 
 	public void setSize(int size) {
-	   this.getEntityData().set(SIZE_VARIANT, Integer.valueOf(size));
+	   this.getEntityData().set(SIZE_VARIANT, MathHelper.clamp(size, 0, GhostRayEntity.SIZE.length - 1));
+	}
+
+	@Override
+	public void onSyncedDataUpdated(DataParameter<?> parameter) {
+		if (SIZE_VARIANT.equals(parameter)) {
+			this.refreshDimensions();
+		}
+
+		super.onSyncedDataUpdated(parameter);
 	}
 
 	/**

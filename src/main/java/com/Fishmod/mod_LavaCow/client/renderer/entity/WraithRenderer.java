@@ -19,10 +19,6 @@ public class WraithRenderer extends MobRenderer<WraithEntity, AvatonModel<Wraith
 	private static final ResourceLocation TEXTURES_EYE = new ResourceLocation("mod_lavacow:textures/mobs/wraith/wraith_glow.png");
 	private static final ResourceLocation TEXTURES = new ResourceLocation("mod_lavacow:textures/mobs/wraith/wraith.png");
 	private static final ResourceLocation TEXTURES_OVERLAY = new ResourceLocation("mod_lavacow:textures/mobs/wraith/wraith_overlay.png");
-	
-	static{
-        System.out.println(TEXTURES.getPath());
-    }
 
     public WraithRenderer(EntityRendererManager rendermanagerIn) {
         super(rendermanagerIn, new AvatonModel<>(), 0.0F);

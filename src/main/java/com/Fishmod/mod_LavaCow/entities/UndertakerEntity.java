@@ -78,7 +78,7 @@ public class UndertakerEntity extends MonsterEntity implements IAggressive {
     }
 
     protected void applyEntityAI() {
-    	this.goalSelector.addGoal(6, new MoveThroughVillageGoal(this, 1.0D, true, 4, this::canBreakDoors));
+    	this.goalSelector.addGoal(6, new MoveThroughVillageGoal(this, 1.0D, true, 4, () -> false));
     	this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
     	this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, PlayerEntity.class, true));
         this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, AbstractVillagerEntity.class, false));
@@ -115,9 +115,6 @@ public class UndertakerEntity extends MonsterEntity implements IAggressive {
         return this.spellTicks;
     }
     
-    public boolean canBreakDoors() {
-        return false;
-	}
     
     @Override
     public double getMyRidingOffset() {

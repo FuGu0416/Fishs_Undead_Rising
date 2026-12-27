@@ -14,11 +14,6 @@ public class PteraRenderer extends MobRenderer<PteraEntity, PteraModel<PteraEnti
 			new ResourceLocation("mod_lavacow:textures/mobs/ptera/ptera2.png"),
 			new ResourceLocation("mod_lavacow:textures/mobs/ptera/ptera3.png")
 	};
-	
-	static{
-		for(ResourceLocation texture: TEXTURES)
-			System.out.println(texture.getPath());
-    }
 
     public PteraRenderer(EntityRendererManager rendermanagerIn) {
         super(rendermanagerIn, new PteraModel<PteraEntity>(), 0.5F);

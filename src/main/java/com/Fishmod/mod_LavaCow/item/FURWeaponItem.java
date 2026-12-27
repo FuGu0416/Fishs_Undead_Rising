@@ -39,7 +39,6 @@ import net.minecraft.inventory.EquipmentSlotType;
 import net.minecraft.item.IItemTier;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
-import net.minecraft.item.ItemUseContext;
 import net.minecraft.item.SwordItem;
 import net.minecraft.nbt.CompoundNBT;
 import net.minecraft.particles.BasicParticleType;
@@ -47,7 +46,6 @@ import net.minecraft.particles.ParticleTypes;
 import net.minecraft.potion.EffectInstance;
 import net.minecraft.potion.Effects;
 import net.minecraft.util.ActionResult;
-import net.minecraft.util.ActionResultType;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.Hand;
 import net.minecraft.util.SoundEvents;
@@ -138,33 +136,6 @@ public class FURWeaponItem extends SwordItem {
         return super.canApplyAtEnchantingTable(stack, enchantment);
     }
 	
-	/**
-	* Called when this item is used when targeting a Block
-	*/
-	@Override
-	public ActionResultType useOn(ItemUseContext p_195939_1_) {
-		/*if (!p_195939_1_.getLevel().isClientSide()) {
-			Biome biome = p_195939_1_.getLevel().getBiome(p_195939_1_.getClickedPos());
-			for (Spawners E: biome.getMobSettings().getMobs(EntityClassification.MONSTER)) {
-				System.out.println(biome.getRegistryName() + ": " + E.type.getRegistryName() + " " + E.weight);
-			}
-			for (Spawners E: biome.getMobSettings().getMobs(EntityClassification.CREATURE)) {
-				System.out.println(biome.getRegistryName() + ": " + E.type.getRegistryName() + " " + E.weight);
-			}
-			for (Spawners E: biome.getMobSettings().getMobs(EntityClassification.AMBIENT)) {
-				System.out.println(biome.getRegistryName() + ": " + E.type.getRegistryName() + " " + E.weight);
-			}
-			for (Spawners E: biome.getMobSettings().getMobs(EntityClassification.WATER_AMBIENT)) {
-				System.out.println(biome.getRegistryName() + ": " + E.type.getRegistryName() + " " + E.weight);
-			}
-			for (Spawners E: biome.getMobSettings().getMobs(EntityClassification.WATER_CREATURE)) {
-				System.out.println(biome.getRegistryName() + ": " + E.type.getRegistryName() + " " + E.weight);
-			}
-		}*/
-		
-		return super.useOn(p_195939_1_);
-	}
-	
     /**
      * Current implementations of this method in child classes do not use the entry argument beside ev. They just raise
      * the damage on the stack.
@@ -248,6 +219,16 @@ public class FURWeaponItem extends SwordItem {
 		}
 	}
 	
+
+	/** Everything alive but the wielder's own pets, and other players only if the config allows it. */
+	private static boolean canHammerHit(PlayerEntity player, Entity target) {
+		if (target instanceof PlayerEntity) {
+			return FURConfig.MoltenHammer_PVP.get() && player.canHarmPlayer((PlayerEntity) target);
+		}
+
+		return target instanceof LivingEntity && !(target instanceof TameableEntity && ((TameableEntity) target).isOwnedBy(player));
+	}
+
     /**
      * Called when the equipped item is right clicked.
      */
@@ -296,14 +277,14 @@ public class FURWeaponItem extends SwordItem {
 
 			List<Entity> list = worldIn.getEntities(playerIn, playerIn.getBoundingBox().inflate(radius));
 			for (Entity entity1 : list) {
-				if ((entity1 instanceof LivingEntity && !(entity1 instanceof TameableEntity)) || (entity1 instanceof TameableEntity && !((TameableEntity)entity1).isOwnedBy(playerIn)) || (entity1 instanceof PlayerEntity && FURConfig.MoltenHammer_PVP.get())) {
+				if (canHammerHit(playerIn, entity1)) {
 					entity1.setSecondsOnFire(2 * enchantment_list[0]);
-					entity1.hurt(DamageSource.mobAttack(playerIn) , (float) ((FURConfig.MoltenHammer_Damage.get() * 20) + enchantment_list[1]
+					entity1.hurt(DamageSource.mobAttack(playerIn) , (float) ((FURConfig.MoltenHammer_Damage.get()) + enchantment_list[1]
 							+ (((LivingEntity) entity1).getMobType().equals(CreatureAttribute.ARTHROPOD) ? enchantment_list[3] : 0)
 							+ (((LivingEntity) entity1).getMobType().equals(CreatureAttribute.UNDEAD) ? enchantment_list[4] : 0)));
 					
 					if (enchantment_list[2] > 0)
-						((LivingEntity)entity1).setDeltaMovement(((LivingEntity)entity1).getDeltaMovement().add((float)enchantment_list[2] * 0.5F, (playerIn.getX() - entity1.getX())/playerIn.distanceTo(entity1), (playerIn.getZ() - entity1.getZ())/playerIn.distanceTo(entity1)));
+						((LivingEntity)entity1).knockback((float)enchantment_list[2] * 0.5F, playerIn.getX() - entity1.getX(), playerIn.getZ() - entity1.getZ());
 					
 		            if (enchantment_list[3] > 0 && (((LivingEntity) entity1).getMobType().equals(CreatureAttribute.ARTHROPOD))) {
 		                int i = 20 + worldIn.random.nextInt(10 * enchantment_list[3]);
@@ -332,14 +313,14 @@ public class FURWeaponItem extends SwordItem {
 
 			List<Entity> list = worldIn.getEntities(playerIn, playerIn.getBoundingBox().inflate(radius));
 			for(Entity entity1 : list) {
-				if ((entity1 instanceof LivingEntity && !(entity1 instanceof TameableEntity)) || (entity1 instanceof TameableEntity && !((TameableEntity)entity1).isOwnedBy(playerIn)) || (entity1 instanceof PlayerEntity && FURConfig.MoltenHammer_PVP.get())) {
+				if (canHammerHit(playerIn, entity1)) {
 					entity1.setSecondsOnFire(2 * enchantment_list[0]);
-					entity1.hurt(DamageSource.mobAttack(playerIn) , (float) ((FURConfig.SoulFireHammer_Damage.get() * 20) + enchantment_list[1]
+					entity1.hurt(DamageSource.mobAttack(playerIn) , (float) ((FURConfig.SoulFireHammer_Damage.get()) + enchantment_list[1]
 							+ (((LivingEntity) entity1).getMobType().equals(CreatureAttribute.ARTHROPOD) ? enchantment_list[3] : 0)
 							+ (((LivingEntity) entity1).getMobType().equals(CreatureAttribute.UNDEAD) ? enchantment_list[4] : 0)));
 					
 					if (enchantment_list[2] > 0)
-						((LivingEntity)entity1).setDeltaMovement(((LivingEntity)entity1).getDeltaMovement().add((float)enchantment_list[2] * 0.5F, (playerIn.getX() - entity1.getX())/playerIn.distanceTo(entity1), (playerIn.getZ() - entity1.getZ())/playerIn.distanceTo(entity1)));
+						((LivingEntity)entity1).knockback((float)enchantment_list[2] * 0.5F, playerIn.getX() - entity1.getX(), playerIn.getZ() - entity1.getZ());
 					
 		            if (enchantment_list[3] > 0 && (((LivingEntity) entity1).getMobType().equals(CreatureAttribute.ARTHROPOD))) {
 		                int i = 20 + worldIn.random.nextInt(10 * enchantment_list[3]);

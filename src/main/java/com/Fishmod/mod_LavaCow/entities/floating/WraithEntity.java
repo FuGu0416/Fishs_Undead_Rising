@@ -198,9 +198,9 @@ public class WraithEntity extends FloatingMobEntity {
         		} else {
         			float local_difficulty = WraithEntity.this.level.getCurrentDifficultyAt(WraithEntity.this.blockPosition()).getEffectiveDifficulty();
         			
-        			target.addEffect(new EffectInstance(Effects.WEAKNESS, 5 * 20 * (int)local_difficulty, 0));
-        			target.addEffect(new EffectInstance(FUREffectRegistry.FRAGILE, 5 * 20 * (int)local_difficulty, 2));  
-        			target.addEffect(new EffectInstance(Effects.MOVEMENT_SLOWDOWN, 5 * 20 * (int)local_difficulty, 0));
+        			target.addEffect(new EffectInstance(Effects.WEAKNESS, 5 * 20 * Math.max(1, (int)local_difficulty), 0));
+        			target.addEffect(new EffectInstance(FUREffectRegistry.FRAGILE, 5 * 20 * Math.max(1, (int)local_difficulty), 2));  
+        			target.addEffect(new EffectInstance(Effects.MOVEMENT_SLOWDOWN, 5 * 20 * Math.max(1, (int)local_difficulty), 0));
         		}
         		
                 if (WraithEntity.this.level instanceof ServerWorld) {

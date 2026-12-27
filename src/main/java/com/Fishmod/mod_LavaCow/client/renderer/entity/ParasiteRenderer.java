@@ -26,12 +26,7 @@ public class ParasiteRenderer extends MobRenderer<ParasiteEntity, ParasiteModel<
 			new ResourceLocation("mod_lavacow:textures/mobs/parasite/parasite2.png"),
 			new ResourceLocation("mod_lavacow:textures/mobs/parasite/parasite3.png")
 	};
-	
-	static{
-		for(ResourceLocation texture: TEXTURES)
-			System.out.println(texture.getPath());
-    }
-	
+
     public ParasiteRenderer(EntityRendererManager rendermanagerIn) {
         super(rendermanagerIn, new ParasiteModel<ParasiteEntity>(), 0.3F);
     }

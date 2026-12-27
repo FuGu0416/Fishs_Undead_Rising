@@ -18,11 +18,6 @@ public class LavaCowRenderer extends MobRenderer<LavaCowEntity, CowModel<LavaCow
 			new ResourceLocation("mod_lavacow:textures/mobs/moogma/moogma.png"),
 			new ResourceLocation("mod_lavacow:textures/mobs/moogma/moogma1.png")
 	};
-	
-	static{
-		for(ResourceLocation texture: TEXTURES)
-			System.out.println(texture.getPath());
-    }
 
     public LavaCowRenderer(EntityRendererManager rendermanagerIn) {
         super(rendermanagerIn, new CowModel<LavaCowEntity>(), 0.7F);

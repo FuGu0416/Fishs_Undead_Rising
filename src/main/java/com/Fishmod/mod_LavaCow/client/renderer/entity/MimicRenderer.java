@@ -33,12 +33,7 @@ public class MimicRenderer extends MobRenderer<MimicEntity, MimicModel<MimicEnti
 	public static int getVoidSkin() {
 		return 3;
 	}
-	
-	static{
-		for(ResourceLocation texture: TEXTURES)
-			System.out.println(texture.getPath());
-    }
-	
+
 	public MimicRenderer(EntityRendererManager rendermanagerIn) {
 		super(rendermanagerIn, new MimicModel<>(), 0.4F);		
         this.addLayer(new EyeLayer(this));

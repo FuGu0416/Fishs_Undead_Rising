@@ -25,11 +25,6 @@ public class SalamanderRenderer extends MobRenderer<SalamanderEntity, Salamander
 			new ResourceLocation("mod_lavacow:textures/mobs/salamander/salamanderlesser.png"),
 			new ResourceLocation("mod_lavacow:textures/mobs/salamander/salamanderlesser1.png")
 	};
-	
-	static{
-		for(ResourceLocation texture: TEXTURES)
-			System.out.println(texture.getPath());
-    }
 
     public SalamanderRenderer(EntityRendererManager rendermanagerIn) {
         super(rendermanagerIn, new SalamanderModel<>(), 1.0F);

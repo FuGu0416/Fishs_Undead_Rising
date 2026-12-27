@@ -4,6 +4,8 @@ import com.Fishmod.mod_LavaCow.mod_LavaCow;
 import net.minecraft.entity.CreatureEntity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.ai.RandomPositionGenerator;
+import net.minecraft.entity.ai.attributes.AttributeModifierManager;
+import net.minecraft.entity.ai.attributes.Attributes;
 import net.minecraft.potion.Effect;
 import net.minecraft.potion.EffectType;
 import net.minecraft.util.math.vector.Vector3d;
@@ -36,5 +38,12 @@ public class EffectFear extends Effect {
         } else {
            return true;
         }
+    }
+
+    @Override
+    public void removeAttributeModifiers(LivingEntity entity, AttributeModifierManager attributes, int amplifier) {
+        super.removeAttributeModifiers(entity, attributes, amplifier);
+        LegacyModifiers.remove(attributes, Attributes.ATTACK_DAMAGE, LegacyModifiers.VANILLA_WEAKNESS, this);
+        LegacyModifiers.remove(attributes, Attributes.MOVEMENT_SPEED, LegacyModifiers.VANILLA_SPEED, this);
     }
 }

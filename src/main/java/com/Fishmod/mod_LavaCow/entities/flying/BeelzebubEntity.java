@@ -45,6 +45,7 @@ import net.minecraft.util.DamageSource;
 import net.minecraft.util.Hand;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.SoundEvent;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundEvents;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.DifficultyInstance;
@@ -106,13 +107,8 @@ public class BeelzebubEntity extends RidableFlyingMobEntity {
     public void setTame(boolean tamed) {
     	super.setTame(tamed);
         
-        if (tamed) {
-        	this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(FURConfig.Beelzebub_Health.get() * 2.0D);
-        	this.setHealth(this.getHealth() * 2.0F);
-        } else {
-        	this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(FURConfig.Beelzebub_Health.get());
-        	this.setHealth(this.getHealth() * 0.5F);
-        }
+        // Called on every load too (from TameableEntity's NBT reading), not just when tamed.
+    	this.rescaleMaxHealth(FURConfig.Beelzebub_Health.get() * (tamed ? 2.0D : 1.0D));
 	}
     
     @Override
@@ -179,28 +175,20 @@ public class BeelzebubEntity extends RidableFlyingMobEntity {
     		this.playSound(this.getFlyingSound(), 1.0F, 1.0F);
     	}
     	
-    	if (this.isTame() && this.pheromoneTick < this.canHarvestLimit() && this.tickCount % 20 == 0 && this.getRandom().nextFloat() <= 0.25F) {
-    		this.pheromoneTick++;
-    	}
-    	
-    	if (this.pheromoneTick >= this.canHarvestLimit()) {
-    		this.level.broadcastEntityEvent(this, (byte)11);
-    		
-    		if (!this.canHarvest()) {
-	    		this.setcanHarvest(true);	    		
-	    		this.playSound(SoundEvents.BEE_POLLINATE, 1.0F, 1.0F);
-	    		
-	            for (int j = 0; j < 24; ++j) {
-	            	double d0 = this.getX() + (double)(this.getRandom().nextFloat() * this.getBbWidth() * 2.0F) - (double)this.getBbWidth();
-	            	double d1 = this.getY() + (double)(this.getRandom().nextFloat() * this.getBbHeight());
-	            	double d2 = this.getZ() + (double)(this.getRandom().nextFloat() * this.getBbWidth() * 2.0F) - (double)this.getBbWidth();
-	            	this.level.addParticle(ParticleTypes.HAPPY_VILLAGER, d0, d1, d2, 0.0D, 0.0D, 0.0D);
-	            }   
+    	if (!this.level.isClientSide) {
+    		if (this.isTame() && this.pheromoneTick < this.canHarvestLimit() && this.tickCount % 20 == 0 && this.getRandom().nextFloat() <= 0.25F) {
+    			this.pheromoneTick++;
+    		}
+
+    		if (this.pheromoneTick >= this.canHarvestLimit() && !this.canHarvest()) {
+    			this.setcanHarvest(true);
+    			this.playSound(SoundEvents.BEE_POLLINATE, 1.0F, 1.0F);
+    			this.level.broadcastEntityEvent(this, (byte)11);
     		}
     	}
-    	
-    	if (this.getHealth() <= BeelzebubEntity.this.getMaxHealth() * 0.2F && this.getTarget() != null && !this.getTarget().getType().equals(FUREntityRegistry.PARASITE)) {
-    		List<ParasiteEntity> list = BeelzebubEntity.this.level.getEntitiesOfClass(ParasiteEntity.class, BeelzebubEntity.this.getBoundingBox().inflate(16.0D));
+if (!this.level.isClientSide && this.getHealth() <= this.getMaxHealth() * 0.2F && this.getTarget() != null && !this.getTarget().getType().equals(FUREntityRegistry.PARASITE)) {
+    		// Its owner's own (or any other tamed) Parasites are not a snack.
+    		List<ParasiteEntity> list = this.level.getEntitiesOfClass(ParasiteEntity.class, this.getBoundingBox().inflate(16.0D), parasite -> !parasite.isTame());
     		if (list.size() > 0) {
     			this.setTarget(list.get(0));
     		}
@@ -220,8 +208,9 @@ public class BeelzebubEntity extends RidableFlyingMobEntity {
     			larva.moveTo(this.getX(), this.getY(), this.getZ(), this.yRot, this.xRot);
     			larva.setSkin(3);
     			
-	    		if (this.isTame() && this.getOwner() instanceof PlayerEntity) {
-	    			larva.tame((PlayerEntity) this.getOwner());
+	    		if (this.isTame()) {
+	    			larva.setOwnerUUID(this.getOwnerUUID());
+	    			larva.setTame(true);
 	    			larva.setCustomName(this.getCustomName());
 	    		}
 	    		
@@ -233,15 +222,12 @@ public class BeelzebubEntity extends RidableFlyingMobEntity {
     }
    
     @Override
-	public boolean doHurtTarget(Entity par1Entity) {
-    	ITag<EntityType<?>> tag = EntityTypeTags.getAllTags().getTag(FURTagRegistry.BEELZEBUB_TARGETS);
+    protected ResourceLocation getPreyTag() {
+    	return FURTagRegistry.BEELZEBUB_TARGETS;
+    }
 
-    	if (tag != null && par1Entity instanceof LivingEntity && par1Entity.getType().is(tag)) {
-    		this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(FURConfig.Beelzebub_Attack.get() * 2.0D);
-    	} else {
-    		this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(FURConfig.Beelzebub_Attack.get());
-    	}
- 	   
+    @Override
+	public boolean doHurtTarget(Entity par1Entity) {
     	if (super.doHurtTarget(par1Entity)) {
     		if (par1Entity instanceof ParasiteEntity) {
     			par1Entity.remove();
@@ -251,10 +237,13 @@ public class BeelzebubEntity extends RidableFlyingMobEntity {
  		   
     		if (par1Entity instanceof LivingEntity) {
     			float local_difficulty = this.level.getCurrentDifficultyAt(this.blockPosition()).getEffectiveDifficulty();
-    			((LivingEntity) par1Entity).addEffect(new EffectInstance(FUREffectRegistry.SOILED, 6 * 20 * (int)local_difficulty, 2));
+    			((LivingEntity) par1Entity).addEffect(new EffectInstance(FUREffectRegistry.SOILED, 6 * 20 * Math.max(1, (int)local_difficulty), 2));
  			   
     			for (ParasiteEntity entity : BeelzebubEntity.this.level.getEntitiesOfClass(ParasiteEntity.class, BeelzebubEntity.this.getBoundingBox().inflate(16.0D))) {
-    				entity.setTarget((LivingEntity) par1Entity);
+    				// Someone else's tamed Parasites don't answer the call.
+    				if (entity != par1Entity && (!entity.isTame() || java.util.Objects.equals(entity.getOwnerUUID(), this.getOwnerUUID()))) {
+    					entity.setTarget((LivingEntity) par1Entity);
+    				}
     			}
     		}
  		   
@@ -324,7 +313,12 @@ public class BeelzebubEntity extends RidableFlyingMobEntity {
 				this.spellTicks = 30;
 				break;
 			case 11:
-				this.pheromoneTick = this.canHarvestLimit();
+				for (int j = 0; j < 24; ++j) {
+					double d0 = this.getX() + (double)(this.getRandom().nextFloat() * this.getBbWidth() * 2.0F) - (double)this.getBbWidth();
+					double d1 = this.getY() + (double)(this.getRandom().nextFloat() * this.getBbHeight());
+					double d2 = this.getZ() + (double)(this.getRandom().nextFloat() * this.getBbWidth() * 2.0F) - (double)this.getBbWidth();
+					this.level.addParticle(ParticleTypes.HAPPY_VILLAGER, d0, d1, d2, 0.0D, 0.0D, 0.0D);
+				}
 				break;
 			default:
 				super.handleEntityEvent(id);
@@ -338,6 +332,7 @@ public class BeelzebubEntity extends RidableFlyingMobEntity {
     @Override
     public void readAdditionalSaveData(CompoundNBT compound) {
         super.readAdditionalSaveData(compound);
+        this.repairDoubledAttack(FURConfig.Beelzebub_Attack.get());
         this.setSkin(compound.getInt("Variant"));
         this.setcanHarvest(compound.getBoolean("CanHarvest"));
         this.pheromoneTick = compound.getInt("PheromoneTick");
@@ -452,7 +447,7 @@ public class BeelzebubEntity extends RidableFlyingMobEntity {
     public void die(DamageSource cause) {
        super.die(cause);
        if (!this.isTame()) {
-    	   this.castSpell(1 + this.getRandom().nextInt(1));
+    	   this.castSpell(1 + this.getRandom().nextInt(2));
        }
     }
 	

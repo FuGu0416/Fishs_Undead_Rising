@@ -14,9 +14,6 @@ import net.minecraft.util.math.vector.Vector3f;
 
 public class PinguRenderer extends MobRenderer<PinguEntity, PinguModel<PinguEntity>> {
 	private static final ResourceLocation TEXTURES = new ResourceLocation("mod_lavacow:textures/mobs/pingu.png");
-	static{
-        System.out.println(TEXTURES.getPath());
-    }
 
     public PinguRenderer(EntityRendererManager rendermanagerIn) {
         super(rendermanagerIn, new PinguModel<>(), 0.3F);

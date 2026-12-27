@@ -33,6 +33,7 @@ public class SapJetEntity extends AbstractFireballEntity {
 
 	public SapJetEntity(EntityType<? extends SapJetEntity> p_i48540_1_, LivingEntity shooter, double x, double y, double z, double accelX, double accelY, double accelZ, World worldIn) {
 		super(p_i48540_1_, x, y, z, accelX, accelY, accelZ, worldIn);
+		this.setOwner(shooter);
 	}
 
 	public SapJetEntity(EntityType<? extends SapJetEntity> p_i48540_1_, LivingEntity shooter, double accelX, double accelY, double accelZ, World worldIn) {
@@ -62,7 +63,7 @@ public class SapJetEntity extends AbstractFireballEntity {
     		
     		if (result.getEntity().hurt(DamageSource.indirectMobAttack(this, (LivingEntity) this.getOwner()).setProjectile(), this.getDamage())) {
     			float local_difficulty = this.level.getCurrentDifficultyAt(this.blockPosition()).getEffectiveDifficulty();
-        		((LivingEntity)result.getEntity()).addEffect(new EffectInstance(Effects.MOVEMENT_SLOWDOWN, 4 * 20 * (int)local_difficulty, 4));         		
+        		((LivingEntity)result.getEntity()).addEffect(new EffectInstance(Effects.MOVEMENT_SLOWDOWN, 4 * 20 * Math.max(1, (int)local_difficulty), 4));         		
 	            this.doEnchantDamageEffects((LivingEntity)this.getOwner(), result.getEntity());
     		}        	
 			

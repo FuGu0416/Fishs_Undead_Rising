@@ -49,7 +49,7 @@ public class FURBlockRegistry {
 	public static final Block GLOWING_AIR = new GlowingAirBlock(AbstractBlock.Properties.of(Material.AIR).noCollission().noDrops().air().lightLevel((state) -> {
 	      return state.getValue(GlowingAirBlock.LIGHT);
 	   })).setRegistryName("mod_lavacow:glowing_air");
-	public static final Block ECTOPLASM_BLOCK = new Block(AbstractBlock.Properties.of(Material.CLAY, MaterialColor.COLOR_CYAN).speedFactor(0.4F).noOcclusion().sound(SoundType.NETHER_BRICKS)).setRegistryName("mod_lavacow:ectoplasm_block");
+	public static final Block ECTOPLASM_BLOCK = new Block(AbstractBlock.Properties.of(Material.CLAY, MaterialColor.COLOR_CYAN).speedFactor(0.4F).strength(0.5F).noOcclusion().sound(SoundType.NETHER_BRICKS)).setRegistryName("mod_lavacow:ectoplasm_block");
 	public static final Block DISEASED_HAY_BLOCK = new DiseasedHayBlock(AbstractBlock.Properties.of(Material.GRASS, MaterialColor.COLOR_GREEN).strength(0.5F).sound(SoundType.GRASS)).setRegistryName("mod_lavacow:diseased_hay_block");
 	
     @SubscribeEvent

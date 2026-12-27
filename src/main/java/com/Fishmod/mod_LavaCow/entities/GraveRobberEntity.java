@@ -2,6 +2,7 @@ package com.Fishmod.mod_LavaCow.entities;
 
 import java.util.EnumSet;
 import java.util.List;
+import java.util.UUID;
 import java.util.Map;
 
 import javax.annotation.Nullable;
@@ -24,6 +25,7 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.MobEntity;
 import net.minecraft.entity.SpawnReason;
 import net.minecraft.entity.ai.attributes.AttributeModifierMap;
+import net.minecraft.entity.ai.attributes.AttributeModifier;
 import net.minecraft.entity.ai.attributes.Attributes;
 import net.minecraft.entity.ai.goal.Goal;
 import net.minecraft.entity.ai.goal.HurtByTargetGoal;
@@ -115,11 +117,6 @@ public class GraveRobberEntity extends AbstractIllagerEntity {
 		}
 	}
 	
-	public void aiStep() {
-	      super.aiStep();
-	      if (!this.level.isClientSide && this.tickCount % 20 == 0) {	    	  
-	      }
-	}
 	
 	@Override
 	public boolean canHoldItem(ItemStack stack) {
@@ -146,17 +143,15 @@ public class GraveRobberEntity extends AbstractIllagerEntity {
     @Override
     public void readAdditionalSaveData(CompoundNBT compound) {
         super.readAdditionalSaveData(compound);
-        this.tradeTimer = compound.getInt("tradeTimer");
+        // One saved mid-trade by an earlier version kept the slowed-down speed for good.
+        if (this.getAttributeBaseValue(Attributes.MOVEMENT_SPEED) == (double) 0.15F) {
+        	this.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue((double) 0.35F);
+        }
     }
 
     /**
      * (abstract) Protected helper method to write subclass entity data to NBT.
      */
-	@Override
-    public void addAdditionalSaveData(CompoundNBT compound) {
-        super.addAdditionalSaveData(compound);
-        compound.putInt("tradeTimer", this.tradeTimer);
-    }
 	
 	@Nullable
 	public ILivingEntityData finalizeSpawn(IServerWorld p_213386_1_, DifficultyInstance p_213386_2_, SpawnReason p_213386_3_, @Nullable ILivingEntityData p_213386_4_, @Nullable CompoundNBT p_213386_5_) {
@@ -206,6 +201,9 @@ public class GraveRobberEntity extends AbstractIllagerEntity {
 	}
 	
 	static class TradeGoal extends Goal {
+		/** Slows the robber to 3/7 speed while it appraises the emerald. */
+		private static final AttributeModifier TRADE_SLOWDOWN = new AttributeModifier(UUID.fromString("c2a1d9b4-0e58-4f0b-8a4d-6b7e90f3d512"), "Trading slowdown", 0.15D / 0.35D - 1.0D, AttributeModifier.Operation.MULTIPLY_TOTAL);
+
 		private final GraveRobberEntity mob;
 			
         public TradeGoal(GraveRobberEntity entity) {
@@ -224,7 +222,7 @@ public class GraveRobberEntity extends AbstractIllagerEntity {
          */
         @Override
         public boolean canUse() {
-            return this.mob.tradeTimer <= 0  && !this.mob.getOffhandItem().isEmpty() && !this.mob.isAggressive();
+            return !this.mob.getOffhandItem().isEmpty() && !this.mob.isAggressive();
         }
 
         /**
@@ -239,7 +237,8 @@ public class GraveRobberEntity extends AbstractIllagerEntity {
         public void start() {
         	this.mob.tradeTimer = 60;
         	this.mob.level.broadcastEntityEvent(this.mob, (byte)4);
-        	this.mob.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.15F);
+        	this.mob.getAttribute(Attributes.MOVEMENT_SPEED).removeModifier(TRADE_SLOWDOWN);
+        	this.mob.getAttribute(Attributes.MOVEMENT_SPEED).addTransientModifier(TRADE_SLOWDOWN);
         }
 
         /**
@@ -254,22 +253,33 @@ public class GraveRobberEntity extends AbstractIllagerEntity {
         
         @Override
         public void stop() {     
-        	this.mob.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.35F);
-        	this.mob.tradeTimer = 0;        	
-        	
-        	if (!this.mob.isAggressive()) {       		
-        		List<ItemStack> lootList = getItemStacks(this.mob);
-        		 if (lootList.size() > 0) {
-                     ItemStack loot = lootList.remove(0).copy();
-                     this.mob.spawnAtLocation(loot);
-                 }      		
-        	} else {
-        		this.mob.spawnAtLocation(this.mob.getOffhandItem().copy());
+        	this.mob.getAttribute(Attributes.MOVEMENT_SPEED).removeModifier(TRADE_SLOWDOWN);
+
+        	boolean finished = this.mob.tradeTimer <= 0;
+        	this.mob.tradeTimer = 0;
+
+        	ItemStack offered = this.mob.getOffhandItem();
+
+        	if (offered.isEmpty()) {
+        		return;
         	}
-        	
-        	ItemStack stack = this.mob.getOffhandItem().copy();
-        	stack.setCount(stack.getCount() - 1);
-        	this.mob.setItemSlot(EquipmentSlotType.OFFHAND, stack);
+
+        	if (this.mob.isAggressive()) {
+        		// Attacked mid-trade: hand everything back.
+        		this.mob.setItemSlot(EquipmentSlotType.OFFHAND, ItemStack.EMPTY);
+        		this.mob.spawnAtLocation(offered);
+        	} else if (finished) {
+        		List<ItemStack> lootList = getItemStacks(this.mob);
+
+        		if (!lootList.isEmpty()) {
+        			this.mob.spawnAtLocation(lootList.get(0).copy());
+        		}
+
+        		ItemStack remaining = offered.copy();
+        		remaining.shrink(1);
+        		this.mob.setItemSlot(EquipmentSlotType.OFFHAND, remaining);
+        	}
+        	// Otherwise a higher-priority goal interrupted it; the trade starts over later.
         }
     }
 	

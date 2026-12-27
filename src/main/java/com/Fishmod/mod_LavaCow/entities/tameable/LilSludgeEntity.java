@@ -9,14 +9,13 @@ import com.Fishmod.mod_LavaCow.init.FURSoundRegistry;
 
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.CreatureAttribute;
-import net.minecraft.entity.CreatureEntity;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityPredicate;
 import net.minecraft.entity.EntitySize;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.ILivingEntityData;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.MobEntity;
+import com.Fishmod.mod_LavaCow.entities.ai.CopyOwnerTargetGoal;
 import net.minecraft.entity.Pose;
 import net.minecraft.entity.SpawnReason;
 import net.minecraft.entity.ai.attributes.AttributeModifierMap;
@@ -30,7 +29,6 @@ import net.minecraft.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.entity.ai.goal.OwnerHurtByTargetGoal;
 import net.minecraft.entity.ai.goal.OwnerHurtTargetGoal;
 import net.minecraft.entity.ai.goal.SwimGoal;
-import net.minecraft.entity.ai.goal.TargetGoal;
 import net.minecraft.entity.ai.goal.WaterAvoidingRandomWalkingGoal;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.CompoundNBT;
@@ -95,7 +93,7 @@ public class LilSludgeEntity extends FURTameableEntity {
         this.targetSelector.addGoal(1, new OwnerHurtByTargetGoal(this));
         this.targetSelector.addGoal(2, new OwnerHurtTargetGoal(this));
         this.targetSelector.addGoal(3, new HurtByTargetGoal(this));
-    	this.targetSelector.addGoal(4, new AICopyOwnerTarget(this));
+    	this.targetSelector.addGoal(4, new CopyOwnerTargetGoal(this));
     }
     
     public static AttributeModifierMap.MutableAttribute createAttributes() {
@@ -236,31 +234,7 @@ public class LilSludgeEntity extends FURTameableEntity {
             super.handleEntityEvent(id);
         }
     }
-    
-    class AICopyOwnerTarget extends TargetGoal {
-    	private final EntityPredicate copyOwnerTargeting = (new EntityPredicate()).allowUnseeable().ignoreInvisibilityTesting();
-    	private LivingEntity owner = LilSludgeEntity.this.getOwner();
-    	
-        public AICopyOwnerTarget(CreatureEntity creature) {
-            super(creature, false);
-        }
 
-        /**
-         * Returns whether the EntityAIBase should begin execution.
-         */
-        public boolean canUse() {
-            return this.owner != null && this.owner instanceof MobEntity && ((MobEntity) this.owner).isAggressive() && this.canAttack(((MobEntity) this.owner).getTarget(), this.copyOwnerTargeting);
-        }
-
-        /**
-         * Execute a one shot task or start executing a continuous task
-         */
-        public void start() {
-            LilSludgeEntity.this.setTarget(((MobEntity) this.owner).getTarget());
-            super.start();
-        }
-    }
-    
     @Override
     protected SoundEvent getAmbientSound() {
         return FURSoundRegistry.LILSLUDGE_AMBIENT;
@@ -298,7 +272,11 @@ public class LilSludgeEntity extends FURTameableEntity {
     	this.poisonous = compound.getInt("poisonous");
     	this.corrosive = compound.getInt("corrosive");
     	this.unbreaking = compound.getInt("unbreaking");   
-    	this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(FURConfig.LilSludge_Health.get() + ((float)this.unbreaking * 2.0F));
+    	// Only for the weapon enchantment data handed over when summoned: on a world load the attributes
+    	// have been restored already, and this would undo custom values (e.g. weaker summons).
+    	if (!compound.contains("Attributes")) {
+    		this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(FURConfig.LilSludge_Health.get() + ((float)this.unbreaking * 2.0F));
+    	}
     }
 
     /**

@@ -24,10 +24,6 @@ public class EnigmothRenderer extends MobRenderer<EnigmothEntity, EnigmothModel<
 	private static final ResourceLocation TEXTURES = new ResourceLocation("mod_lavacow:textures/mobs/enigmoth/enigmoth.png");
 	private static final ResourceLocation TEXTURES_CHILD = new ResourceLocation("mod_lavacow:textures/mobs/enigmoth/enigmoth_larva.png");
 
-	static{
-        System.out.println(TEXTURES.getPath());
-    }
-
     public EnigmothRenderer(EntityRendererManager rendermanagerIn) {
         super(rendermanagerIn, new EnigmothModel<EnigmothEntity>(), 0.5F);
         this.addLayer(new EyeLayer(this));

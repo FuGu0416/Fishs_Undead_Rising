@@ -36,9 +36,9 @@ import net.minecraftforge.fml.common.Mod;
 public class FUREffectRegistry {
 	public static final Effect CORRODED = new EffectCorroded();
 	public static final Effect SOILED = new EffectSoiled();
-	public static final Effect INFESTED = new EffectInfested().addAttributeModifier(Attributes.MOVEMENT_SPEED, "7107DE5E-7CE8-4030-940E-514C1F160890", (double)-0.1F, AttributeModifier.Operation.MULTIPLY_TOTAL);
+	public static final Effect INFESTED = new EffectInfested().addAttributeModifier(Attributes.MOVEMENT_SPEED, "1E1F7C3A-52C4-4B0D-9C6E-6A0D5B7F2E41", (double)-0.1F, AttributeModifier.Operation.MULTIPLY_TOTAL);
 	public static final Effect FRAGILE = new EffectFragile();
-	public static final Effect FEAR = new EffectFear().addAttributeModifier(Attributes.ATTACK_DAMAGE, "22653B89-116E-49DC-9B6B-9971489B5BE5", -4.0D, AttributeModifier.Operation.ADDITION).addAttributeModifier(Attributes.MOVEMENT_SPEED, "91AEAA56-376B-4498-935B-2F7F68070635", (double)-0.05F, AttributeModifier.Operation.MULTIPLY_TOTAL);
+	public static final Effect FEAR = new EffectFear().addAttributeModifier(Attributes.ATTACK_DAMAGE, "8B7D2F60-3A9E-4E57-8C15-2D94E0A6B713", -4.0D, AttributeModifier.Operation.ADDITION).addAttributeModifier(Attributes.MOVEMENT_SPEED, "C0F4A5D8-7E21-4C9B-A3D6-58B1F09E4C27", (double)-0.05F, AttributeModifier.Operation.MULTIPLY_TOTAL);
 	public static final Effect THORNED = new EffectThorned();
 	public static final Effect IMMOLATION = new EffectImmolation();
 	public static final Effect CHARMING_PHEROMONE = new EffectCharmingPheromone();

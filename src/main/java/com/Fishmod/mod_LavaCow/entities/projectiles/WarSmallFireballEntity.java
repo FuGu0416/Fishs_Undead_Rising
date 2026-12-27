@@ -78,7 +78,7 @@ public class WarSmallFireballEntity extends EnchantableFireBallEntity {
 		super.onHitBlock(result);
 		if (!this.level.isClientSide) {
 			Entity entity = this.getOwner();
-			if (entity == null || !(entity instanceof MobEntity) || net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(this.level, this.getEntity())) {
+			if (entity == null || !(entity instanceof MobEntity) || net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(this.level, this.getOwner())) {
 				BlockPos blockpos = result.getBlockPos().relative(result.getDirection());
 	            if (this.level.isEmptyBlock(blockpos)) {
 	            	this.level.setBlockAndUpdate(blockpos, AbstractFireBlock.getState(this.level, blockpos));

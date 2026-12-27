@@ -13,9 +13,6 @@ import net.minecraft.util.ResourceLocation;
 public class UndertakerRenderer extends MobRenderer<UndertakerEntity, UndertakerModel<UndertakerEntity>> {
 	private static final ResourceLocation TEXTURES_EYE = new ResourceLocation("mod_lavacow:textures/mobs/undertaker/undertaker_eyes.png");
 	private static final ResourceLocation TEXTURES = new ResourceLocation("mod_lavacow:textures/mobs/undertaker/undertaker.png");
-	static{
-        System.out.println(TEXTURES.getPath());
-    }
 
 	public UndertakerRenderer(EntityRendererManager rendermanagerIn) {
         super(rendermanagerIn, new UndertakerModel<>(), 0.5F);

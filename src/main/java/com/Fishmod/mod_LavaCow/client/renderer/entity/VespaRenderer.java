@@ -13,11 +13,6 @@ public class VespaRenderer extends MobRenderer<VespaEntity, VespaModel<VespaEnti
 			new ResourceLocation("mod_lavacow:textures/mobs/vespa/vespa.png"),
 			new ResourceLocation("mod_lavacow:textures/mobs/vespa/vespa1.png")
 	};
-	
-	static{
-		for(ResourceLocation texture: TEXTURES)
-			System.out.println(texture.getPath());
-    }
 
     public VespaRenderer(EntityRendererManager rendermanagerIn) {
         super(rendermanagerIn, new VespaModel<VespaEntity>(), 0.5F);

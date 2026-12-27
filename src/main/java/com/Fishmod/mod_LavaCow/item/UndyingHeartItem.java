@@ -32,7 +32,7 @@ public class UndyingHeartItem extends Item {
 		PlayerEntity player = p_195939_1_.getPlayer();
 		ItemStack itemstack = p_195939_1_.getItemInHand();
 		
-		if((worldIn.getBlockState(pos.above()).getBlock().equals(FURBlockRegistry.SCARECROWHEAD_COMMON) || worldIn.getBlockState(pos.above()).getBlock().equals(FURBlockRegistry.SCARECROWHEAD_STRAW) || worldIn.getBlockState(pos.above()).getBlock().equals(FURBlockRegistry.SCARECROWHEAD_PLAGUE)) && worldIn.getBlockState(pos.below()).getBlock().equals(Blocks.HAY_BLOCK) && worldIn.getBlockState(pos).getBlock().equals(Blocks.HAY_BLOCK)) {
+		if(player != null && (worldIn.getBlockState(pos.above()).getBlock().equals(FURBlockRegistry.SCARECROWHEAD_COMMON) || worldIn.getBlockState(pos.above()).getBlock().equals(FURBlockRegistry.SCARECROWHEAD_STRAW) || worldIn.getBlockState(pos.above()).getBlock().equals(FURBlockRegistry.SCARECROWHEAD_PLAGUE)) && worldIn.getBlockState(pos.below()).getBlock().equals(Blocks.HAY_BLOCK) && worldIn.getBlockState(pos).getBlock().equals(Blocks.HAY_BLOCK)) {
 			int type = ((ScarecrowHeadBlock)worldIn.getBlockState(pos.above()).getBlock()).type;
 			
 	        if (!player.isCreative()) {
@@ -47,7 +47,7 @@ public class UndyingHeartItem extends Item {
 	        	ScarecrowEntity scarecrowentity = FUREntityRegistry.SCARECROW.create(worldIn);
 	        	
 	        	scarecrowentity.tame(player);
-	        	scarecrowentity.moveTo(pos.getX(), pos.getY(), pos.getZ(), 0.0F, 0.0F);
+	        	scarecrowentity.moveTo(pos.getX() + 0.5D, pos.below().getY(), pos.getZ() + 0.5D, 0.0F, 0.0F);
 	        	scarecrowentity.setSkin(type);
 	        	worldIn.addFreshEntity(scarecrowentity);
 	        	

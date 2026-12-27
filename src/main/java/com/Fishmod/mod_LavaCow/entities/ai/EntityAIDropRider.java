@@ -1,40 +1,37 @@
 package com.Fishmod.mod_LavaCow.entities.ai;
 
+import java.util.EnumSet;
+
 import net.minecraft.entity.CreatureEntity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.MobEntity;
 import net.minecraft.entity.ai.goal.Goal;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.pathfinding.Path;
+import net.minecraft.world.Difficulty;
 import net.minecraft.potion.EffectInstance;
 import net.minecraft.potion.Effects;
 
 public class EntityAIDropRider extends Goal {
 
     protected CreatureEntity attacker;
-    /** The PathEntity of our entity. */
-    Path path;
 	
 	public EntityAIDropRider(CreatureEntity creature) {
 		super();
 		this.attacker = creature;
+		// Shares MOVE with the melee goal, which would otherwise keep steering back down to the target.
+		this.setFlags(EnumSet.of(Goal.Flag.MOVE));
 	}
 	
     /**
      * Returns whether the EntityAIBase should begin execution.
      */
     public boolean canUse() {
-    	LivingEntity LivingEntity = this.attacker.getTarget();
-    	
-    	if(LivingEntity == null)
-    		return false;
-    	else if(!attacker.getPassengers().isEmpty()) {
-    		this.path = this.attacker.getNavigation().createPath(LivingEntity, 0);
-    		
-    		return true;
-    	}
-    	
-    	return false;
+    	LivingEntity target = this.attacker.getTarget();
+
+    	return target != null
+    			&& this.attacker.level.getDifficulty() == Difficulty.HARD
+    			&& !this.attacker.getPassengers().isEmpty()
+    			&& this.attacker.getPassengers().get(0) instanceof LivingEntity;
     }
     
     /**
@@ -42,7 +39,11 @@ public class EntityAIDropRider extends Goal {
      */
     public void start()
     {
-        this.attacker.getNavigation().moveTo(this.path, 1.0D);
+        LivingEntity target = this.attacker.getTarget();
+
+        if (target != null) {
+        	this.attacker.getNavigation().moveTo(target, 1.0D);
+        }
     }
     
     /**
@@ -65,18 +66,23 @@ public class EntityAIDropRider extends Goal {
      */
     public void tick()
     {
-    	LivingEntity LivingEntity = this.attacker.getTarget();
-    	
-    	if(LivingEntity != null && !attacker.getPassengers().isEmpty()) {
-    		if(this.isOnTop(attacker, LivingEntity)) {
-	    		((MobEntity) attacker.getPassengers().get(0)).setTarget(LivingEntity);
-	    		((LivingEntity)attacker.getPassengers().get(0)).addEffect(new EffectInstance(Effects.ABSORPTION, 3 * 20, 1));
-	    		attacker.ejectPassengers();
+    	LivingEntity target = this.attacker.getTarget();
+
+    	if (target == null || this.attacker.getPassengers().isEmpty() || !(this.attacker.getPassengers().get(0) instanceof LivingEntity)) {
+    		return;
+    	}
+
+    	if (this.isOnTop(this.attacker, target)) {
+    		LivingEntity passenger = (LivingEntity) this.attacker.getPassengers().get(0);
+
+    		if (passenger instanceof MobEntity) {
+    			((MobEntity) passenger).setTarget(target);
     		}
-    		else {
-    			this.path = this.attacker.getNavigation().createPath(LivingEntity.getX(), LivingEntity.getY() + 16.0D, LivingEntity.getZ(), 0);
-    			attacker.getNavigation().moveTo(this.path, 1.0D);
-    		}
+
+    		passenger.addEffect(new EffectInstance(Effects.ABSORPTION, 3 * 20, 1));
+    		this.attacker.ejectPassengers();
+    	} else {
+    		this.attacker.getNavigation().moveTo(target.getX(), target.getY() + 16.0D, target.getZ(), 1.0D);
     	}
     }
     

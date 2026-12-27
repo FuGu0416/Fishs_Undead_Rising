@@ -14,11 +14,6 @@ public class WetaRenderer extends MobRenderer<WetaEntity, WetaModel<WetaEntity>>
 			new ResourceLocation("mod_lavacow:textures/mobs/weta/weta1.png"),
 			new ResourceLocation("mod_lavacow:textures/mobs/weta/weta2.png")
 	};
-	
-	static{
-		for(ResourceLocation texture: TEXTURES)
-			System.out.println(texture.getPath());
-    }
 
     public WetaRenderer(EntityRendererManager rendermanagerIn) {
         super(rendermanagerIn, new WetaModel<>(), 0.0F);

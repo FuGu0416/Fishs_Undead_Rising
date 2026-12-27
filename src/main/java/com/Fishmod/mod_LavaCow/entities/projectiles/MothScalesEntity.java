@@ -23,12 +23,11 @@ import net.minecraft.potion.EffectInstance;
 import net.minecraft.potion.Effects;
 import net.minecraft.potion.Potions;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.BlockRayTraceResult;
 import net.minecraft.util.math.EntityRayTraceResult;
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.world.World;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.fml.network.NetworkHooks;
 
 public class MothScalesEntity extends AbstractFireballEntity {	
@@ -42,6 +41,7 @@ public class MothScalesEntity extends AbstractFireballEntity {
 
 	public MothScalesEntity(EntityType<? extends MothScalesEntity> p_i48540_1_, LivingEntity shooter, double x, double y, double z, double accelX, double accelY, double accelZ, World worldIn) {
 		super(p_i48540_1_, x, y, z, accelX, accelY, accelZ, worldIn);
+		this.setOwner(shooter);
 	}
 
 	public MothScalesEntity(EntityType<? extends MothScalesEntity> p_i48540_1_, LivingEntity shooter, double accelX, double accelY, double accelZ, World worldIn) {
@@ -76,7 +76,7 @@ public class MothScalesEntity extends AbstractFireballEntity {
 		
 		if (!this.level.isClientSide && this.getScaleType() == 1) {
 			Entity entity1 = this.getOwner();
-			if (entity1 == null || !(entity1 instanceof MobEntity) || net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(this.level, this.getEntity())) {
+			if (entity1 == null || !(entity1 instanceof MobEntity) || net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(this.level, this.getOwner())) {
 				BlockPos blockpos = entity.blockPosition();
 				for(int i = -2 ; i < 2 ; i++) {
 					for(int j = -2 ; j < 2 ; j++) {
@@ -96,7 +96,7 @@ public class MothScalesEntity extends AbstractFireballEntity {
 		super.onHitBlock(result);
 		if (!this.level.isClientSide && this.getScaleType() == 1) {
 			Entity entity = this.getOwner();
-			if (entity == null || !(entity instanceof MobEntity) || net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(this.level, this.getEntity())) {
+			if (entity == null || !(entity instanceof MobEntity) || net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(this.level, this.getOwner())) {
 				BlockPos blockpos = result.getBlockPos().relative(result.getDirection());
 				for(int i = -2 ; i < 2 ; i++) {
 					for(int j = -2 ; j < 2 ; j++) {
@@ -218,30 +218,13 @@ public class MothScalesEntity extends AbstractFireballEntity {
     }
     
     public void setScaleType(int type) {
-    	this.level.broadcastEntityEvent(this, (byte) (type + 6));
-    	this.getEntityData().set(SKIN_TYPE, Integer.valueOf(type));
+    	this.getEntityData().set(SKIN_TYPE, MathHelper.clamp(type, 0, SCALECOLOR.length - 1));
     }
-    
-    /**
-     * Handler for {@link World#setEntityState}
-     */
-	@OnlyIn(Dist.CLIENT)
-    public void handleEntityEvent(byte id) {
-    	if (id == 6) {
-    		this.setScaleType(0);
-        } else if (id == 7) {
-        	this.setScaleType(1);
-        } else if (id == 8) {
-        	this.setScaleType(2);
-        } else {
-            super.handleEntityEvent(id);
-        }
-    }
-    
+        
     public void addAdditionalSaveData(CompoundNBT p_213281_1_) {
     	super.addAdditionalSaveData(p_213281_1_);
         p_213281_1_.putInt("ScaleType", this.getScaleType());
-        this.level.broadcastEntityEvent(this, (byte) (this.getScaleType() + 6));
+        
 	}
 
 	public void readAdditionalSaveData(CompoundNBT p_70037_1_) {

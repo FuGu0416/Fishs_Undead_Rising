@@ -17,9 +17,6 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 @OnlyIn(Dist.CLIENT)
 public class BeelzebubPupaRenderer extends MobRenderer<VespaCocoonEntity, BeelzebubPupaModel<VespaCocoonEntity>>  {
 	private static final ResourceLocation TEXTURES = new ResourceLocation("mod_lavacow:textures/mobs/beelzebub/beelzebub_pupa.png");
-	static{
-        System.out.println(TEXTURES.getPath());
-    }
 
     public BeelzebubPupaRenderer(EntityRendererManager rendermanagerIn) {
         super(rendermanagerIn, new BeelzebubPupaModel<VespaCocoonEntity>(), 0.2F);

@@ -14,6 +14,7 @@ import net.minecraft.particles.ParticleTypes;
 import net.minecraft.potion.EffectInstance;
 import net.minecraft.potion.Effects;
 import net.minecraft.util.DamageSource;
+import net.minecraft.util.math.BlockRayTraceResult;
 import net.minecraft.util.math.EntityRayTraceResult;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.network.NetworkHooks;
@@ -27,6 +28,7 @@ public class SludgeJetEntity extends AbstractFireballEntity {
 
 	public SludgeJetEntity(EntityType<? extends SludgeJetEntity> p_i48540_1_, LivingEntity shooter, double x, double y, double z, double accelX, double accelY, double accelZ, World worldIn) {
 		super(p_i48540_1_, x, y, z, accelX, accelY, accelZ, worldIn);
+		this.setOwner(shooter);
 	}
 
 	public SludgeJetEntity(EntityType<? extends SludgeJetEntity> p_i48540_1_, LivingEntity shooter, double accelX, double accelY, double accelZ, World worldIn) {
@@ -56,8 +58,8 @@ public class SludgeJetEntity extends AbstractFireballEntity {
     		
     		if (result.getEntity().hurt(DamageSource.indirectMobAttack(this, (LivingEntity) this.getOwner()).setProjectile(), this.getDamage())) {
     			float local_difficulty = this.level.getCurrentDifficultyAt(this.blockPosition()).getEffectiveDifficulty();
-        		((LivingEntity)result.getEntity()).addEffect(new EffectInstance(Effects.MOVEMENT_SLOWDOWN, 4 * 20 * (int)local_difficulty, 3));
-        		((LivingEntity)result.getEntity()).addEffect(new EffectInstance(Effects.BLINDNESS, 4 * 20 * (int)local_difficulty, 1));          		
+        		((LivingEntity)result.getEntity()).addEffect(new EffectInstance(Effects.MOVEMENT_SLOWDOWN, 4 * 20 * Math.max(1, (int)local_difficulty), 3));
+        		((LivingEntity)result.getEntity()).addEffect(new EffectInstance(Effects.BLINDNESS, 4 * 20 * Math.max(1, (int)local_difficulty), 1));          		
 	            this.doEnchantDamageEffects((LivingEntity)this.getOwner(), result.getEntity());
     		}        		            		            	            		            	
 
@@ -65,6 +67,14 @@ public class SludgeJetEntity extends AbstractFireballEntity {
     	}
 	}
     
+    @Override
+    protected void onHitBlock(BlockRayTraceResult result) {
+    	super.onHitBlock(result);
+    	if (!this.level.isClientSide()) {
+    		this.remove();
+    	}
+    }
+
 	/**
 	 * Return the motion factor for this projectile. The factor is multiplied by the original motion.
 	 */

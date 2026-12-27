@@ -192,7 +192,7 @@ public class FogletModel<T extends FogletEntity> extends FURBaseModel<T> impleme
             this.torso.xRot = -2.86844862565268F;        
         	this.setRotationAngle(arm_r, -0.0977F, -0.0216F, -1.8879F);
             this.setRotationAngle(arm_l, -0.0977F, 0.0216F, 1.8879F);
-        } else if (entityIn.isSpellcastingC()) {
+        } else if (entityIn.isSpellcasting()) {
         	this.head.xRot = headPitch * 0.017453292F;
             this.torso.setPos(0.0F, 11.0F, -3.0F);
 	        this.torso.xRot = 0.0F;

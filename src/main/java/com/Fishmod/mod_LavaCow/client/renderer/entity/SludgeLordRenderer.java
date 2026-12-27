@@ -29,11 +29,6 @@ public class SludgeLordRenderer extends MobRenderer<SludgeLordEntity, SludgeLord
 			new ResourceLocation("mod_lavacow:textures/mobs/sludgelord/sludgelord_glow.png"),
 			new ResourceLocation("mod_lavacow:textures/mobs/sludgelord/sludgelord_glow1.png")
 	};
-	
-	static{
-		for(ResourceLocation texture: TEXTURES)
-			System.out.println(texture.getPath());
-    }
 
     public SludgeLordRenderer(EntityRendererManager rendermanagerIn) {
     	super(rendermanagerIn, new SludgeLordModel<>(), 1.0F);

@@ -1,7 +1,6 @@
 package com.Fishmod.mod_LavaCow.entities.tameable.unburied;
 
 import java.util.Random;
-import javax.annotation.Nullable;
 
 import com.Fishmod.mod_LavaCow.config.FURConfig;
 import com.Fishmod.mod_LavaCow.entities.tameable.FURTameableEntity;
@@ -10,7 +9,6 @@ import com.Fishmod.mod_LavaCow.init.FURItemRegistry;
 import net.minecraft.entity.CreatureAttribute;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
-import net.minecraft.entity.ILivingEntityData;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.SpawnReason;
 import net.minecraft.entity.ai.attributes.AttributeModifierMap;
@@ -19,7 +17,6 @@ import net.minecraft.entity.ai.goal.FleeSunGoal;
 import net.minecraft.entity.monster.ZombieEntity;
 import net.minecraft.inventory.EquipmentSlotType;
 import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.CompoundNBT;
 import net.minecraft.potion.EffectInstance;
 import net.minecraft.potion.Effects;
 import net.minecraft.util.DamageSource;
@@ -61,17 +58,14 @@ public class FrigidEntity extends UnburiedEntity {
         return this.isBaby() ? 0.0D : -0.25D;
     }
     
-    /**
-     * Called to update the entity's position/logic.
-     */
-	@Override
-    public void aiStep() {
-        super.aiStep();    
-    }
     
 	@Override
     public boolean doHurtTarget(Entity par1Entity) {
-        if (super.doHurtTarget(par1Entity)) {        	            
+        if (super.doHurtTarget(par1Entity)) {
+        	if (!(par1Entity instanceof LivingEntity)) {
+        		return true;
+        	}
+
         	if (this.isTame()) {
         		if (this.bane_of_arthropods > 0 && (((LivingEntity) par1Entity).getMobType().equals(CreatureAttribute.ARTHROPOD))) {
         			int i = 20 + this.random.nextInt(10 * bane_of_arthropods);
@@ -81,7 +75,7 @@ public class FrigidEntity extends UnburiedEntity {
 	            }
         	} else {
         		float local_difficulty = this.level.getCurrentDifficultyAt(this.blockPosition()).getEffectiveDifficulty();
-        		((LivingEntity)par1Entity).addEffect(new EffectInstance(Effects.MOVEMENT_SLOWDOWN, 2 * 20 * (int)local_difficulty, 4));
+        		((LivingEntity)par1Entity).addEffect(new EffectInstance(Effects.MOVEMENT_SLOWDOWN, 2 * 20 * Math.max(1, (int)local_difficulty), 4));
         	}
         	
             return true;
@@ -113,18 +107,14 @@ public class FrigidEntity extends UnburiedEntity {
      * Called only once on an entity when first time spawned, via egg, mob spawner, natural spawning etc, but not called
      * when entity is reloaded from nbt. Mainly used for initializing attributes and inventory
      */
-    @Nullable
-    @Override
-    public ILivingEntityData finalizeSpawn(IServerWorld p_213386_1_, DifficultyInstance difficulty, SpawnReason p_213386_3_, @Nullable ILivingEntityData livingdata, @Nullable CompoundNBT p_213386_5_) {
-        this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(FURConfig.ZombieFrozen_Health.get());
-        this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(FURConfig.ZombieFrozen_Attack.get());
-    	this.setHealth(this.getMaxHealth());
-    	
-    	return super.finalizeSpawn(p_213386_1_, difficulty, p_213386_3_, livingdata, p_213386_5_);
-    }
 
     @Override
     protected double getBaseMaxHealth() {
         return FURConfig.ZombieFrozen_Health.get();
+    }
+
+    @Override
+    protected double getBaseAttackDamage() {
+        return FURConfig.ZombieFrozen_Attack.get();
     }
 }

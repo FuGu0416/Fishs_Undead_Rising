@@ -18,11 +18,6 @@ public class GhostRayRenderer extends MobRenderer<GhostRayEntity, GhostRayModel<
 			new ResourceLocation("mod_lavacow:textures/mobs/ghostray/ghostray2.png"),
 			new ResourceLocation("mod_lavacow:textures/mobs/ghostray/ghostray3.png")
 	};
-	
-	static{
-		for(ResourceLocation texture: TEXTURES)
-			System.out.println(texture.getPath());
-    }
 
     public GhostRayRenderer(EntityRendererManager rendermanagerIn) {
         super(rendermanagerIn, new GhostRayModel<GhostRayEntity>(), 0.5F);

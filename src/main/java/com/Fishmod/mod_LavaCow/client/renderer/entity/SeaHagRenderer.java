@@ -19,11 +19,6 @@ public class SeaHagRenderer extends MobRenderer<SeaHagEntity, AvatonModel<SeaHag
 			new ResourceLocation("mod_lavacow:textures/mobs/avaton.png"),
 			new ResourceLocation("mod_lavacow:textures/mobs/sea_hag.png")
 	};
-	
-	static{
-		for(ResourceLocation texture: TEXTURES)
-			System.out.println(texture.getPath());
-    }
 
     public SeaHagRenderer(EntityRendererManager rendermanagerIn) {
         super(rendermanagerIn, new AvatonModel<>(), 0.0F);

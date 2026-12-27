@@ -16,9 +16,6 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 @OnlyIn(Dist.CLIENT)
 public class GraveRobberGhostRenderer extends MobRenderer<GraveRobberGhostEntity, GraveRobberGhostModel<GraveRobberGhostEntity>> {
 	private static final ResourceLocation TEXTURE = new ResourceLocation("mod_lavacow:textures/mobs/graverobber/graverobber1.png");
-	static{
-        System.out.println(TEXTURE.getPath());
-    }
 
     public GraveRobberGhostRenderer(EntityRendererManager rendermanagerIn) {
         super(rendermanagerIn, new GraveRobberGhostModel<GraveRobberGhostEntity>(), 0.0F);

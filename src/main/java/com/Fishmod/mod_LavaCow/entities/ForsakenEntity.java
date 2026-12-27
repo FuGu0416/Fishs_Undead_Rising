@@ -157,6 +157,7 @@ public class ForsakenEntity extends AbstractSkeletonEntity {
 	public void reassessWeaponGoal() {
 		if (this.level != null && !this.level.isClientSide) {
 			this.goalSelector.removeGoal(this.staffGoal);
+			this.goalSelector.removeGoal(this.entityAICharge);
 			ItemStack itemstack = this.getItemBySlot(EquipmentSlotType.MAINHAND);
 			if (itemstack.getItem() == FURItemRegistry.FORSAKEN_STAFF) {
 				this.goalSelector.addGoal(4, this.staffGoal);
@@ -262,13 +263,6 @@ public class ForsakenEntity extends AbstractSkeletonEntity {
          }    	
     }
     
-	/**
-	* Called when the entity is attacked.
-	*/
-    @Override
-	public boolean hurt(DamageSource source, float amount) {
-    	return super.hurt(source, amount);
-    }
     
     public boolean isCharging() {
     	return this.entityAICharge == null ? false : this.entityAICharge.isCharging();

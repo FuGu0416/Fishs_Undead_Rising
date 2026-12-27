@@ -29,7 +29,6 @@ import net.minecraft.entity.ai.goal.LookAtGoal;
 import net.minecraft.entity.ai.goal.LookRandomlyGoal;
 import net.minecraft.entity.ai.goal.NearestAttackableTargetGoal;
 import net.minecraft.entity.ai.goal.WaterAvoidingRandomWalkingGoal;
-import net.minecraft.entity.item.ItemEntity;
 import net.minecraft.entity.monster.MonsterEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.CompoundNBT;
@@ -80,7 +79,7 @@ public class GhoulEntity extends MonsterEntity implements IAggressive {
     				&& ((LivingEntity)p_210136_0_).getHealth() <= ((LivingEntity)p_210136_0_).getMaxHealth() * ((float)FURConfig.Ghoul_targetHPThreshold.get() / 100.0F);
     	}));
         this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, PlayerEntity.class, true));
-        this.targetSelector.addGoal(4, new EntityAIPickupMeat<>(this, ItemEntity.class, true));
+        this.targetSelector.addGoal(4, new EntityAIPickupMeat(this, true));
     }
     
     public static AttributeModifierMap.MutableAttribute createAttributes() {    	
@@ -107,13 +106,6 @@ public class GhoulEntity extends MonsterEntity implements IAggressive {
         return -0.25D;
     }
 	
-    /**
-     * Called to update the entity's position/logic.
-     */
-	@Override
-    public void aiStep() {
-        super.aiStep();     
-    }
 	
     /**
      * Called frequently so the entity can update its state every tick as required. For example, zombies and skeletons
@@ -170,10 +162,10 @@ public class GhoulEntity extends MonsterEntity implements IAggressive {
     	
     	if (BiomeDictionary.getTypes(SpawnUtil.getRegistryKey(p_213386_1_.getBiome(this.blockPosition()))).contains(Type.COLD)) {
     		// variant 2, 4
-    		this.setSkin(2 + this.getRandom().nextInt(1) * 2);		   	
+    		this.setSkin(2 + this.getRandom().nextInt(2) * 2);		   	
     	} else if (BiomeDictionary.getTypes(SpawnUtil.getRegistryKey(p_213386_1_.getBiome(this.blockPosition()))).contains(Type.DENSE)) {
     		// variant 1, 3
-    		this.setSkin(1 + (this.getRandom().nextInt(1) * 2));		   	
+    		this.setSkin(1 + (this.getRandom().nextInt(2) * 2));		   	
     	} else {
     		// variant 0, 1
     		this.setSkin(this.getRandom().nextInt(2));	
@@ -182,13 +174,6 @@ public class GhoulEntity extends MonsterEntity implements IAggressive {
  	   	return super.finalizeSpawn(p_213386_1_, difficulty, p_213386_3_, livingdata, p_213386_5_);
  	}
     
-    /**
-     * Called when the mob's health reaches 0.
-     */
-    @Override
-    public void die(DamageSource cause) {
-       super.die(cause);
-    }
     
     public int getSkin() {
         return this.getEntityData().get(SKIN_TYPE).intValue();

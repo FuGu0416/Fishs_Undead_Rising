@@ -9,6 +9,7 @@ import com.Fishmod.mod_LavaCow.config.FURConfig;
 import com.Fishmod.mod_LavaCow.core.SpawnUtil;
 import com.Fishmod.mod_LavaCow.item.NetherStewItem;
 
+import net.minecraft.entity.ai.attributes.Attributes;
 import net.minecraft.entity.AgeableEntity;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
@@ -128,6 +129,7 @@ public class FURTameableEntity extends TameableEntity {
     
     public void doFollowCommand(PlayerEntity playerIn) {
     	this.goalSelector.removeGoal(this.wander);
+    	this.goalSelector.removeGoal(this.follow);
 		this.follow = this.followGoal();
 		this.goalSelector.addGoal(6, this.follow);
 		this.getNavigation().stop();
@@ -138,6 +140,7 @@ public class FURTameableEntity extends TameableEntity {
     }
     
     public void doWanderCommand(PlayerEntity playerIn) {
+		this.goalSelector.removeGoal(this.wander);
 		this.goalSelector.removeGoal(this.follow);
 		this.wander = this.wanderGoal();
 		this.goalSelector.addGoal(7, this.wander);
@@ -224,6 +227,34 @@ public class FURTameableEntity extends TameableEntity {
         return super.mobInteract(player, hand);
     }
     
+    /**
+     * Hands a pet over to its next life stage. Works from the UUID, so the animal isn't turned wild when it
+     * metamorphoses while its owner is offline or in another dimension. Does nothing for {@code null}.
+     */
+    public void inheritOwner(@Nullable UUID ownerUUID) {
+    	if (ownerUUID == null) {
+    		return;
+    	}
+
+    	PlayerEntity owner = this.level.getPlayerByUUID(ownerUUID);
+
+    	if (owner != null) {
+    		this.tame(owner);
+    	} else {
+    		this.setTame(true);
+    		this.setOwnerUUID(ownerUUID);
+    		this.setPersistenceRequired();
+    		this.doFollowCommand(null);
+    	}
+    }
+
+    /** Changes base max health keeping the current health <i>fraction</i>, so repeating it (e.g. on every load) changes nothing. */
+    protected void rescaleMaxHealth(double newBase) {
+    	float ratio = this.getHealth() / this.getMaxHealth();
+    	this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(newBase);
+    	this.setHealth(this.getMaxHealth() * ratio);
+    }
+
     protected boolean canTameCondition() {
     	return !this.isTame();
     }
@@ -242,9 +273,14 @@ public class FURTameableEntity extends TameableEntity {
     public void tick() {
         super.tick();
         
-        if (!this.level.isClientSide && FURConfig.Suicidal_Minion.get() && (this.getOwner() != null && (!(this.getOwner() instanceof PlayerEntity) && !this.getOwner().isAlive()))) {
-        	this.hurt(DamageSource.mobAttack(this).bypassInvul().bypassArmor(), this.getMaxHealth());
-        	this.addTag("FUR_noLoot");
+        if (!this.level.isClientSide && FURConfig.Suicidal_Minion.get()) {
+        	LivingEntity owner = this.getOwner();
+
+        	if (owner != null && !(owner instanceof PlayerEntity) && !owner.isAlive()) {
+        		// Tagged first: the loot is dropped while dying.
+        		this.addTag("FUR_noLoot");
+        		this.kill();
+        	}
         }
     }      
     
@@ -253,9 +289,10 @@ public class FURTameableEntity extends TameableEntity {
         if (this.isInvulnerableTo(p_70097_1_)) {
            return false;
         } else {
-           Entity entity = p_70097_1_.getDirectEntity();
+           // The causing entity, so that a player's projectiles count as the player's.
+           Entity entity = p_70097_1_.getEntity();
            this.setOrderedToSit(false);
-           if (entity != null && !(entity instanceof PlayerEntity) && !(entity instanceof AbstractArrowEntity)) {
+           if (entity != null && !(entity instanceof PlayerEntity) && !(p_70097_1_.getDirectEntity() instanceof AbstractArrowEntity)) {
               p_70097_2_ = (p_70097_2_ + 1.0F) / 2.0F;
            }
 

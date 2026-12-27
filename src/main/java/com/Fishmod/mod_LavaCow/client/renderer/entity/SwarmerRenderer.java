@@ -17,11 +17,6 @@ public class SwarmerRenderer extends MobRenderer<SwarmerEntity, SwarmerModel<Swa
 			new ResourceLocation("mod_lavacow:textures/mobs/piranha/piranha.png"),
 			new ResourceLocation("mod_lavacow:textures/mobs/piranha/zombiepiranha2.png")
 	};
-	
-	static {
-		for (ResourceLocation texture: TEXTURES)
-			System.out.println(texture.getPath());
-    }
 
     public SwarmerRenderer(EntityRendererManager rendermanagerIn) {
         super(rendermanagerIn, new SwarmerModel<SwarmerEntity>(), 0.3F);

@@ -18,11 +18,6 @@ public class BansheeRenderer extends MobRenderer<BansheeEntity, BansheeModel<Ban
 	private static final ResourceLocation[] TEXTURES = new ResourceLocation[] {
 			new ResourceLocation("mod_lavacow:textures/mobs/banshee.png"),
 	};
-	
-	static{
-		for(ResourceLocation texture: TEXTURES)
-			System.out.println(texture.getPath());
-    }
 
     public BansheeRenderer(EntityRendererManager rendermanagerIn) {
         super(rendermanagerIn, new BansheeModel<>(), 0.0F);

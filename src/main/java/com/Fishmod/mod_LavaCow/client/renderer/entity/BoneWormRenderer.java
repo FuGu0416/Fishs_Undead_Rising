@@ -23,11 +23,6 @@ public class BoneWormRenderer extends MobRenderer<BoneWormEntity, BoneWormModel<
 			new ResourceLocation("mod_lavacow:textures/mobs/boneworm/boneworm.png"),
 			new ResourceLocation("mod_lavacow:textures/mobs/boneworm/boneworm1.png")
 	};
-	
-	static{
-		for(ResourceLocation texture: TEXTURES)
-			System.out.println(texture.getPath());
-    }
 
     public BoneWormRenderer(EntityRendererManager rendermanagerIn) {
         super(rendermanagerIn, new BoneWormModel<BoneWormEntity>(), 0.5F);

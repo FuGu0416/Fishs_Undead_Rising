@@ -72,6 +72,10 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 public class EnigmothEntity extends RidableFlyingMobEntity {
 	private static final DataParameter<Integer> SKIN_TYPE = EntityDataManager.defineId(EnigmothEntity.class, DataSerializers.INT);
 
+	/** How long a pattern chosen by feeding is kept. */
+	private static final int SKIN_FIXED_TIME = 2 * 60 * 20;
+	/** How long a grown larva waits before trying again if its cocoon couldn't be placed. */
+	private static final int PUPATION_RETRY_TIME = 200;
 	private int skinFixedTick;
 	
 	public EnigmothEntity(EntityType<? extends EnigmothEntity> p_i48549_1_, World worldIn) {
@@ -115,7 +119,7 @@ public class EnigmothEntity extends RidableFlyingMobEntity {
     }
     
     public static boolean checkEnigmothSpawnRules(EntityType<? extends EnigmothEntity> p_223316_0_, IWorld p_223316_1_, SpawnReason p_223316_2_, BlockPos p_223316_3_, Random p_223316_4_) {
-    	boolean flag = (p_223316_1_ == World.END) ? (p_223316_1_.canSeeSky(p_223316_3_)) : p_223316_4_.nextInt(20) == 0;
+    	boolean flag = ((IServerWorld) p_223316_1_).getLevel().dimension() == World.END ? p_223316_1_.canSeeSky(p_223316_3_) && p_223316_4_.nextInt(3) == 0 : p_223316_4_.nextInt(20) == 0;
     	return flag && FlyingMobEntity.checkFlyerSpawnRulesNoRestriction(p_223316_0_, p_223316_1_, p_223316_2_, p_223316_3_, p_223316_4_);
     }
     
@@ -131,13 +135,7 @@ public class EnigmothEntity extends RidableFlyingMobEntity {
     public void setTame(boolean tamed) {
     	super.setTame(tamed);
         
-        if (tamed) {
-        	this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(FURConfig.Enigmoth_Health.get() * 2.0D);
-        	this.setHealth(this.getHealth() * 2.0F);
-        } else {
-        	this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(FURConfig.Enigmoth_Health.get());
-        	this.setHealth(this.getHealth() * 0.5F);
-        }
+        this.updateMaxHealth();
 	}
 
     @Override
@@ -167,76 +165,61 @@ public class EnigmothEntity extends RidableFlyingMobEntity {
     	Item item = itemstack.getItem();
 
     	if (this.isTame() && this.isOwnedBy(player) && !this.isBaby()) {
-			if (item.equals(Items.NETHER_WART)) { 	
-				this.skinFixedTick = 2 * 60 * 20;
-				this.level.broadcastEntityEvent(this, (byte)39);
-				this.setSkin(2);
-				if (!player.abilities.instabuild) {
-					itemstack.shrink(1);
-				}
-				
-	        	this.playSound(SoundEvents.GENERIC_EAT, 1.0F, 1.0F);
-
-	        	for (int i = 0; i < 16; ++i) {
-	                double d0 = new Random().nextGaussian() * 0.02D;
-	                double d1 = new Random().nextGaussian() * 0.02D;
-	                double d2 = new Random().nextGaussian() * 0.02D;
-	                this.level.addParticle(ParticleTypes.ENTITY_EFFECT, this.getX() + (double)(new Random().nextFloat() * this.getBbWidth()) - (double)this.getBbWidth(), this.getY() + (double)(new Random().nextFloat() * this.getBbHeight()), this.getZ() + (double)(new Random().nextFloat() * this.getBbWidth()) - (double)this.getBbWidth(), d0, d1, d2);
-	            }	
-	        	
-				return ActionResultType.SUCCESS;
-			} else if (item.equals(Items.BLAZE_POWDER)) { 	
-				this.skinFixedTick = 2 * 60 * 20;
-				this.level.broadcastEntityEvent(this, (byte)39);
-				this.setSkin(1);
-				if (!player.abilities.instabuild) {
-					itemstack.shrink(1);
-                }
-
-	        	this.playSound(SoundEvents.GENERIC_EAT, 1.0F, 1.0F);
-
-	        	for (int i = 0; i < 16; ++i) {
-	                double d0 = new Random().nextGaussian() * 0.02D;
-	                double d1 = new Random().nextGaussian() * 0.02D;
-	                double d2 = new Random().nextGaussian() * 0.02D;
-	                this.level.addParticle(ParticleTypes.ENTITY_EFFECT, this.getX() + (double)(new Random().nextFloat() * this.getBbWidth()) - (double)this.getBbWidth(), this.getY() + (double)(new Random().nextFloat() * this.getBbHeight()), this.getZ() + (double)(new Random().nextFloat() * this.getBbWidth()) - (double)this.getBbWidth(), d0, d1, d2);
-	            }	
-	        	
-				return ActionResultType.SUCCESS;
-			} else if (item.equals(Items.ENDER_PEARL)) { 	
-				this.skinFixedTick = 2 * 60 * 20;
-				this.level.broadcastEntityEvent(this, (byte)39);
-				this.setSkin(0);
-				if (!player.abilities.instabuild) {
-					itemstack.shrink(1);
-				}
-
-	        	this.playSound(SoundEvents.GENERIC_EAT, 1.0F, 1.0F);
-
-	        	for (int i = 0; i < 16; ++i) {
-	                double d0 = new Random().nextGaussian() * 0.02D;
-	                double d1 = new Random().nextGaussian() * 0.02D;
-	                double d2 = new Random().nextGaussian() * 0.02D;
-	                this.level.addParticle(ParticleTypes.ENTITY_EFFECT, this.getX() + (double)(new Random().nextFloat() * this.getBbWidth()) - (double)this.getBbWidth(), this.getY() + (double)(new Random().nextFloat() * this.getBbHeight()), this.getZ() + (double)(new Random().nextFloat() * this.getBbWidth()) - (double)this.getBbWidth(), d0, d1, d2);
-	            }	
-	        	
-				return ActionResultType.SUCCESS;
+			if (item.equals(Items.NETHER_WART)) {
+				return this.feedColorItem(player, itemstack, 2);
+			} else if (item.equals(Items.BLAZE_POWDER)) {
+				return this.feedColorItem(player, itemstack, 1);
+			} else if (item.equals(Items.ENDER_PEARL)) {
+				return this.feedColorItem(player, itemstack, 0);
 			}			
     	}
 
-    	return super.mobInteract(player, hand); 	
+    	return super.mobInteract(player, hand);
+    }
+
+    /** Locks the wing pattern (and with it the scale type) to {@code skin} for a while. */
+    private ActionResultType feedColorItem(PlayerEntity player, ItemStack stack, int skin) {
+    	this.skinFixedTick = SKIN_FIXED_TIME;
+    	this.level.broadcastEntityEvent(this, (byte)39);
+    	this.setSkin(skin);
+
+    	if (!player.abilities.instabuild) {
+    		stack.shrink(1);
+    	}
+
+    	this.playSound(SoundEvents.GENERIC_EAT, 1.0F, 1.0F);
+
+    	for (int i = 0; i < 16; ++i) {
+    		this.level.addParticle(ParticleTypes.ENTITY_EFFECT, this.getRandomX(0.5D), this.getRandomY(), this.getRandomZ(0.5D), this.random.nextGaussian() * 0.02D, this.random.nextGaussian() * 0.02D, this.random.nextGaussian() * 0.02D);
+    	}
+
+    	return ActionResultType.SUCCESS;
     }
     
     @Override
     public boolean isFood(ItemStack stack) {
         return this.isTame() && (stack.getItem().equals(Items.CHORUS_FRUIT) || stack.getItem().equals(Items.POPPED_CHORUS_FRUIT));
     }
-    
-    @Override
-    protected int TameRate(ItemStack stack) {
-		return super.TameRate(stack);
+
+    /** Tamed ones are twice as tough, larvae have a fifth. Called on every load too, not just when either changes. */
+    private void updateMaxHealth() {
+    	this.rescaleMaxHealth(FURConfig.Enigmoth_Health.get() * (this.isTame() ? 2.0D : 1.0D) * (this.isBaby() ? 0.2D : 1.0D));
     }
-    
+
+    /** What a larva passes on to the adult through its cocoon. */
+    public CompoundNBT writeTraits() {
+    	CompoundNBT traits = new CompoundNBT();
+    	traits.putInt("Variant", this.getSkin());
+    	traits.putInt("SkinFixedTick", this.skinFixedTick);
+    	return traits;
+    }
+
+    /** Restores what the larva passed on through its cocoon. */
+    public void readTraits(CompoundNBT traits) {
+    	this.setSkin(traits.getInt("Variant"));
+    	this.skinFixedTick = traits.getInt("SkinFixedTick");
+    }
+
     @Override
     protected void ageBoundaryReached() {
     	if(this.isBaby()) {
@@ -249,22 +232,21 @@ public class EnigmothEntity extends RidableFlyingMobEntity {
 	            this.spawnAtLocation(Items.SADDLE, 1);
 	        }
     		
-        	this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(FURConfig.Enigmoth_Health.get() * 0.2F);
-        	this.setHealth(this.getHealth() * 0.2F);
+        	this.updateMaxHealth();
         	this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(FURConfig.Enigmoth_Attack.get() * 0.25F);
-    	} else {
-    		if (this.level instanceof ServerWorld) {		
-    			this.playSound(FURSoundRegistry.PARASITE_WEAVE, 1.0F, 1.0F);
-    	        CompoundNBT compoundnbt = new CompoundNBT();
-    	        this.addAdditionalSaveData(compoundnbt);
-    	         	        
-	    		VespaCocoonEntity pupa = SpawnUtil.trySpawnEntity(FUREntityRegistry.VESPACOCOON, ((ServerWorld) this.level), this.blockPosition());
-	    		
-	    		if(pupa != null) {
-	    			pupa.serializeNBT().put("EnigmothData", compoundnbt);
-	    		}
-    		}   
-    		
+    	} else if (this.level instanceof ServerWorld) {
+    		VespaCocoonEntity pupa = SpawnUtil.spawnEntityNearOrAt(FUREntityRegistry.VESPACOCOON, ((ServerWorld) this.level), this.blockPosition());
+
+    		if (pupa == null) {
+    			this.setAge(-PUPATION_RETRY_TIME);
+    			return;
+    		}
+
+    		pupa.setSkin(1);
+    		pupa.setEnigmothTraits(this.writeTraits());
+    		pupa.setCustomName(this.getCustomName());
+    		pupa.inheritOwner(this.getOwnerUUID());
+    		pupa.playSound(FURSoundRegistry.PARASITE_WEAVE, 1.0F, 1.0F);
     		this.remove();
     	}
     }   
@@ -316,13 +298,6 @@ public class EnigmothEntity extends RidableFlyingMobEntity {
     	}
     }
 
-    /**
-     * Called when the entity is attacked.
-     */
-    @Override
-    public boolean hurt(DamageSource source, float amount) {    	    	   
- 	   	return super.hurt(source, amount);
-    }
     
     /**
      * Called only once on an entity when first time spawned, via egg, mob spawner, natural spawning etc, but not called
@@ -384,7 +359,7 @@ public class EnigmothEntity extends RidableFlyingMobEntity {
 				this.spellTicks = this.isBaby() ? 60: 15;
 				break;
 			case 39:
-				this.skinFixedTick = 2 * 60 * 20;
+				this.skinFixedTick = SKIN_FIXED_TIME;
 				break;
 			default:
 				super.handleEntityEvent(id);
@@ -469,14 +444,14 @@ public class EnigmothEntity extends RidableFlyingMobEntity {
         
         protected void castSpell() {
        	 	for(int i = 0 ; i < 8 ; i++) {
-       	 		Double d0 = new Random().nextDouble() * 8.0D - 4.0D;
-       	 		Double d1 = new Random().nextDouble() * 8.0D - 4.0D;
+       	 		double d0 = EnigmothEntity.this.random.nextDouble() * 8.0D - 4.0D;
+       	 		double d1 = EnigmothEntity.this.random.nextDouble() * 8.0D - 4.0D;
        	 		MothScalesEntity entityammo = new MothScalesEntity(FUREntityRegistry.MOTH_SCALES, EnigmothEntity.this, d0, - 2.4D, d1, EnigmothEntity.this.level);
        	 		entityammo.setPos(EnigmothEntity.this.getX() + d0 * 0.25D, EnigmothEntity.this.getY() + (double)(EnigmothEntity.this.getBbHeight() / 2.0F) + 1.5D, EnigmothEntity.this.getZ() + d1 * 0.25D);
 	       	 	
        	 		if(!EnigmothEntity.this.level.isClientSide()) {
-	       	 		EnigmothEntity.this.level.addFreshEntity(entityammo);	
 	       	 		entityammo.setScaleType(EnigmothEntity.this.getSkin());
+	       	 		EnigmothEntity.this.level.addFreshEntity(entityammo);
 	       	 	}
        	 	}	
        	 	

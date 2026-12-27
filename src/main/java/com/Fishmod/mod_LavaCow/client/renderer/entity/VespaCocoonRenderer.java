@@ -21,11 +21,6 @@ public class VespaCocoonRenderer extends MobRenderer<VespaCocoonEntity, VespaCoc
 			new ResourceLocation("mod_lavacow:textures/mobs/enigmoth/enigmoth_cocoon.png"),
 	};
 
-	static{
-		for(ResourceLocation texture: TEXTURES)
-			System.out.println(texture.getPath());
-    }
-
     public VespaCocoonRenderer(EntityRendererManager rendermanagerIn) {
         super(rendermanagerIn, new VespaCocoonModel<VespaCocoonEntity>(), 0.2F);
     }

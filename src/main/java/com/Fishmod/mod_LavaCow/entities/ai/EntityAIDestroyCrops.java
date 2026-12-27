@@ -18,7 +18,7 @@ import net.minecraft.world.World;
 public class EntityAIDestroyCrops extends Goal {
 
 	protected final TameableEntity entity;
-	public int destroyTicks;
+	private int destroyTicks;
     private final double movementSpeed;
     /** Controls task execution delay */
     protected int runDelay;
@@ -64,6 +64,7 @@ public class EntityAIDestroyCrops extends Goal {
     public void start() {
         this.entity.getNavigation().moveTo((double)((float)this.destinationBlock.getX()) + 0.5D, (double)(this.destinationBlock.getY() + 1), (double)((float)this.destinationBlock.getZ()) + 0.5D, this.movementSpeed);
         this.timeoutCounter = 0;
+        this.destroyTicks = 0;
         this.maxStayTicks = this.entity.getRandom().nextInt(this.entity.getRandom().nextInt(1200) + 1200) + 1200;
     }
 
@@ -104,14 +105,28 @@ public class EntityAIDestroyCrops extends Goal {
             	
             	if (this.entity.isTame()) {
             		world.setBlock(blockpos, block.defaultBlockState(), 3);
-            		world.destroyBlockProgress(entity.getId(), blockpos, 0);
             	}
+
+            	// Start over for the next crop, otherwise it would be destroyed on contact.
+            	this.resetDestroyProgress();
             } else if (this.destroyTicks % 10 == 0) {
             	world.destroyBlockProgress(entity.getId(), blockpos, this.destroyTicks / 10);	
             }
         }
     }
     
+    @Override
+    public void stop() {
+    	this.resetDestroyProgress();
+    }
+
+    private void resetDestroyProgress() {
+    	if (this.destroyTicks > 0) {
+    		this.entity.level.destroyBlockProgress(this.entity.getId(), this.destinationBlock.above(), -1);
+    		this.destroyTicks = 0;
+    	}
+    }
+
     protected boolean getIsAboveDestination() {
         return this.isAboveDestination;
     }

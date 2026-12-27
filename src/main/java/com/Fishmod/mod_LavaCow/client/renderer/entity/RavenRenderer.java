@@ -21,11 +21,6 @@ public class RavenRenderer extends MobRenderer<RavenEntity, RavenModel<RavenEnti
 			new ResourceLocation("mod_lavacow:textures/mobs/raven/raven2.png"),
 			new ResourceLocation("mod_lavacow:textures/mobs/raven/raven3.png")
 	};
-	
-	static{
-		for(ResourceLocation texture: TEXTURES)
-			System.out.println(texture.getPath());
-    }
 
     public RavenRenderer(EntityRendererManager rendermanagerIn) {
         super(rendermanagerIn, new RavenModel<>(), 0.3F);

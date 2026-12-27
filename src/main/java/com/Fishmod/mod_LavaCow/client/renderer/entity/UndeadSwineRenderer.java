@@ -10,9 +10,6 @@ import net.minecraft.util.ResourceLocation;
 
 public class UndeadSwineRenderer extends MobRenderer<UndeadSwineEntity, UndeadSwineModel<UndeadSwineEntity>> {	
 	private static final ResourceLocation TEXTURES = new ResourceLocation("mod_lavacow:textures/mobs/undeadswine.png");
-	static{
-        System.out.println(TEXTURES.getPath());
-    }
 
     public UndeadSwineRenderer(EntityRendererManager rendermanagerIn) {
         super(rendermanagerIn, new UndeadSwineModel<UndeadSwineEntity>(), 0.5F);

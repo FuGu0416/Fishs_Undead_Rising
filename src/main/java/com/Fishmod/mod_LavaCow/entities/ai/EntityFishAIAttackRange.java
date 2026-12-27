@@ -31,33 +31,17 @@ public class EntityFishAIAttackRange<T extends AbstractFireballEntity> extends G
     private double range;
 
     public EntityFishAIAttackRange(CreatureEntity shooterIn, EntityType<T> shotIn, int timesIn, int attackCDIn) {
-       this.shooter = shooterIn;
-       this.shot = shotIn;
-       this.sound = SoundEvents.BLAZE_SHOOT;
-       this.shot_times = timesIn;
-       this.attackCD = attackCDIn;
-       this.curve = 0.0D;
-       this.range = this.shooter.getAttribute(Attributes.FOLLOW_RANGE).getValue();
-       this.Xoffset = 0.0D;
-       this.Yoffset = 0.0D;
-       this.Zoffset = 0.0D;
-       this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
+       this(shooterIn, shotIn, timesIn, attackCDIn, 0.0D, 0.0D, 0.0D);
     }
-    
+
+    public EntityFishAIAttackRange(CreatureEntity shooterIn, EntityType<T> shotIn, int timesIn, int attackCDIn, double XIn, double YIn, double ZIn) {
+       this(shooterIn, shotIn, SoundEvents.BLAZE_SHOOT, timesIn, attackCDIn, 0.0D, shooterIn.getAttribute(Attributes.FOLLOW_RANGE).getValue(), XIn, YIn, ZIn);
+    }
+
     public EntityFishAIAttackRange(CreatureEntity shooterIn, EntityType<T> shotIn, SoundEvent soundIn, int timesIn, int attackCDIn, double curveIn, double rangeIn) {
-        this.shooter = shooterIn;
-        this.shot = shotIn;
-        this.sound = soundIn;
-        this.shot_times = timesIn;
-        this.attackCD = attackCDIn;
-        this.curve = curveIn;
-        this.range = rangeIn;
-        this.Xoffset = 0.0D;
-        this.Yoffset = 0.0D;
-        this.Zoffset = 0.0D;
-        this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
-     }
-    
+       this(shooterIn, shotIn, soundIn, timesIn, attackCDIn, curveIn, rangeIn, 0.0D, 0.0D, 0.0D);
+    }
+
     public EntityFishAIAttackRange(CreatureEntity shooterIn, EntityType<T> shotIn, SoundEvent soundIn, int timesIn, int attackCDIn, double curveIn, double rangeIn, double XIn, double YIn, double ZIn) {
         this.shooter = shooterIn;
         this.shot = shotIn;
@@ -66,20 +50,6 @@ public class EntityFishAIAttackRange<T extends AbstractFireballEntity> extends G
         this.attackCD = attackCDIn;
         this.curve = curveIn;
         this.range = rangeIn;
-        this.Xoffset = XIn;
-        this.Yoffset = YIn;
-        this.Zoffset = ZIn;
-        this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
-     }
-    
-    public EntityFishAIAttackRange(CreatureEntity shooterIn, EntityType<T> shotIn, int timesIn, int attackCDIn, double XIn, double YIn, double ZIn) {
-        this.shooter = shooterIn;
-        this.shot = shotIn;
-        this.sound = SoundEvents.BLAZE_SHOOT;
-        this.shot_times = timesIn;
-        this.attackCD = attackCDIn;
-        this.curve = 0.0D;
-        this.range = this.shooter.getAttribute(Attributes.FOLLOW_RANGE).getValue();
         this.Xoffset = XIn;
         this.Yoffset = YIn;
         this.Zoffset = ZIn;
@@ -129,7 +99,14 @@ public class EntityFishAIAttackRange<T extends AbstractFireballEntity> extends G
 
        if (LivingEntity != null) {
            double d0 = this.shooter.distanceToSqr(LivingEntity);
-           if (d0 < this.getFollowDistance() * this.getFollowDistance()) {
+
+           if (!this.shooter.getSensing().canSee(LivingEntity)) {
+              // No shooting through walls: walk around the obstacle first.
+              this.shooter.getNavigation().moveTo(LivingEntity, 1.0D);
+           } else if (d0 < this.range * this.range) {
+              // In sight again: stop here instead of walking the rest of the way up to the target.
+              this.shooter.getNavigation().stop();
+
               double d1 = LivingEntity.getX() - this.shooter.getX();
               double d2 = LivingEntity.getBoundingBox().minY + (double)(LivingEntity.getBbHeight() / 2.0F) - (this.shooter.getY() + (double)(this.shooter.getBbHeight() / 2.0F));
               double d3 = LivingEntity.getZ() - this.shooter.getZ();
@@ -174,7 +151,5 @@ public class EntityFishAIAttackRange<T extends AbstractFireballEntity> extends G
        super.tick();
     }
     
-    private double getFollowDistance() {
-    	return this.range;
-     }
+    
 }

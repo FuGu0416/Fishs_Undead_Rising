@@ -17,12 +17,7 @@ public class FogletRenderer extends MobRenderer<FogletEntity, FogletModel<Foglet
 			new ResourceLocation("mod_lavacow:textures/mobs/foglet/foglet2.png"),
 			new ResourceLocation("mod_lavacow:textures/mobs/foglet/foglet3.png")
 	};
-	
-	static{
-		for(ResourceLocation texture: TEXTURES)
-			System.out.println(texture.getPath());
-    }
-	
+
     public FogletRenderer(EntityRendererManager rendermanagerIn) {
         super(rendermanagerIn, new FogletModel<FogletEntity>(), 0.5F);
         this.addLayer(new LayerGenericGlowing<>(this, TEXTURES_EYE));

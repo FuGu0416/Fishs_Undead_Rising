@@ -157,10 +157,10 @@ public class WetaEntity extends FURTameableEntity implements IAggressive {
         	
         	this.playSound(SoundEvents.AMBIENT_CAVE, 1.0F, 1.0F);
         	for (int i = 0; i < 16; ++i) {
-                double d0 = new Random().nextGaussian() * 0.02D;
-                double d1 = new Random().nextGaussian() * 0.02D;
-                double d2 = new Random().nextGaussian() * 0.02D;
-                this.level.addParticle(ParticleTypes.ENTITY_EFFECT, this.getX() + (double)(new Random().nextFloat() * this.getBbWidth()) - (double)this.getBbWidth(), this.getY() + (double)(new Random().nextFloat() * this.getBbHeight()), this.getZ() + (double)(new Random().nextFloat() * this.getBbWidth()) - (double)this.getBbWidth(), d0, d1, d2);
+                double d0 = this.getRandom().nextGaussian() * 0.02D;
+                double d1 = this.getRandom().nextGaussian() * 0.02D;
+                double d2 = this.getRandom().nextGaussian() * 0.02D;
+                this.level.addParticle(ParticleTypes.ENTITY_EFFECT, this.getX() + (double)(this.getRandom().nextFloat() * this.getBbWidth()) - (double)this.getBbWidth(), this.getY() + (double)(this.getRandom().nextFloat() * this.getBbHeight()), this.getZ() + (double)(this.getRandom().nextFloat() * this.getBbWidth()) - (double)this.getBbWidth(), d0, d1, d2);
             }
         	
         	return ActionResultType.CONSUME;

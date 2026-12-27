@@ -24,11 +24,6 @@ public class WispRenderer extends MobRenderer<WispEntity, WispModel<WispEntity>>
 			new ResourceLocation("mod_lavacow:textures/mobs/wisp/wisp2.png"),
 			new ResourceLocation("mod_lavacow:textures/mobs/wisp/wisp3.png")
 	};
-	
-	static{
-		for(ResourceLocation texture: TEXTURES)
-			System.out.println(texture.getPath());
-    }
 
     public WispRenderer(EntityRendererManager rendermanagerIn) {
         super(rendermanagerIn, new WispModel<>(), 0.0F);

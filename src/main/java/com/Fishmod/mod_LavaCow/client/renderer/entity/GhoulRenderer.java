@@ -19,12 +19,7 @@ public class GhoulRenderer extends MobRenderer<GhoulEntity, GhoulModel<GhoulEnti
 			new ResourceLocation("mod_lavacow:textures/mobs/ghoul/ghoul3.png"),
 			new ResourceLocation("mod_lavacow:textures/mobs/ghoul/ghoul4.png")
 	};
-	
-	static{
-		for(ResourceLocation texture: TEXTURES)
-			System.out.println(texture.getPath());
-    }
-	
+
     public GhoulRenderer(EntityRendererManager rendermanagerIn) {
         super(rendermanagerIn, new GhoulModel<GhoulEntity>(), 0.5F);
         this.addLayer(new LayerGenericGlowing<>(this, TEXTURES_EYE));

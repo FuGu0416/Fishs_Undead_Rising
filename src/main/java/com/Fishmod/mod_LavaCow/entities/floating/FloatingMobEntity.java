@@ -5,7 +5,6 @@ import java.util.Random;
 import javax.annotation.Nullable;
 
 import com.Fishmod.mod_LavaCow.config.FURConfig;
-import com.Fishmod.mod_LavaCow.core.SpawnUtil;
 import com.Fishmod.mod_LavaCow.entities.IAggressive;
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.LivingEntity;
@@ -117,10 +116,6 @@ public class FloatingMobEntity extends MonsterEntity implements IAggressive{
     	 return this.getFloaterFlag(2);
     }
     
-    @OnlyIn(Dist.CLIENT)
-    public boolean isSpellcastingC() {
-    	 return this.getFloaterFlag(2);
-    }
     
     public void setIsCasting(boolean bool) {
     	this.setFloaterFlag(2, bool);
@@ -381,13 +376,7 @@ public class FloatingMobEntity extends MonsterEntity implements IAggressive{
          * Keep ticking a continuous task that has already been started
          */
         public void tick() {            
-            BlockPos blockpos = FloatingMobEntity.this.blockPosition();
-            int groundHeight = SpawnUtil.getHeight(FloatingMobEntity.this).getY();
-            int y = FloatingMobEntity.this.getRandom().nextInt(11) - 5;
-
-            if (groundHeight > 0) {
-            	y = Math.min(groundHeight + 4 - blockpos.getY(), y);
-            }
+            
             
             for(int i = 0; i < 3; ++i) {
             	Vector3d vector3d = this.findPos();
