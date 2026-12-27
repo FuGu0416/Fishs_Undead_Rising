@@ -6,7 +6,7 @@
       "conditions": {
         "items": [
           {
-            "item": "fur:soulforged_upgrade_smithing_template"
+            "items": ["fur:soulforged_upgrade_smithing_template"]
           }
         ]
       }

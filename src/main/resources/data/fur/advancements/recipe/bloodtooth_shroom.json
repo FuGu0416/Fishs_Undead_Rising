@@ -6,7 +6,7 @@
       "conditions": {
         "items": [
           {
-            "item": "fur:bloodtooth_shroom"
+            "items": ["fur:bloodtooth_shroom"]
           }
         ]
       }

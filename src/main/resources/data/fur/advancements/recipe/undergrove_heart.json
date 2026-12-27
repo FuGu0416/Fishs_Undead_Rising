@@ -6,7 +6,7 @@
       "conditions": {
         "items": [
           {
-            "item": "fur:undergrove_heart"
+            "items": ["fur:undergrove_heart"]
           }
         ]
       }

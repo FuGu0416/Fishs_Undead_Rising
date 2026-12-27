@@ -6,7 +6,7 @@
       "conditions": {
         "items": [
           {
-            "item": "fur:spore_gel"
+            "items": ["fur:spore_gel"]
           }
         ]
       }

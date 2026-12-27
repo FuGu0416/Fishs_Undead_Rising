@@ -6,7 +6,7 @@
       "conditions": {
         "items": [
           {
-            "item": "fur:molten_armor_chestplate"
+            "items": ["fur:molten_armor_chestplate"]
           }
         ]
       }

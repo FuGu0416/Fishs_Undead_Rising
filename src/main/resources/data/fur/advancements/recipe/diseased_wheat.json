@@ -6,7 +6,7 @@
       "conditions": {
         "items": [
           {
-            "item": "fur:diseased_wheat"
+            "items": ["fur:diseased_wheat"]
           }
         ]
       }

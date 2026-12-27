@@ -6,7 +6,7 @@
       "conditions": {
         "items": [
           {
-            "item": "fur:vespa_carapace"
+            "items": ["fur:vespa_carapace"]
           }
         ]
       }

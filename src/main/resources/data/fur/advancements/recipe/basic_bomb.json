@@ -6,7 +6,7 @@
       "conditions": {
         "items": [
           {
-            "item": "fur:basic_bomb"
+            "items": ["fur:basic_bomb"]
           }
         ]
       }

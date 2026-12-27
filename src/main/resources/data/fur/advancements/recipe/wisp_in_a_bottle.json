@@ -6,7 +6,7 @@
       "conditions": {
         "items": [
           {
-            "item": "fur:wisp_in_a_bottle"
+            "items": ["fur:wisp_in_a_bottle"]
           }
         ]
       }

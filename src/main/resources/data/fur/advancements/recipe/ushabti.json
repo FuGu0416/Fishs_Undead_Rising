@@ -6,7 +6,7 @@
       "conditions": {
         "items": [
           {
-            "item": "fur:ushabti"
+            "items": ["fur:ushabti"]
           }
         ]
       }

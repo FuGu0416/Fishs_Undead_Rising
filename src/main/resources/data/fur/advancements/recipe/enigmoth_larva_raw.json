@@ -6,7 +6,7 @@
       "conditions": {
         "items": [
           {
-            "item": "fur:enigmoth_larva_raw"
+            "items": ["fur:enigmoth_larva_raw"]
           }
         ]
       }

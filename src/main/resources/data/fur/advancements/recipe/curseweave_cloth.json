@@ -6,7 +6,7 @@
       "conditions": {
         "items": [
           {
-            "item": "fur:curseweave_cloth"
+            "items": ["fur:curseweave_cloth"]
           }
         ]
       }

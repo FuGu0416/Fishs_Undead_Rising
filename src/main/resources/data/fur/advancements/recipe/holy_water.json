@@ -6,7 +6,7 @@
       "conditions": {
         "items": [
           {
-            "item": "fur:holy_water"
+            "items": ["fur:holy_water"]
           }
         ]
       }

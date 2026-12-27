@@ -6,7 +6,7 @@
       "conditions": {
         "items": [
           {
-            "item": "fur:hyphae"
+            "items": ["fur:hyphae"]
           }
         ]
       }

@@ -6,7 +6,7 @@
       "conditions": {
         "items": [
           {
-            "item": "fur:ectoplasm_ingot"
+            "items": ["fur:ectoplasm_ingot"]
           }
         ]
       }

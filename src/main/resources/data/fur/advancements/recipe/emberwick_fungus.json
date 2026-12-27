@@ -6,7 +6,7 @@
       "conditions": {
         "items": [
           {
-            "item": "fur:emberwick_fungus"
+            "items": ["fur:emberwick_fungus"]
           }
         ]
       }

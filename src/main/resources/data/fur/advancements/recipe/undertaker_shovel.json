@@ -6,7 +6,7 @@
       "conditions": {
         "items": [
           {
-            "item": "fur:undertaker_shovel"
+            "items": ["fur:undertaker_shovel"]
           }
         ]
       }

@@ -6,7 +6,7 @@
       "conditions": {
         "items": [
           {
-            "item": "fur:undertaker_smithing_template"
+            "items": ["fur:undertaker_smithing_template"]
           }
         ]
       }

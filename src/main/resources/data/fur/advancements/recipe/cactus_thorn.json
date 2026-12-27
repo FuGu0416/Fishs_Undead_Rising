@@ -6,7 +6,7 @@
       "conditions": {
         "items": [
           {
-            "item": "fur:cactus_thorn"
+            "items": ["fur:cactus_thorn"]
           }
         ]
       }

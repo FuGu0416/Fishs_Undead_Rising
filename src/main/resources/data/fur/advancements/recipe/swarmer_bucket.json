@@ -6,7 +6,7 @@
       "conditions": {
         "items": [
           {
-            "item": "fur:swarmer_bucket"
+            "items": ["fur:swarmer_bucket"]
           }
         ]
       }
