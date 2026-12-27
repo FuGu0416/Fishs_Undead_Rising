@@ -35,6 +35,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
@@ -63,7 +64,6 @@ public class MummyLordEntity extends Monster implements GeoEntity {
     private static final RawAnimation WALK   		= RawAnimation.begin().thenPlay("mummy_lord.model.walk");
     private static final RawAnimation ATTACK_MELEE 	= RawAnimation.begin().thenPlay("mummy_lord.model.attack_melee");
     private static final RawAnimation ATTACK_RANGE 	= RawAnimation.begin().thenPlay("mummy_lord.model.attack_range");
-    private static final RawAnimation CAST   		= RawAnimation.begin().thenPlay("mummy_lord.model.cast");
     private static final RawAnimation SUMMON   		= RawAnimation.begin().thenPlay("mummy_lord.model.summon");
 
     public static final int ATTACK_TIMER = 25;
@@ -136,6 +136,7 @@ public class MummyLordEntity extends Monster implements GeoEntity {
         		FUREntityRegistry.LOCUST_SWARM.get(), 
         		FURSoundRegistry.AVATON_SPELL.get(), 1, 4, 0.0D, 8.0D, 1.2D, 0.6D, 1.2D).withWindup(20));
         this.goalSelector.addGoal(4, new AttackGoal(this));
+        this.goalSelector.addGoal(5, new MoveTowardsRestrictionGoal(this, 1.0D));
         this.goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 1.0D));
         this.goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0F));
         this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));
@@ -190,6 +191,8 @@ public class MummyLordEntity extends Monster implements GeoEntity {
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor world, DifficultyInstance difficulty,
             MobSpawnType spawnType, @Nullable SpawnGroupData groupData, @Nullable CompoundTag tag) {
         this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(FURConfig.MummyLord_Health.get());
+        // Re-applies the +50% health of a Royal Tomb guard: structure placement loads its NBT before this.
+        this.setSkin(this.getSkin());
         this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(FURConfig.MummyLord_Attack.get());
         this.setHealth(this.getMaxHealth());
         return super.finalizeSpawn(world, difficulty, spawnType, groupData, tag);
@@ -202,9 +205,6 @@ public class MummyLordEntity extends Monster implements GeoEntity {
             this.triggerAnim("trigger_controller", "attack_melee");
         } else if (id == 70) {
             this.triggerAnim("trigger_controller", "attack_range");
-        } else if (id == 71) {
-            this.triggerAnim("trigger_controller", "cast");
-            this.spellTicks = SPELL_TIMER;
         } else if (id == 72) {
             this.triggerAnim("trigger_controller", "summon");
             this.spellTicks = SPELL_TIMER;            
@@ -369,6 +369,22 @@ public class MummyLordEntity extends Monster implements GeoEntity {
             super(mob, 1.2D, false, 32);
         }
 
+        /** Never walks away from its post: targets outside of it are left to the ranged attack and the scarabs. */
+        @Override
+        public boolean canUse() {
+            return this.isTargetInGuardArea() && super.canUse();
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return this.isTargetInGuardArea() && super.canContinueToUse();
+        }
+
+        private boolean isTargetInGuardArea() {
+            LivingEntity target = this.mob.getTarget();
+            return target != null && this.mob.isWithinRestriction(target.blockPosition());
+        }
+
         protected int atkTimerMax() {
             return ATTACK_TIMER;
         }
@@ -401,7 +417,7 @@ public class MummyLordEntity extends Monster implements GeoEntity {
         controllers.add(new AnimationController<>(this, "trigger_controller", 5, state -> PlayState.STOP)
                 .triggerableAnim("attack_melee", ATTACK_MELEE)
                 .triggerableAnim("attack_range", ATTACK_RANGE)
-                .triggerableAnim("cast", CAST)
+                
                 .triggerableAnim("summon", SUMMON));
     }
 

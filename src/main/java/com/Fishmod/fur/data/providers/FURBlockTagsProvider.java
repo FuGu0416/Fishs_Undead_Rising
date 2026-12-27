@@ -70,7 +70,10 @@ public class FURBlockTagsProvider extends BlockTagsProvider {
     	this.tag(BlockTags.MINEABLE_WITH_HOE).add(
     			FURBlockRegistry.MYCELIAL_MAT.get(),
     			FURBlockRegistry.MYCELIAL_VEIL.get());
-    	this.tag(BlockTags.MINEABLE_WITH_SHOVEL).add(FURBlockRegistry.LUMINOUS_MYCELIUM.get());
+    	this.tag(BlockTags.MINEABLE_WITH_SHOVEL).add(
+    			FURBlockRegistry.LUMINOUS_MYCELIUM.get(),
+    			FURBlockRegistry.INFESTED_SAND.get(),
+    			FURBlockRegistry.INFESTED_RED_SAND.get());
     	this.tag(BlockTags.MUSHROOM_GROW_BLOCK).add(FURBlockRegistry.LUMINOUS_MYCELIUM.get());
     	this.tag(BlockTags.SOUL_FIRE_BASE_BLOCKS).add(FURBlockRegistry.ECTOPLASM_BLOCK.get());
     	this.tag(BlockTags.SOUL_SPEED_BLOCKS).add(FURBlockRegistry.ECTOPLASM_BLOCK.get());

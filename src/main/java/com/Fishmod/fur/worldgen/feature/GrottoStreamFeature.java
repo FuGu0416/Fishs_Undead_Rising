@@ -2,15 +2,18 @@ package com.Fishmod.fur.worldgen.feature;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Predicate;
 
 import com.mojang.serialization.Codec;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
@@ -101,6 +104,8 @@ public class GrottoStreamFeature extends Feature<NoneFeatureConfiguration> {
         }
 
         // ── 3. Fill water + mud bed, clear above, and wall off bank-facing neighbours ──────────────
+        // Never overwrite chests, spawners etc. of an already decorated neighbouring chunk.
+        Predicate<BlockState> replaceable = isReplaceable(BlockTags.FEATURES_CANNOT_REPLACE);
         boolean placed = false;
         for (Map.Entry<BlockPos, Integer> e : floorY.entrySet()) {
             int x  = e.getKey().getX();
@@ -108,26 +113,36 @@ public class GrottoStreamFeature extends Feature<NoneFeatureConfiguration> {
             int fY = e.getValue();
             int wY = waterY.get(e.getKey());
 
+            // Where the channel steps down, the higher cell ends in a mud lip instead of water, so its water
+            // can't pour onto the lower level.
+            int lowestNeighbour = wY;
+            for (Direction d : Direction.Plane.HORIZONTAL) {
+                Integer nW = waterY.get(new BlockPos(x + d.getStepX(), 0, z + d.getStepZ()));
+                if (nW != null) lowestNeighbour = Math.min(lowestNeighbour, nW);
+            }
+
             for (int y = Math.max(fY, wY); y >= wY - depth; y--) {
                 BlockPos p = new BlockPos(x, y, z);
                 if (y > wY) {
-                    level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);          // open channel above water
-                } else if (y <= wY - depth) {
-                    level.setBlock(p, Blocks.MUD.defaultBlockState(), 3);          // channel bed
+                    safeSetBlock(level, p, Blocks.AIR.defaultBlockState(), replaceable);          // open channel above water
+                } else if (y <= wY - depth || y > lowestNeighbour) {
+                    safeSetBlock(level, p, Blocks.MUD.defaultBlockState(), replaceable);          // channel bed or lip
                 } else if (level.getBlockState(p).getFluidState().isEmpty()) {
-                    level.setBlock(p, Blocks.WATER.defaultBlockState(), 3);        // still source water
+                    safeSetBlock(level, p, Blocks.WATER.defaultBlockState(), replaceable);        // still source water
                     placed = true;
                 }
             }
 
-            // Bank walls: a 4-neighbour that isn't part of the channel gets mud up to the waterline.
+            // Bank walls: a 4-neighbour that isn't part of the channel gets mud up to the waterline. A higher
+            // channel cell only needs it below its own bed.
             for (Direction d : Direction.Plane.HORIZONTAL) {
                 BlockPos n = new BlockPos(x + d.getStepX(), 0, z + d.getStepZ());
-                if (floorY.containsKey(n)) continue;
-                for (int y = wY - depth; y <= wY; y++) {
+                Integer nW = waterY.get(n);
+                int wallTop = nW == null ? wY : Math.min(wY, nW - depth - 1);
+                for (int y = wY - depth; y <= wallTop; y++) {
                     BlockPos wall = new BlockPos(n.getX(), y, n.getZ());
                     if (!level.getBlockState(wall).isSolid()) {
-                        level.setBlock(wall, Blocks.MUD.defaultBlockState(), 3);
+                        safeSetBlock(level, wall, Blocks.MUD.defaultBlockState(), replaceable);
                     }
                 }
             }

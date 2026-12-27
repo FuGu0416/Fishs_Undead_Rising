@@ -26,6 +26,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
@@ -159,13 +160,8 @@ public class BeelzebubEntity extends RidableFlyingMobEntity implements GeoEntity
     @Override
     public void setTame(boolean tamed) {
         super.setTame(tamed);
-        if (tamed) {
-            this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(FURConfig.Beelzebub_Health.get() * 2.0D);
-            this.setHealth(this.getHealth() * 2.0F);
-        } else {
-            this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(FURConfig.Beelzebub_Health.get());
-            this.setHealth(this.getHealth() * 0.5F);
-        }
+        // Called on every load too (from TamableAnimal's NBT reading), not just when tamed.
+        this.rescaleMaxHealth(FURConfig.Beelzebub_Health.get() * (tamed ? 2.0D : 1.0D));
     }
 
     @Override
@@ -256,23 +252,15 @@ public class BeelzebubEntity extends RidableFlyingMobEntity implements GeoEntity
             this.playSound(this.getFlyingSound(), 1.0F, 1.0F);
         }
 
-        if (this.isTame() && this.pheromoneTick < this.canHarvestLimit() && this.tickCount % 20 == 0 && this.getRandom().nextFloat() <= 0.25F) {
-            this.pheromoneTick++;
-        }
+        if (!this.level().isClientSide()) {
+            if (this.isTame() && this.pheromoneTick < this.canHarvestLimit() && this.tickCount % 20 == 0 && this.getRandom().nextFloat() <= 0.25F) {
+                this.pheromoneTick++;
+            }
 
-        if (this.pheromoneTick >= this.canHarvestLimit()) {
-            this.level().broadcastEntityEvent(this, (byte) 11);
-
-            if (!this.canHarvest()) {
+            if (this.pheromoneTick >= this.canHarvestLimit() && !this.canHarvest()) {
                 this.setcanHarvest(true);
                 this.playSound(SoundEvents.BEE_POLLINATE, 1.0F, 1.0F);
-
-                for (int j = 0; j < 24; ++j) {
-                    double d0 = this.getX() + (this.getRandom().nextFloat() * this.getBbWidth() * 2.0F) - this.getBbWidth();
-                    double d1 = this.getY() + (this.getRandom().nextFloat() * this.getBbHeight());
-                    double d2 = this.getZ() + (this.getRandom().nextFloat() * this.getBbWidth() * 2.0F) - this.getBbWidth();
-                    this.level().addParticle(ParticleTypes.HAPPY_VILLAGER, d0, d1, d2, 0.0D, 0.0D, 0.0D);
-                }
+                this.level().broadcastEntityEvent(this, (byte) 11);
             }
         }
     }
@@ -290,10 +278,11 @@ public class BeelzebubEntity extends RidableFlyingMobEntity implements GeoEntity
                 if (larva != null) {
                     larva.moveTo(this.getX(), this.getY(), this.getZ(), this.getYRot(), this.getXRot());
                     larva.setSkin(3);
-                    if (this.isTame() && this.getOwner() instanceof Player player) {
-                        larva.tame(player);
-                        larva.setCustomName(this.getCustomName());
+                    if (this.isTame()) {
+                        larva.setOwnerUUID(this.getOwnerUUID());
+                        larva.setTame(true);
                     }
+                    larva.setCustomName(this.getCustomName());
                     this.level().addFreshEntity(larva);
                 }
             }
@@ -303,21 +292,22 @@ public class BeelzebubEntity extends RidableFlyingMobEntity implements GeoEntity
     }
 
     @Override
-    public boolean doHurtTarget(Entity target) {
-        // Double damage against BEELZEBUB_TARGETS.
-        if (target.getType().is(FUREntityTypeTagsProvider.BEELZEBUB_TARGETS)) {
-            this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(FURConfig.Beelzebub_Attack.get() * 2.0D);
-        } else {
-            this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(FURConfig.Beelzebub_Attack.get());
-        }
+    protected TagKey<EntityType<?>> getPreyTag() {
+        return FUREntityTypeTagsProvider.BEELZEBUB_TARGETS;
+    }
 
+    @Override
+    public boolean doHurtTarget(Entity target) {
         if (super.doHurtTarget(target)) {
             if (target instanceof LivingEntity living) {
-                int difficulty = (int) this.level().getCurrentDifficultyAt(this.blockPosition()).getEffectiveDifficulty();
+                int difficulty = Math.max(1, (int) this.level().getCurrentDifficultyAt(this.blockPosition()).getEffectiveDifficulty());
                 living.addEffect(new MobEffectInstance(FUREffectRegistry.SOILED.get(), 6 * 20 * difficulty, 2));
 
                 for (ParasiteEntity parasite : this.level().getEntitiesOfClass(ParasiteEntity.class, this.getBoundingBox().inflate(16.0D))) {
-                    parasite.setTarget(living);
+                    // Someone else's tamed Parasites don't answer the call.
+                    if (parasite != living && (!parasite.isTame() || java.util.Objects.equals(parasite.getOwnerUUID(), this.getOwnerUUID()))) {
+                        parasite.setTarget(living);
+                    }
                 }
             }
 
@@ -433,12 +423,13 @@ public class BeelzebubEntity extends RidableFlyingMobEntity implements GeoEntity
         this.biteCooldown = MOUNTED_BITE_COOLDOWN_SECONDS * 20;
     }
 
-    /** Shared grab/devour eligibility: alive, not a player, not another Beelzebub, small enough. */
-    private static boolean isGrabbable(LivingEntity candidate, Entity beelzebub) {
+    /** Shared grab/devour eligibility: alive, not a player, not another Beelzebub, not on its side, small enough. */
+    private static boolean isGrabbable(LivingEntity candidate, BeelzebubEntity beelzebub) {
         float maxSize = FURConfig.Beelzebub_Grab_Size.get().floatValue();
         return candidate != null
                 && candidate.isAlive()
-                && candidate != beelzebub
+                && candidate.attackable() // not an Armor Stand
+                && !SpawnUtil.isFriendlyTo(beelzebub, candidate)
                 && !(candidate instanceof Player)
                 && !candidate.getType().equals(FUREntityRegistry.BEELZEBUB.get())
                 && candidate.getBbWidth() <= maxSize
@@ -469,6 +460,7 @@ public class BeelzebubEntity extends RidableFlyingMobEntity implements GeoEntity
     public void readAdditionalSaveData(CompoundTag compound) {
         super.readAdditionalSaveData(compound);
         this.setSkin(compound.getInt("Variant"));
+        this.repairDoubledAttack(FURConfig.Beelzebub_Attack.get());
         this.setcanHarvest(compound.getBoolean("CanHarvest"));
         this.pheromoneTick = compound.getInt("PheromoneTick");
     }
@@ -507,7 +499,7 @@ public class BeelzebubEntity extends RidableFlyingMobEntity implements GeoEntity
     public void die(DamageSource cause) {
         super.die(cause);
         if (!this.isTame()) {
-            this.castSpell(1 + this.getRandom().nextInt(1));
+            this.castSpell(1 + this.getRandom().nextInt(2));
         }
     }
 
@@ -565,7 +557,12 @@ public class BeelzebubEntity extends RidableFlyingMobEntity implements GeoEntity
                 this.triggerAnim("trigger_controller", "attack");
                 break;
             case 11:
-                this.pheromoneTick = this.canHarvestLimit();
+                for (int j = 0; j < 24; ++j) {
+                    double d0 = this.getX() + (this.getRandom().nextFloat() * this.getBbWidth() * 2.0F) - this.getBbWidth();
+                    double d1 = this.getY() + (this.getRandom().nextFloat() * this.getBbHeight());
+                    double d2 = this.getZ() + (this.getRandom().nextFloat() * this.getBbWidth() * 2.0F) - this.getBbWidth();
+                    this.level().addParticle(ParticleTypes.HAPPY_VILLAGER, d0, d1, d2, 0.0D, 0.0D, 0.0D);
+                }
                 break;
             case 12:
                 this.triggerAnim("trigger_controller", "grab");
@@ -642,7 +639,7 @@ public class BeelzebubEntity extends RidableFlyingMobEntity implements GeoEntity
 
         public boolean canContinueToUse() {
             if (this.grabbed != null) {
-                return this.grabbed.isAlive();
+                return this.grabbed.isAlive() && this.grabbed.getVehicle() == BeelzebubEntity.this;
             }
             LivingEntity target = BeelzebubEntity.this.getTarget();
             return target != null && target.isAlive() && isGrabbable(target, BeelzebubEntity.this);
@@ -659,7 +656,7 @@ public class BeelzebubEntity extends RidableFlyingMobEntity implements GeoEntity
         public void stop() {
             // Release cleanly if this goal got preempted mid-grab rather than ending by the prey's death
             // (which already detaches it on its own via the normal entity-removal/passenger cleanup).
-            if (this.grabbed != null && this.grabbed.isAlive()) {
+            if (this.grabbed != null && this.grabbed.isAlive() && this.grabbed.getVehicle() == BeelzebubEntity.this) {
                 this.grabbed.stopRiding();
             }
             this.grabbed = null;

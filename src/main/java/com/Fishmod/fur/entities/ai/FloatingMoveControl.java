@@ -6,11 +6,10 @@ import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.phys.Vec3;
 
 public class FloatingMoveControl extends MoveControl {
-	protected PathfinderMob mob;
+	
 	
     public FloatingMoveControl(PathfinderMob mob) {
     	super(mob);
-    	this.mob = mob;
 	}
 
 	public void tick() {

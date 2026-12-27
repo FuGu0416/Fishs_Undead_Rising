@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import javax.annotation.Nullable;
 
@@ -37,6 +38,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.MobType;
 import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -79,8 +81,8 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+
+
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.GeoAnimatable;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
@@ -140,7 +142,16 @@ public class GraveRobberEntity extends AbstractIllager implements GeoEntity {
 	/** Matches graverobber.model.offer's animation_length (0.75s) in graverobber.animation.json. */
 	private static final int OFFER_GESTURE_DURATION_TICKS = 15;
 
+	private static final double BASE_MOVEMENT_SPEED = (double) 0.35F;
+	private static final double BASE_FOLLOW_RANGE = 12.0D;
+	/** What earlier versions wrote into the attribute <i>base</i> values during a trade / the tomb push; see {@link #repairLeakedAttributes()}. */
+	private static final double LEAKED_TRADE_SPEED = (double) 0.15F;
+	private static final double LEAKED_PATHFINDING_RANGE = 48.0D;
+
 	public int tradeTimer = 0;
+
+	/** The real main-hand item while {@link RetreatAndHealGoal} has a potion in its place; saved so it can't be lost. */
+	private ItemStack stashedMainHand = ItemStack.EMPTY;
 
 	/** Whether this robber has already placed its one flavor lantern (see {@link LightTombGoal}). */
 	private boolean hasPlacedLantern;
@@ -213,20 +224,10 @@ public class GraveRobberEntity extends AbstractIllager implements GeoEntity {
 
 	public static AttributeSupplier.Builder createAttributes() {
 		// Static defaults at registration; real config values applied in finalizeSpawn().
-		return Monster.createMonsterAttributes().add(Attributes.MOVEMENT_SPEED, (double) 0.35F)
-				.add(Attributes.FOLLOW_RANGE, 12.0D)
+		return Monster.createMonsterAttributes().add(Attributes.MOVEMENT_SPEED, BASE_MOVEMENT_SPEED)
+				.add(Attributes.FOLLOW_RANGE, BASE_FOLLOW_RANGE)
 				.add(Attributes.MAX_HEALTH, 20.0D)
 				.add(Attributes.ATTACK_DAMAGE, 5.0D);
-	}
-
-	// AbstractIllager declares getArmPose() abstract for vanilla IllagerModel/IllagerRenderer's benefit,
-	// but rendering has gone through GeoEntityRenderer/predicate() exclusively since the 2026-08-13
-	// GeckoLib conversion - nothing reads this return value anymore. Kept as a trivial stub only to
-	// satisfy the override; do not add new gesture logic here, add it to predicate() instead.
-	@OnlyIn(Dist.CLIENT)
-	@Override
-	public AbstractIllager.IllagerArmPose getArmPose() {
-		return AbstractIllager.IllagerArmPose.CROSSED;
 	}
 
 	@Override
@@ -252,17 +253,52 @@ public class GraveRobberEntity extends AbstractIllager implements GeoEntity {
 	@Override
 	public void readAdditionalSaveData(CompoundTag compound) {
 		super.readAdditionalSaveData(compound);
-		this.tradeTimer = compound.getInt("tradeTimer");
+		
 		this.hasPlacedLantern = compound.getBoolean("hasPlacedLantern");
 		this.hasEnteredTomb = compound.getBoolean("hasEnteredTomb");
+		if (compound.contains("stashedMainHand", 10)) {
+			this.stashedMainHand = ItemStack.of(compound.getCompound("stashedMainHand"));
+			this.restoreMainHand();
+		}
+		this.repairLeakedAttributes();
+	}
+
+	private void stashMainHand() {
+		this.stashedMainHand = this.getMainHandItem().copy();
+	}
+
+	private void restoreMainHand() {
+		this.setItemSlot(EquipmentSlot.MAINHAND, this.stashedMainHand);
+		this.stashedMainHand = ItemStack.EMPTY;
+	}
+
+	/** A robber saved mid-trade or mid-push by an earlier version kept the temporary value for good. */
+	private void repairLeakedAttributes() {
+		if (this.getAttributeBaseValue(Attributes.MOVEMENT_SPEED) == LEAKED_TRADE_SPEED) {
+			this.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(BASE_MOVEMENT_SPEED);
+		}
+		if (this.getAttributeBaseValue(Attributes.FOLLOW_RANGE) == LEAKED_PATHFINDING_RANGE) {
+			this.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(BASE_FOLLOW_RANGE);
+		}
+	}
+
+	@Override
+	protected void dropCustomDeathLoot(DamageSource source, int looting, boolean recentlyHit) {
+		if (!this.stashedMainHand.isEmpty()) {
+			this.restoreMainHand(); // killed mid-drink: the potion in hand isn't its real equipment
+		}
+		super.dropCustomDeathLoot(source, looting, recentlyHit);
 	}
 
 	@Override
 	public void addAdditionalSaveData(CompoundTag compound) {
 		super.addAdditionalSaveData(compound);
-		compound.putInt("tradeTimer", this.tradeTimer);
+		
 		compound.putBoolean("hasPlacedLantern", this.hasPlacedLantern);
 		compound.putBoolean("hasEnteredTomb", this.hasEnteredTomb);
+		if (!this.stashedMainHand.isEmpty()) {
+			compound.put("stashedMainHand", this.stashedMainHand.save(new CompoundTag()));
+		}
 	}
 
 	@Override
@@ -293,19 +329,6 @@ public class GraveRobberEntity extends AbstractIllager implements GeoEntity {
 	protected void populateDefaultEquipmentSlots(RandomSource random, DifficultyInstance difficulty) {
 		if (this.getCurrentRaid() == null) {
 			this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SHOVEL));
-		}
-	}
-
-	@Override
-	@OnlyIn(Dist.CLIENT)
-	public void handleEntityEvent(byte id) {
-		switch (id) {
-			case 4:
-				this.tradeTimer = 60;
-				break;
-			default:
-				super.handleEntityEvent(id);
-				break;
 		}
 	}
 
@@ -341,7 +364,7 @@ public class GraveRobberEntity extends AbstractIllager implements GeoEntity {
 		private static final int RETREAT_DISTANCE_Y = 7;
 
 		private final GraveRobberEntity mob;
-		private ItemStack cachedMainHand = ItemStack.EMPTY;
+		
 		private int nextHealTick;
 
 		public RetreatAndHealGoal(GraveRobberEntity entity) {
@@ -367,7 +390,7 @@ public class GraveRobberEntity extends AbstractIllager implements GeoEntity {
 				this.mob.getNavigation().moveTo(retreatPos.x, retreatPos.y, retreatPos.z, 1.0D);
 			}
 
-			this.cachedMainHand = this.mob.getMainHandItem().copy();
+			this.mob.stashMainHand();
 			this.mob.setItemSlot(EquipmentSlot.MAINHAND, PotionUtils.setPotion(new ItemStack(Items.POTION), Potions.STRONG_HEALING));
 			this.mob.startUsingItem(InteractionHand.MAIN_HAND);
 			if (!this.mob.isSilent()) {
@@ -381,8 +404,7 @@ public class GraveRobberEntity extends AbstractIllager implements GeoEntity {
 			// Vanilla's completeUsingItem() already applied the potion's effects by this point;
 			// it leaves the (unconsumed) potion stack sitting in the mainhand, so restore equipment here.
 			this.mob.stopUsingItem();
-			this.mob.setItemSlot(EquipmentSlot.MAINHAND, this.cachedMainHand);
-			this.cachedMainHand = ItemStack.EMPTY;
+			this.mob.restoreMainHand();
 			this.nextHealTick = this.mob.tickCount + HEAL_COOLDOWN_TICKS;
 		}
 	}
@@ -412,6 +434,12 @@ public class GraveRobberEntity extends AbstractIllager implements GeoEntity {
 		private int approachTimer;
 		private int nextScanTick;
 		private int nextTriggerTick;
+
+		/** Timers here count real ticks. */
+		@Override
+		public boolean requiresUpdateEveryTick() {
+			return true;
+		}
 
 		public TombLootFlavorGoal(GraveRobberEntity entity) {
 			this.mob = entity;
@@ -535,8 +563,8 @@ public class GraveRobberEntity extends AbstractIllager implements GeoEntity {
 	 * node-visit budget, and max path length ({@link net.minecraft.world.entity.ai.navigation.PathNavigation#createPath}
 	 * scales all three off it) - the mob's normal 12-block follow range is nowhere near enough for a
 	 * route from a surface entrance down into a deep underground chamber, so this goal temporarily
-	 * boosts it for the duration of the push (same cache-and-restore pattern {@link TradeGoal} already
-	 * uses for movement speed), rather than raising the mob's base follow range permanently and
+	 * boosts it for the duration of the push with a transient modifier (never saved, so it can't outlive
+	 * an unload mid-push), rather than raising the mob's base follow range permanently and
 	 * widening its combat detection range at all times.
 	 *
 	 * <p>If a {@code fur:tomb_depths}-tagged {@link Marker} is far from the entrance, a single long
@@ -551,14 +579,21 @@ public class GraveRobberEntity extends AbstractIllager implements GeoEntity {
 		private static final int RESCAN_INTERVAL_TICKS = 20;
 		private static final double ARRIVE_DISTANCE_SQR = 6.0D * 6.0D;
 		private static final int TIMEOUT_TICKS = 400; // 20s
-		private static final double PATHFINDING_FOLLOW_RANGE = 48.0D; // wide enough to path entrance-to-depths
+		/** +36 on top of the base 12: wide enough to path entrance-to-depths. */
+		private static final AttributeModifier PATHFINDING_RANGE_BONUS = new AttributeModifier(UUID.fromString("5b0f6f3e-7c39-4c0e-9a55-2f3a1d7c8e41"), "Tomb push pathfinding range", 36.0D, AttributeModifier.Operation.ADDITION);
 
 		private final GraveRobberEntity mob;
 		private List<BlockPos> waypoints;
 		private int waypointIndex;
-		private double cachedFollowRange;
+		
 		private int timer;
 		private int nextScanTick;
+
+		/** Timers here count real ticks. */
+		@Override
+		public boolean requiresUpdateEveryTick() {
+			return true;
+		}
 
 		EnterTombGoal(GraveRobberEntity entity) {
 			this.mob = entity;
@@ -615,8 +650,8 @@ public class GraveRobberEntity extends AbstractIllager implements GeoEntity {
 		@Override
 		public void start() {
 			this.timer = 0;
-			this.cachedFollowRange = this.mob.getAttribute(Attributes.FOLLOW_RANGE).getBaseValue();
-			this.mob.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(PATHFINDING_FOLLOW_RANGE);
+			this.mob.getAttribute(Attributes.FOLLOW_RANGE).removeModifier(PATHFINDING_RANGE_BONUS);
+			this.mob.getAttribute(Attributes.FOLLOW_RANGE).addTransientModifier(PATHFINDING_RANGE_BONUS);
 			this.moveToCurrentWaypoint();
 		}
 
@@ -644,7 +679,7 @@ public class GraveRobberEntity extends AbstractIllager implements GeoEntity {
 			if (this.timer >= TIMEOUT_TICKS) {
 				this.mob.hasEnteredTomb = true; // couldn't get there - stop retrying and let idle AI take over
 			}
-			this.mob.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(this.cachedFollowRange);
+			this.mob.getAttribute(Attributes.FOLLOW_RANGE).removeModifier(PATHFINDING_RANGE_BONUS);
 			this.mob.getNavigation().stop();
 			this.waypoints = null;
 		}
@@ -683,6 +718,12 @@ public class GraveRobberEntity extends AbstractIllager implements GeoEntity {
 		private BlockState placementState;
 		private int approachTimer;
 		private int nextScanTick;
+
+		/** Timers here count real ticks. */
+		@Override
+		public boolean requiresUpdateEveryTick() {
+			return true;
+		}
 
 		public LightTombGoal(GraveRobberEntity entity) {
 			this.mob = entity;
@@ -795,7 +836,16 @@ public class GraveRobberEntity extends AbstractIllager implements GeoEntity {
 	}
 
 	static class TradeGoal extends Goal {
+		private static final int TRADE_DURATION_TICKS = 60;
+		/** Slows the robber to 3/7 speed while it appraises the emerald. */
+		private static final AttributeModifier TRADE_SLOWDOWN = new AttributeModifier(UUID.fromString("c2a1d9b4-0e58-4f0b-8a4d-6b7e90f3d512"), "Trading slowdown", LEAKED_TRADE_SPEED / BASE_MOVEMENT_SPEED - 1.0D, AttributeModifier.Operation.MULTIPLY_TOTAL);
 		private final GraveRobberEntity mob;
+
+		/** Timers here count real ticks. */
+		@Override
+		public boolean requiresUpdateEveryTick() {
+			return true;
+		}
 
 		public TradeGoal(GraveRobberEntity entity) {
 			this.mob = entity;
@@ -813,7 +863,7 @@ public class GraveRobberEntity extends AbstractIllager implements GeoEntity {
 
 		@Override
 		public boolean canUse() {
-			return this.mob.tradeTimer <= 0 && !this.mob.getOffhandItem().isEmpty() && !this.mob.isAggressive();
+			return !this.mob.getOffhandItem().isEmpty() && !this.mob.isAggressive();
 		}
 
 		@Override
@@ -823,9 +873,9 @@ public class GraveRobberEntity extends AbstractIllager implements GeoEntity {
 
 		@Override
 		public void start() {
-			this.mob.tradeTimer = 60;
-			this.mob.level().broadcastEntityEvent(this.mob, (byte) 4);
-			this.mob.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.15F);
+			this.mob.tradeTimer = TRADE_DURATION_TICKS;
+			this.mob.getAttribute(Attributes.MOVEMENT_SPEED).removeModifier(TRADE_SLOWDOWN);
+			this.mob.getAttribute(Attributes.MOVEMENT_SPEED).addTransientModifier(TRADE_SLOWDOWN);
 		}
 
 		@Override
@@ -837,22 +887,30 @@ public class GraveRobberEntity extends AbstractIllager implements GeoEntity {
 
 		@Override
 		public void stop() {
-			this.mob.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.35F);
+			this.mob.getAttribute(Attributes.MOVEMENT_SPEED).removeModifier(TRADE_SLOWDOWN);
+			boolean finished = this.mob.tradeTimer <= 0;
 			this.mob.tradeTimer = 0;
 
-			if (!this.mob.isAggressive()) {
-				List<ItemStack> lootList = getItemStacks(this.mob);
-				if (lootList.size() > 0) {
-					ItemStack loot = lootList.remove(0).copy();
-					this.mob.spawnAtLocation(loot);
-				}
-			} else {
-				this.mob.spawnAtLocation(this.mob.getOffhandItem().copy());
+			ItemStack offered = this.mob.getOffhandItem();
+			if (offered.isEmpty()) {
+				return;
 			}
 
-			ItemStack stack = this.mob.getOffhandItem().copy();
-			stack.setCount(stack.getCount() - 1);
-			this.mob.setItemSlot(EquipmentSlot.OFFHAND, stack);
+			if (this.mob.isAggressive()) {
+				// Attacked mid-trade: hand everything back.
+				this.mob.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+				this.mob.spawnAtLocation(offered);
+			} else if (finished) {
+				List<ItemStack> lootList = getItemStacks(this.mob);
+				if (!lootList.isEmpty()) {
+					this.mob.spawnAtLocation(lootList.get(0).copy());
+				}
+
+				ItemStack remaining = offered.copy();
+				remaining.shrink(1);
+				this.mob.setItemSlot(EquipmentSlot.OFFHAND, remaining);
+			}
+			// Otherwise a higher-priority goal interrupted it; the trade starts over later.
 		}
 	}
 

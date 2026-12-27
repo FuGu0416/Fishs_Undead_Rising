@@ -4,7 +4,6 @@ import com.Fishmod.fur.client.model.PteraModel;
 import com.Fishmod.fur.entities.flying.PteraEntity;
 
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
@@ -15,9 +14,4 @@ public class PteraRenderer extends FlyingMobRenderer<PteraEntity> {
     	super(rendermanagerIn, new PteraModel());
         this.shadowRadius = 0.5F;
     }
-    
-    @Override
-    public ResourceLocation getTextureLocation(PteraEntity entity) {
-    	return super.getTextureLocation(entity);
-    }    
 }

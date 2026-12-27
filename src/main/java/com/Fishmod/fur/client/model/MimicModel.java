@@ -26,8 +26,8 @@ public class MimicModel extends GeoModel<MimicEntity> {
 			new ResourceLocation(mod_LavaCow.MODID, "textures/mobs/mimic/mimicnether.png")
 	};
 
-	// Baby form ("mimic_spawn") - same index order/meaning as TEXTURES above (see getTombSkin()/
-	// getVoidSkin()/getNetherSkin()), just the baby's own dedicated art instead of a scaled-down adult.
+	// Baby form ("mimic_spawn") - same index order/meaning as TEXTURES above (see the
+	// *_SKIN constants in MimicEntity), just the baby's own dedicated art instead of a scaled-down adult.
 	private static final ResourceLocation[] BABY_TEXTURES = new ResourceLocation[] {
 			new ResourceLocation(mod_LavaCow.MODID, "textures/mobs/mimic/mimic_spawn.png"),
 			new ResourceLocation(mod_LavaCow.MODID, "textures/mobs/mimic/mimic_spawn1.png"),
@@ -45,18 +45,6 @@ public class MimicModel extends GeoModel<MimicEntity> {
     private static final ResourceLocation MODEL = new ResourceLocation(mod_LavaCow.MODID, "geo/mimic.geo.json");
     private static final ResourceLocation BABY_MODEL = new ResourceLocation(mod_LavaCow.MODID, "geo/mimic_spawn.geo.json");
 
-	public static int getTombSkin() {
-		return TEXTURES.length - 3;
-	}
-	
-	public static int getVoidSkin() {
-		return getTombSkin() + 1;
-	}
-    
-	public static int getNetherSkin() {
-		return getTombSkin() + 2;
-	}
-	   
     @Override
     public ResourceLocation getTextureResource(MimicEntity object) {
         return (object.isBaby() ? BABY_TEXTURES : TEXTURES)[object.getSkin()];

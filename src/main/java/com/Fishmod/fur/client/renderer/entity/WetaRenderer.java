@@ -5,7 +5,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.Fishmod.fur.client.model.WetaModel;
 
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
@@ -15,11 +14,6 @@ public class WetaRenderer extends GeoEntityRenderer<WetaEntity> {
     public WetaRenderer(EntityRendererProvider.Context rendermanagerIn) {
         super(rendermanagerIn, new WetaModel());
         this.shadowRadius = 0.5F;
-    }
-    
-    @Override
-    public ResourceLocation getTextureLocation(WetaEntity entity) {
-    	return super.getTextureLocation(entity);
     }
     
     @Override

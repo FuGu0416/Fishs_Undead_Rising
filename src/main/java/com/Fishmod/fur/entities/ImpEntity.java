@@ -86,17 +86,27 @@ public class ImpEntity extends FogletEntity {
     @Nullable
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType, @Nullable SpawnGroupData livingdata, @Nullable CompoundTag tag) {
+        // Foglet's own finalizeSpawn applies the Foglet stats, so it has to run first.
+        livingdata = super.finalizeSpawn(level, difficulty, spawnType, livingdata, tag);
+
         this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(FURConfig.Imp_Health.get());
         this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(FURConfig.Imp_Attack.get());
     	this.setHealth(this.getMaxHealth());
     	this.setSkin(2);
     	
- 	   	return super.finalizeSpawn(level, difficulty, spawnType, livingdata, tag);
+ 	   	return livingdata;
  	}
        
     public class AISelfImmolation extends Goal {
         protected int spellWarmup;
         protected int spellCooldown;
+
+        /** Keeps the warmup in real ticks (goals otherwise only tick every other game tick). */
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
 
         /**
          * Returns whether the EntityAIBase should begin execution.
@@ -158,9 +168,9 @@ public class ImpEntity extends FogletEntity {
         	
 			if (net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(ImpEntity.this.level(), ImpEntity.this)) {
 				BlockPos blockpos = ImpEntity.this.blockPosition();
-				for(int i = -3 ; i < 3 ; i++) {
-					for(int j = -3 ; j < 3 ; j++) {
-						for(int k = -3 ; k < 3 ; k++) {					
+				for(int i = -3 ; i <= 3 ; i++) {
+					for(int j = -3 ; j <= 3 ; j++) {
+						for(int k = -3 ; k <= 3 ; k++) {					
 				            if (ImpEntity.this.random.nextFloat() < 0.1F && ImpEntity.this.level().isEmptyBlock(blockpos.offset(i, j, k))) {
 				            	ImpEntity.this.level().setBlockAndUpdate(blockpos.offset(i, j, k), BaseFireBlock.getState(ImpEntity.this.level(), blockpos.offset(i, j, k)));
 				            }

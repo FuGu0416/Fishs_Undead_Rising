@@ -21,8 +21,9 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.Difficulty;
+
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -82,8 +83,7 @@ public class PteraEntity extends FlyingMobEntity implements GeoEntity {
 		super.registerGoals();
 		this.goalSelector.addGoal(2, new AIFlyingAttackMelee(this, 1.0D, true));		
 		this.goalSelector.addGoal(5, new FlyingMobEntity.AIRandomFly(this, 1.0D));
-		if(this.level().getDifficulty() == Difficulty.HARD)
-			this.goalSelector.addGoal(1, new EntityAIDropRider(this));
+		this.goalSelector.addGoal(1, new EntityAIDropRider(this));
 		this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
 		this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true).setUnseenMemoryTicks(160));
     	this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 120, true, true, (target) -> {
@@ -163,14 +163,13 @@ public class PteraEntity extends FlyingMobEntity implements GeoEntity {
 	}
 
 	@Override
+	protected TagKey<EntityType<?>> getPreyTag() {
+		return FUREntityTypeTagsProvider.PTERA_TARGETS;
+	}
+
+	@Override
 	public boolean doHurtTarget(Entity par1Entity) {
-		if (par1Entity.getType().is(FUREntityTypeTagsProvider.PTERA_TARGETS)) {
-			this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(FURConfig.Ptera_Attack.get() * 2.0D);
-		} else {
-			this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(FURConfig.Ptera_Attack.get());
-		}
-		
-		boolean flag = super.doHurtTarget(par1Entity);
+        boolean flag = super.doHurtTarget(par1Entity);
 		
         if (flag) {
         	this.level().broadcastEntityEvent(this, (byte)4);
@@ -258,9 +257,9 @@ public class PteraEntity extends FlyingMobEntity implements GeoEntity {
 		                // 6. If the rider is a Creeper and shouldBePowered, apply charged state
 		                if (entityRider instanceof Creeper creeper && shouldBePowered) {
 		                	CompoundTag tag = new CompoundTag();
-		                	creeper.save(tag);
+		                	creeper.addAdditionalSaveData(tag); // save() writes nothing for a passenger
 		                	tag.putBoolean("powered", true);
-		                	creeper.load(tag);
+		                	creeper.readAdditionalSaveData(tag);
 		                }
 
 		                // 7. Special case: set IsHanging for IsnachiEntity
@@ -299,6 +298,7 @@ public class PteraEntity extends FlyingMobEntity implements GeoEntity {
     public void readAdditionalSaveData(CompoundTag compound) {
         super.readAdditionalSaveData(compound);
         this.setSkin(compound.getInt("Variant"));
+        this.repairDoubledAttack(FURConfig.Ptera_Attack.get());
     }
 
     /**

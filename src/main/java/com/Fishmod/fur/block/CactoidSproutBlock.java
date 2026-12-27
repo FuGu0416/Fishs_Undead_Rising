@@ -4,6 +4,7 @@ import com.Fishmod.fur.entities.tameable.CactoidEntity;
 import com.Fishmod.fur.init.FUREntityRegistry;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.BiomeTags;
@@ -11,8 +12,9 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.MobSpawnType;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -26,6 +28,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class CactoidSproutBlock extends Block {
 	private static final VoxelShape SPROUT_AABB = Block.box(3.0D, 0.0D, 3.0D, 12.0D, 7.0D, 12.0D);
 	public static final IntegerProperty HATCH = BlockStateProperties.AGE_25;
+	/** Hatches on the ninth random tick, about 10 minutes on average. */
+	private static final int STAGES_PER_TICK = 3;
 	
 	public CactoidSproutBlock(Properties properties) {
 		super(properties);
@@ -37,34 +41,48 @@ public class CactoidSproutBlock extends Block {
 	}
 	   
 	@Override
+	public boolean canSurvive(BlockState blockstate, LevelReader level, BlockPos pos) {
+		return this.mayPlaceOn(level.getBlockState(pos.below()), level, pos.below());
+	}
+
+	@Override
+	public BlockState updateShape(BlockState blockstate, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+		return direction == Direction.DOWN && !blockstate.canSurvive(level, pos)
+				? Blocks.AIR.defaultBlockState()
+				: super.updateShape(blockstate, direction, neighborState, level, pos, neighborPos);
+	}
+
+	/** Grows a few stages per random tick and hatches into a baby Cactoid once fully grown. */
+	@Override
 	public void randomTick(BlockState blockstate, ServerLevel worldIn, BlockPos pos, RandomSource rand) {
-		if (onSand(worldIn, pos) && worldIn.getDifficulty() != Difficulty.PEACEFUL) {
-			int i = blockstate.getValue(HATCH);
-			if (i < 25 && rand.nextFloat() < 0.001F) {
-				worldIn.setBlock(pos, blockstate.setValue(HATCH, Integer.valueOf(i + 1)), 2);
-			} else {
-	            worldIn.removeBlock(pos, false);
-            	worldIn.levelEvent(2001, pos, Block.getId(blockstate));
-                CactoidEntity cactoidentity = FUREntityRegistry.CACTOID.get().spawn(worldIn, (ItemStack)null, null, pos, MobSpawnType.BREEDING, false, false);
-                cactoidentity.setAge(-24000);
-                cactoidentity.moveTo((double)pos.getX() + 0.3D, (double)pos.getY(), (double)pos.getZ() + 0.3D, 0.0F, 0.0F);
-                cactoidentity.playSound(SoundEvents.BEE_POLLINATE, 1.0F, 1.0F / (rand.nextFloat() * 0.4F + 0.8F));
-
-                if(worldIn.getBiome(pos).containsTag(BiomeTags.IS_NETHER) || worldIn.getBlockState(pos.below()).getBlock().equals(Blocks.SOUL_SAND)) {
-                	cactoidentity.setSkin(3);
-                }
-                
-                worldIn.addFreshEntity(cactoidentity);
-			}
+		if (!blockstate.canSurvive(worldIn, pos) || worldIn.getDifficulty() == Difficulty.PEACEFUL) {
+			return;
 		}
-	}
-	
-	public static boolean onSand(ServerLevel level, BlockPos pos) {
-		return isSand(level, pos.below());
-	}
 
-	public static boolean isSand(ServerLevel level, BlockPos pos) {
-		return level.getBlockState(pos).is(BlockTags.SAND) || level.getBlockState(pos).getBlock().equals(Blocks.SOUL_SAND);
+		int i = blockstate.getValue(HATCH) + STAGES_PER_TICK;
+		if (i <= BlockStateProperties.MAX_AGE_25) {
+			worldIn.setBlock(pos, blockstate.setValue(HATCH, Integer.valueOf(i)), 2);
+			return;
+		}
+
+		CactoidEntity cactoidentity = FUREntityRegistry.CACTOID.get().create(worldIn);
+		if (cactoidentity == null) {
+			return;
+		}
+
+		boolean nether = worldIn.getBiome(pos).containsTag(BiomeTags.IS_NETHER) || worldIn.getBlockState(pos.below()).is(Blocks.SOUL_SAND);
+
+		worldIn.removeBlock(pos, false);
+		worldIn.levelEvent(2001, pos, Block.getId(blockstate));
+		cactoidentity.moveTo((double)pos.getX() + 0.5D, (double)pos.getY(), (double)pos.getZ() + 0.5D, 0.0F, 0.0F);
+		cactoidentity.finalizeSpawn(worldIn, worldIn.getCurrentDifficultyAt(pos), MobSpawnType.BREEDING, null, null);
+		cactoidentity.setAge(-24000);
+		if (nether) {
+			cactoidentity.setSkin(3);
+		}
+
+		worldIn.addFreshEntity(cactoidentity);
+		cactoidentity.playSound(SoundEvents.BEE_POLLINATE, 1.0F, 1.0F / (rand.nextFloat() * 0.4F + 0.8F));
 	}
 	
 	@Override

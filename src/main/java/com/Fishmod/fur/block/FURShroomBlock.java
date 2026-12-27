@@ -2,14 +2,13 @@ package com.Fishmod.fur.block;
 
 import org.joml.Vector3f;
 
-import com.Fishmod.fur.mod_LavaCow;
 import com.Fishmod.fur.init.FURBlockRegistry;
+import com.Fishmod.fur.worldgen.feature.FURConfiguredFeatures;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.features.TreeFeatures;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
@@ -35,7 +34,9 @@ public class FURShroomBlock extends MushroomBlock implements BonemealableBlock {
 	
 	@Override
 	public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean isMoving) {
-		level.setBlock(pos, this.getStateForAge(level.random.nextInt(3)), 3);
+		if (!level.isClientSide() && !oldState.is(this)) {
+			level.setBlock(pos, this.getStateForAge(level.random.nextInt(3)), 3);
+		}
 	}
 	
     protected int getAge(BlockState state) {
@@ -94,7 +95,7 @@ public class FURShroomBlock extends MushroomBlock implements BonemealableBlock {
     public void performBonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState state) {
         var feature = level.registryAccess()
             .registryOrThrow(Registries.CONFIGURED_FEATURE)
-            .get(new ResourceLocation(mod_LavaCow.MODID, "huge_glowshroom"));
+            .getOrThrow(FURConfiguredFeatures.LARGE_GLOW_SHROOM);
 
         level.removeBlock(pos, false);
         

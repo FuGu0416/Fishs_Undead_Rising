@@ -12,6 +12,7 @@ import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
 
 public class AvoidOrFrightEntityGoal<T extends LivingEntity> extends AvoidEntityGoal<T> {
+	private boolean frightened;
 	public AvoidOrFrightEntityGoal(PathfinderMob mob, Class<T> entityClassToAvoid, float maxDistance, double walkSpeedModifier, double sprintSpeedModifier) {
 		this(mob, entityClassToAvoid, (livingEntity) -> {
 			return true;
@@ -37,38 +38,49 @@ public class AvoidOrFrightEntityGoal<T extends LivingEntity> extends AvoidEntity
 	}
 	
 	public boolean canContinueToUse() {
+		if (this.frightened) {
+			// Disguised as a cactus: stands still and shakes for as long as the threat is around.
+			return this.canFreeze() && this.toAvoid != null && this.toAvoid.isAlive() && this.mob.distanceToSqr(this.toAvoid) < this.maxDist * this.maxDist;
+		}
+
 		return super.canContinueToUse();
 	}
 
 	public void start() {
-		if (this.mob.isSilent()) {
-			if (this.mob instanceof CactyrantEntity) {
-				 ((CactyrantEntity)this.mob).setShaking(true);
-			} else if (this.mob instanceof CactoidEntity) {
-				((CactoidEntity)this.mob).setShaking(true);
-			} else {
-				super.start();
-			}
+		this.frightened = this.canFreeze();
+
+		if (this.frightened) {
+			this.setShaking(true);
 		} else {
 			super.start();
 		}
 	}
 
 	public void stop() {
-		if (this.mob.isSilent()) {
-			if (this.mob instanceof CactyrantEntity) {
-				 ((CactyrantEntity)this.mob).setShaking(false);
-			} else if (this.mob instanceof CactoidEntity) {
-				((CactoidEntity)this.mob).setShaking(false);
-			} else {
-				super.stop();
-			}
-		} else {
-			super.stop();
+		if (this.frightened) {
+			this.frightened = false;
+			this.setShaking(false);
 		}
+
+		super.stop();
 	}
 
 	public void tick() {
-		super.tick();
+		if (!this.frightened) {
+			super.tick();
+		}
+	}
+
+	/** Both cacti go silent while they pose as a plant. */
+	private boolean canFreeze() {
+		return this.mob.isSilent() && (this.mob instanceof CactyrantEntity || this.mob instanceof CactoidEntity);
+	}
+
+	private void setShaking(boolean shaking) {
+		if (this.mob instanceof CactyrantEntity cactyrant) {
+			cactyrant.setShaking(shaking);
+		} else if (this.mob instanceof CactoidEntity cactoid) {
+			cactoid.setShaking(shaking);
+		}
 	}
 }

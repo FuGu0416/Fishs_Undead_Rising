@@ -1,9 +1,11 @@
 package com.Fishmod.fur.entities.tameable;
 
+import javax.annotation.Nullable;
+
 import com.Fishmod.fur.core.SpawnUtil;
-import com.Fishmod.fur.entities.flying.BeelzebubEntity;
+
 import com.Fishmod.fur.entities.flying.EnigmothEntity;
-import com.Fishmod.fur.entities.flying.VespaEntity;
+
 import com.Fishmod.fur.init.FUREntityRegistry;
 import com.Fishmod.fur.init.FURSoundRegistry;
 
@@ -26,7 +28,7 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Monster;
-import net.minecraft.world.entity.player.Player;
+
 import net.minecraft.world.level.Level;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.GeoAnimatable;
@@ -44,18 +46,21 @@ public class CocoonEntity extends FURTameableEntity implements GeoEntity {
 	private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("cocoon.model.idle");
 	
 	private static final EntityDataAccessor<Integer> SKIN_TYPE = SynchedEntityData.defineId(CocoonEntity.class, EntityDataSerializers.INT);
-	private int Lifespan = 8 * 20;
+	private static final int HATCH_TIME = 8 * 20;
+	/** Wait before trying again if the adult couldn't be placed. */
+	private static final int HATCH_RETRY_TIME = 5 * 20;
+
+	/** Ticks left until it hatches. Server only. */
+	private int lifespan = HATCH_TIME;
+	/** Pattern of the Enigmoth larva that spun this cocoon, handed on to the adult; see {@link EnigmothEntity#readTraits}. */
+	@Nullable
+	private CompoundTag enigmothTraits;
 	
 	public CocoonEntity(EntityType<? extends CocoonEntity> entityType, Level worldIn) {
         super(entityType, worldIn);
         this.xpReward = 1;
     }
-	
-	@Override
-    protected void registerGoals() {
-		super.registerGoals();
-    }
-    
+
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMobAttributes()
         		.add(Attributes.MAX_HEALTH, 20.0D)
@@ -81,43 +86,43 @@ public class CocoonEntity extends FURTameableEntity implements GeoEntity {
     public void aiStep() {
         super.aiStep();
         
-        if (this.tickCount >= Lifespan) {
-        	this.playSound(SoundEvents.SLIME_SQUISH, 1.0F, 1.0F);
-        	
-    		if (this.level() instanceof ServerLevel server) {		
-    			if (this.getType().equals(FUREntityRegistry.COCOON.get()) && this.getSkin() == 0) {
-		    		VespaEntity adult = SpawnUtil.trySpawnEntity(FUREntityRegistry.VESPA.get(), server, this.blockPosition());
-		    		
-		    		if (adult != null && this.isTame() && this.getOwner() instanceof Player) {
-		    			adult.tame((Player) this.getOwner());
-		    			adult.setCustomName(this.getCustomName());
-		    		}
-		    		
-    			} else if (this.getType().equals(FUREntityRegistry.BEELZEBUBPUPA.get())) {
-		    		BeelzebubEntity adult = SpawnUtil.trySpawnEntity(FUREntityRegistry.BEELZEBUB.get(), server, this.blockPosition());
-
-		    		if (adult != null && this.isTame() && this.getOwner() instanceof Player) {
-		    			adult.tame((Player) this.getOwner());
-		    			adult.setCustomName(this.getCustomName());
-		    		}
-
-    			} else if (this.getType().equals(FUREntityRegistry.COCOON.get()) && this.getSkin() == 1) {
-    				EnigmothEntity adult = SpawnUtil.trySpawnEntity(FUREntityRegistry.ENIGMOTH.get(), server, this.blockPosition());
-    				
-    				if (adult != null && this.isTame() && this.getOwner() instanceof Player) {
-		    			adult.tame((Player) this.getOwner());
-		    			adult.setCustomName(this.getCustomName());
-  		    		
-			    		if (this.serializeNBT().contains("EnigmothData")) {
-			    			adult.addAdditionalSaveData(this.serializeNBT().getCompound("EnigmothData"));
-			    		}
-    				}
-    			}
-    		}
-        	
-    		this.discard();
+        if (this.level() instanceof ServerLevel server && this.isAlive() && --this.lifespan <= 0) {
+        	this.hatch(server);
         }
     }
+
+	private void hatch(ServerLevel server) {
+		EntityType<? extends FURTameableEntity> adultType;
+		if (this.getType().equals(FUREntityRegistry.BEELZEBUBPUPA.get())) {
+			adultType = FUREntityRegistry.BEELZEBUB.get();
+		} else if (this.getSkin() == 1) {
+			adultType = FUREntityRegistry.ENIGMOTH.get();
+		} else {
+			adultType = FUREntityRegistry.VESPA.get();
+		}
+
+		FURTameableEntity adult = SpawnUtil.spawnEntityNearOrAt(adultType, server, this.blockPosition());
+		if (adult == null) {
+			this.lifespan = HATCH_RETRY_TIME;
+			return;
+		}
+
+		adult.setCustomName(this.getCustomName());
+		if (this.isTame()) {
+			adult.inheritOwner(this.getOwnerUUID());
+			adult.setHealth(adult.getMaxHealth());
+		}
+		if (adult instanceof EnigmothEntity enigmoth && this.enigmothTraits != null) {
+			enigmoth.readTraits(this.enigmothTraits);
+		}
+
+		this.playSound(SoundEvents.SLIME_SQUISH, 1.0F, 1.0F);
+		this.discard();
+	}
+
+	public void setEnigmothTraits(CompoundTag traits) {
+		this.enigmothTraits = traits;
+	}
     
     /**
      * Called frequently so the entity can update its state every tick as required. For example, zombies and skeletons
@@ -153,7 +158,10 @@ public class CocoonEntity extends FURTameableEntity implements GeoEntity {
 	@Override
     public void addAdditionalSaveData(CompoundTag compound) {
 		super.addAdditionalSaveData(compound);
-		compound.putInt("lifespan", Lifespan);
+		compound.putInt("lifespan", this.lifespan);
+		if (this.enigmothTraits != null) {
+			compound.put("EnigmothData", this.enigmothTraits.copy());
+		}
 		compound.putInt("Variant", this.getSkin());
 	}
 
@@ -163,7 +171,12 @@ public class CocoonEntity extends FURTameableEntity implements GeoEntity {
     @Override
     public void readAdditionalSaveData(CompoundTag compound) {
 		super.readAdditionalSaveData(compound);
-		Lifespan = compound.getInt("lifespan");
+		if (compound.contains("lifespan", 99)) {
+			this.lifespan = compound.getInt("lifespan");
+		}
+		if (compound.contains("EnigmothData", 10)) {
+			this.enigmothTraits = compound.getCompound("EnigmothData").copy();
+		}
 		this.setSkin(compound.getInt("Variant"));
 	}
     

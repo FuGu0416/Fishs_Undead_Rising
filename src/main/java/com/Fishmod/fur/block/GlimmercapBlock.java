@@ -8,6 +8,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -30,6 +31,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 import java.util.Collections;
 import java.util.List;
+
+import javax.annotation.Nullable;
 
 public class GlimmercapBlock extends Block implements BonemealableBlock {
 
@@ -70,27 +73,26 @@ public class GlimmercapBlock extends Block implements BonemealableBlock {
 
     // ── Placement ─────────────────────────────────────────────────────────────
 
-    /**
-     * When placed by a player, randomly decide whether to spawn as 1-tall or 2-tall
-     * (50/50 chance), matching the natural spawning behavior.
-     */
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        BlockPos pos   = context.getClickedPos();
-        Level    level = context.getLevel();
+        return canSurviveAt(context.getLevel(), context.getClickedPos()) ? this.defaultBlockState() : null;
+    }
 
-        if (!canSurviveAt(level, pos))
-            return null;
-
-        boolean spawnTall = level.getRandom().nextBoolean() && level.isEmptyBlock(pos.above());
-
-        if (spawnTall) {
-            // Place upper half above
-            level.setBlock(pos.above(), this.defaultBlockState().setValue(HALF, DoubleBlockHalf.UPPER).setValue(TALL, true), Block.UPDATE_ALL);
-            return this.defaultBlockState().setValue(HALF, DoubleBlockHalf.LOWER).setValue(TALL, true);
+    /**
+     * Once placed, randomly decide whether it is 1-tall or 2-tall (50/50 chance), matching the
+     * natural spawning behavior. Not done in getStateForPlacement, which must not touch the world:
+     * the placement can still be refused after it.
+     */
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+        if (!level.isClientSide() && level.getRandom().nextBoolean() && level.isEmptyBlock(pos.above())) {
+            growTall(level, pos);
         }
+    }
 
-        return this.defaultBlockState().setValue(HALF, DoubleBlockHalf.LOWER).setValue(TALL, false);
+    private void growTall(Level level, BlockPos pos) {
+        level.setBlock(pos, this.defaultBlockState().setValue(HALF, DoubleBlockHalf.LOWER).setValue(TALL, true), Block.UPDATE_ALL);
+        level.setBlock(pos.above(), this.defaultBlockState().setValue(HALF, DoubleBlockHalf.UPPER).setValue(TALL, true), Block.UPDATE_ALL);
     }
 
     // ── Survival / neighbor updates ──────────────────────────────────────────
@@ -156,40 +158,29 @@ public class GlimmercapBlock extends Block implements BonemealableBlock {
     // ── Breaking behavior ────────────────────────────────────────────────────
 
     /**
-     * When either half is destroyed, remove the other half silently (no extra drops)
-     * and drop exactly one glimmercap item at the lower position.
+     * The lower half takes the upper one with it through {@link #updateShape}. The other way round it
+     * would turn into a standalone cap, so remove it here and drop the one item it stands for.
      */
     @Override
     public void playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-        if (!level.isClientSide()) {
-            DoubleBlockHalf half = state.getValue(HALF);
-            boolean isTall = state.getValue(TALL);
+        if (!level.isClientSide() && isPairedUpper(state) && level.getBlockState(pos.below()).is(this)) {
+            level.setBlock(pos.below(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
 
-            if (isTall) {
-                BlockPos otherPos = (half == DoubleBlockHalf.LOWER) ? pos.above() : pos.below();
-                BlockState otherState = level.getBlockState(otherPos);
-
-                if (otherState.is(this)) {
-                    // Remove the other half without triggering drops
-                    level.setBlock(otherPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
-                }
+            if (!player.isCreative()) {
+                Block.popResource(level, pos.below(), new ItemStack(this));
             }
-
-            // Drop one glimmercap item at the block's own position (or lower pos for paired UPPER)
-			if (!player.isCreative()) {
-	            BlockPos dropPos = (isTall && half == DoubleBlockHalf.UPPER) ? pos.below() : pos;
-	            Block.popResource(level, dropPos, new ItemStack(FURBlockRegistry.GLIMMERCAP.get()));
-			}
         }
         super.playerWillDestroy(level, pos, state, player);
     }
 
-    /**
-     * Suppress the default loot table drop — we handle drops manually in playerWillDestroy.
-     */
+    private static boolean isPairedUpper(BlockState state) {
+        return state.getValue(HALF) == DoubleBlockHalf.UPPER && state.getValue(TALL);
+    }
+
+    /** One item per glimmercap, however it was broken: the upper half of a 2-tall one drops nothing itself. */
     @Override
     public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
-        return Collections.emptyList();
+        return isPairedUpper(state) ? Collections.emptyList() : List.of(new ItemStack(this));
     }
 
     // ── Bonemeal support ──────────────────────────────────────────────────────
@@ -218,8 +209,7 @@ public class GlimmercapBlock extends Block implements BonemealableBlock {
     public void performBonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState state) {
         if (!state.getValue(TALL)) {
             // 1-tall -> 2-tall
-            level.setBlock(pos, state.setValue(TALL, true), Block.UPDATE_ALL);
-            level.setBlock(pos.above(), this.defaultBlockState().setValue(HALF, DoubleBlockHalf.UPPER).setValue(TALL, true), Block.UPDATE_ALL);
+            growTall(level, pos);
             return;
         }
 
@@ -239,8 +229,7 @@ public class GlimmercapBlock extends Block implements BonemealableBlock {
         level.removeBlock(lowerPos, false);
 
         if (!feature.place(level, level.getChunkSource().getGenerator(), random, lowerPos)) {
-            level.setBlock(lowerPos, this.defaultBlockState().setValue(HALF, DoubleBlockHalf.LOWER).setValue(TALL, true), Block.UPDATE_ALL);
-            level.setBlock(upperPos, this.defaultBlockState().setValue(HALF, DoubleBlockHalf.UPPER).setValue(TALL, true), Block.UPDATE_ALL);
+            growTall(level, lowerPos);
         }
     }
 }

@@ -4,22 +4,22 @@ import com.Fishmod.fur.entities.tameable.SalamanderEntity;
 import com.Fishmod.fur.init.FURParticleRegistry;
 import com.Fishmod.fur.init.FURSoundRegistry;
 
-import net.minecraft.core.BlockPos;
+
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
-import net.minecraft.world.entity.Entity;
+
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.ai.attributes.Attributes;
+
+
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.BaseFireBlock;
+
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -117,29 +117,7 @@ public class MoltenGlobEntity extends EnchantableFireBallEntity {
 	protected void onHitEntity(EntityHitResult result) {
 		super.onHitEntity(result);
 		if (!this.level().isClientSide) {
-			Entity entity = result.getEntity();
-			Entity owner = this.getOwner();
-
-			// A Salamander's glob hits for the lizard's full attack value (matches the war fireball).
-			if (owner instanceof SalamanderEntity)
-				this.setDamage((float) ((LivingEntity) owner).getAttribute(Attributes.ATTACK_DAMAGE).getBaseValue());
-
-			if (entity.fireImmune()) {
-				entity.hurt(this.damageSources().fireball(this, owner), this.getDamage());
-			} else {
-				entity.setSecondsOnFire(BURN_SECONDS + this.flame);
-				entity.hurt(this.damageSources().indirectMagic(this, owner), this.getDamage());
-			}
-
-			if (owner instanceof LivingEntity) {
-				if (this.knockbackStrength > 0) {
-					Vec3 push = this.getDeltaMovement().multiply(1.0D, 0.0D, 1.0D).normalize().scale((double) this.knockbackStrength * 0.6D);
-					if (push.lengthSqr() > 0.0D) {
-						entity.push(push.x, 0.1D, push.z);
-					}
-				}
-				this.doEnchantDamageEffects((LivingEntity) owner, entity);
-			}
+			this.hitWithFire(result.getEntity(), BURN_SECONDS);
 		}
 	}
 
@@ -147,15 +125,7 @@ public class MoltenGlobEntity extends EnchantableFireBallEntity {
 	protected void onHitBlock(BlockHitResult result) {
 		super.onHitBlock(result);
 		if (!this.level().isClientSide) {
-			Entity owner = this.getOwner();
-			// Respect mob griefing: only scorch the world when a player threw it, or
-			// when the gamerule allows mobs to do so.
-			if (owner == null || !(owner instanceof Mob) || net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(this.level(), owner)) {
-				BlockPos blockpos = result.getBlockPos().relative(result.getDirection());
-				if (this.level().isEmptyBlock(blockpos)) {
-					this.level().setBlockAndUpdate(blockpos, BaseFireBlock.getState(this.level(), blockpos));
-				}
-			}
+			this.igniteHitBlock(result);
 		}
 	}
 

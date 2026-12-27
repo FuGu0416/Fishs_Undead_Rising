@@ -15,8 +15,8 @@ import com.Fishmod.fur.data.providers.FURBlockTagsProvider;
 
 /**
  * Places a mycelial-mat patch on the cave floor.
- * Shape is organically irregular via 8-sector angular noise (same algorithm as
- * SmallPoolFeature) instead of the rectangular base of vanilla VegetationPatch.
+ * Shape is organically irregular via 8-sector angular noise (see
+ * OrganicPatchShape) instead of the rectangular base of vanilla VegetationPatch.
  * Only replaces blocks in MAT_REPLACEABLE.
  *
  * <p>It also seeds mycelial_tendrils onto the mat at a low per-block "vegetation chance"
@@ -49,7 +49,6 @@ public class MycelialMatPatchFeature extends Feature<NoneFeatureConfiguration> {
 
         // Radius matches the vanilla VegetationPatch xzRadius range (4–7).
         int radius = 4 + random.nextInt(4);
-        int side   = 2 * radius + 1;
 
         // Ambient ground cover: mycelial_tendrils seeded onto the mat at a low chance per
         // block (the mat-equivalent of VegetationPatch's vegetationChance). Resolve the
@@ -59,35 +58,14 @@ public class MycelialMatPatchFeature extends Feature<NoneFeatureConfiguration> {
                 .getHolderOrThrow(FURPlacedFeatures.MYCELIAL_TENDRILS_PLACED)
                 .value();
 
-        // Organic boundary: 8 angular sectors, each with a randomly perturbed
-        // radius (±30 % of the base). Smooth interpolation between sectors
-        // produces natural-looking, non-rectangular patch outlines.
-        float[] sectorR = new float[8];
-        for (int i = 0; i < 8; i++) {
-            sectorR[i] = radius + (random.nextFloat() - 0.5f) * radius * 0.6f;
-        }
-
-        boolean[][] inPatch = new boolean[side][side];
-        for (int dx = -radius; dx <= radius; dx++) {
-            for (int dz = -radius; dz <= radius; dz++) {
-                if (dx == 0 && dz == 0) {
-                    inPatch[dx + radius][dz + radius] = true;
-                    continue;
-                }
-                double angle     = Math.atan2(dz, dx);
-                double normAngle = (angle / Math.PI + 1.0) * 4.0;
-                int    s0        = (int) normAngle & 7;
-                int    s1        = (s0 + 1) & 7;
-                double t         = normAngle - Math.floor(normAngle);
-                float  effR      = (float) (sectorR[s0] * (1.0 - t) + sectorR[s1] * t);
-                inPatch[dx + radius][dz + radius] = (dx * dx + dz * dz <= effR * effR);
-            }
-        }
+        // Organic boundary: radius varies by +-30% around the patch.
+        float[][] effR = OrganicPatchShape.effectiveRadii(random, radius, radius * 0.6f);
 
         boolean placed = false;
         for (int dx = -radius; dx <= radius; dx++) {
             for (int dz = -radius; dz <= radius; dz++) {
-                if (!inPatch[dx + radius][dz + radius]) continue;
+                float r = effR[dx + radius][dz + radius];
+                if (dx * dx + dz * dz > r * r) continue;
 
                 // Find the local floor surface within ±2 of the centre floor Y.
                 BlockPos localFloor = null;

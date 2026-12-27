@@ -231,7 +231,7 @@ public class SalamanderEntity extends FURTameableEntity implements Saddleable, R
         	this.playSkinConversionEffects();
 
         	return InteractionResult.sidedSuccess(this.level().isClientSide);
-        } else if (this.isTame() && this.isNymph() && itemstack.getItem() == Items.LAVA_BUCKET && this.isAlive()) {
+        } else if (this.isOwnedBy(player) && this.isNymph() && itemstack.getItem() == Items.LAVA_BUCKET && this.isAlive()) {
             this.playSound(SoundEvents.BUCKET_FILL_FISH, 1.0F, 1.0F);
             if (!player.isCreative()) {
             	itemstack.shrink(1);
@@ -363,13 +363,10 @@ public class SalamanderEntity extends FURTameableEntity implements Saddleable, R
                 this.heal(1.0F);
             }
     		
-    		// Top the rider's Fire Resistance up every tick so it never lapses while mounted. The old
-    		// 40-tick conditional refresh granted only 3s and re-applied just when the effect was gone,
-    		// leaving ~1s gaps where a lava-swimming Salamander could cook its rider. Re-applying each
-    		// tick with a duration well over the interval keeps it gap-free and the icon steady;
-    		// addEffect won't clobber a longer-lasting Fire Resistance from another source.
+    		// Top the rider's Fire Resistance up well before it lapses (every second, for 3 seconds)
+    		// so a lava-swimming Salamander never cooks its rider.
     		LivingEntity rider = this.getControllingPassenger();
-    		if (this.isVehicle() && rider != null) {
+    		if (rider != null && (this.tickCount % 20 == 0 || !rider.hasEffect(MobEffects.FIRE_RESISTANCE))) {
     			rider.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 60, 0, false, false, true));
     		}
 
@@ -442,7 +439,7 @@ public class SalamanderEntity extends FURTameableEntity implements Saddleable, R
 
 		if (this.isBarrageReady() && game.player != null && FURKeybindRegistry.MOUNT_SPECIAL.isDown() && this.isRidingPlayer(game.player)) {
 			this.startBarrageCooldown();
-			mod_LavaCow.NETWORK.sendToServer(new MessageMountSpecial(this.getId(), this.getX(), this.getY(), this.getZ()));
+			mod_LavaCow.NETWORK.sendToServer(new MessageMountSpecial(this.getId()));
 		}
     }
     
@@ -817,7 +814,14 @@ public class SalamanderEntity extends FURTameableEntity implements Saddleable, R
 
 		public BoostFurnaceGoal(SalamanderEntity salamander) {
 			this.mob = salamander;
-			this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
+			// LOOK only: the sit goal already holds MOVE whenever this one can run.
+			this.setFlags(EnumSet.of(Goal.Flag.LOOK));
+		}
+
+		/** The tickCount intervals below would be missed half of the time otherwise. */
+		@Override
+		public boolean requiresUpdateEveryTick() {
+			return true;
 		}
 
 		private boolean eligible() {
@@ -998,6 +1002,7 @@ public class SalamanderEntity extends FURTameableEntity implements Saddleable, R
 		return this.cache;
 	}
 
+	/** Unused: RangedAttackMob only tells {@link FURMeleeAttackGoal} to leave distant targets to {@link #range_atk}. */
 	@Override
 	public void performRangedAttack(LivingEntity target, float distanceFactor) {
 	}

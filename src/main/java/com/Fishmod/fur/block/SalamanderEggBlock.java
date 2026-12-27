@@ -68,16 +68,14 @@ public class SalamanderEggBlock extends BaseEntityBlock {
 		if (!this.isReadyToHatch(state)) {
 			level.playSound((Player)null, pos, SoundEvents.SNIFFER_EGG_CRACK, SoundSource.BLOCKS, 0.7F, 0.9F + rand.nextFloat() * 0.2F);
 			level.setBlock(pos, state.setValue(HATCH, Integer.valueOf(this.getHatchLevel(state) + 1)), 2);
+			this.scheduleNextStage(level, pos);
 		} else {
 			level.playSound((Player)null, pos, SoundEvents.SNIFFER_EGG_HATCH, SoundSource.BLOCKS, 0.7F, 0.9F + rand.nextFloat() * 0.2F);
-			BlockEntity be = level.getBlockEntity(pos);
-
-		    if (!(be instanceof SalamanderEggBlockEntity eggBE)) return;
-		    
+			SalamanderEggBlockEntity eggBE = level.getBlockEntity(pos) instanceof SalamanderEggBlockEntity be ? be : null;
 	    	SalamanderEntity entity = FUREntityRegistry.SALAMANDER.get().create(level);
 
 	    	if (entity != null) {
-				UUID uuid = eggBE.getPlacer();
+				UUID uuid = eggBE == null ? null : eggBE.getPlacer();
 				Vec3 vec3 = pos.getCenter();
 				
 				if (uuid != null) {
@@ -87,7 +85,7 @@ public class SalamanderEggBlock extends BaseEntityBlock {
 				
 				entity.setBaby(true);
 				entity.moveTo(vec3.x(), vec3.y(), vec3.z(), Mth.wrapDegrees(level.random.nextFloat() * 360.0F), 0.0F);
-				entity.setSkin(eggBE.getSkin());	    		
+				entity.setSkin(eggBE == null ? state.getValue(VARIANT) : eggBE.getSkin());	    		
 	            level.addFreshEntity(entity);
 	            level.destroyBlock(pos, false);
 	    	}
@@ -103,7 +101,7 @@ public class SalamanderEggBlock extends BaseEntityBlock {
 	            eggBE.setPlacer(player.getUUID());
 	            
 	            if (stack.getTag() != null && stack.getTag().contains("variant")) {
-	            	variant = stack.getTag().getInt("variant");
+	            	variant = Mth.clamp(stack.getTag().getInt("variant"), 0, 1);
 	            }
 	            
 	            eggBE.setSkin(variant);
@@ -113,15 +111,21 @@ public class SalamanderEggBlock extends BaseEntityBlock {
 	}
 
 	public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean isMoving) {
-		boolean flag = hatchBoost(level, pos);
-		if (!level.isClientSide() && flag) {
+		if (level.isClientSide() || oldState.is(this)) {
+			return; // Only a stage or variant change, not a new egg.
+		}
+
+		if (hatchBoost(level, pos)) {
 			level.levelEvent(3009, pos, 0);
 		}
 
-		int i = flag ? BOOSTED_HATCH_TIME_TICKS : REGULAR_HATCH_TIME_TICKS;
-		int j = i / 3;
 		level.gameEvent(GameEvent.BLOCK_PLACE, pos, GameEvent.Context.of(state));
-		level.scheduleTick(pos, this, j + level.random.nextInt(RANDOM_HATCH_OFFSET_TICKS));
+		this.scheduleNextStage(level, pos);
+	}
+
+	private void scheduleNextStage(Level level, BlockPos pos) {
+		int total = hatchBoost(level, pos) ? BOOSTED_HATCH_TIME_TICKS : REGULAR_HATCH_TIME_TICKS;
+		level.scheduleTick(pos, this, total / 3 + level.random.nextInt(RANDOM_HATCH_OFFSET_TICKS));
 	}
 
 	public boolean isPathfindable(BlockState state, BlockGetter getter, BlockPos pos, PathComputationType type) {

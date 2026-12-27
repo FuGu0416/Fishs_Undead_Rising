@@ -104,7 +104,7 @@ public class ForsakenEntity extends AbstractSkeleton implements ICharging, GeoEn
 	@Override
 	protected void defineSynchedData() {
 		super.defineSynchedData();
-		this.entityData.define(SKIN_TYPE, this.random.nextInt(4));
+		this.entityData.define(SKIN_TYPE, 0);
 	}
 
 	// Hardcoded defaults (matching FURConfig.Forsaken_Health/Attack's own default values) rather than
@@ -221,6 +221,9 @@ public class ForsakenEntity extends AbstractSkeleton implements ICharging, GeoEn
 	@Override
 	public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType, @Nullable SpawnGroupData spawnData, @Nullable CompoundTag tag) {
 		SpawnGroupData data = super.finalizeSpawn(level, difficulty, spawnType, spawnData, tag);
+
+		// Rolled here instead of as the synched default, which the client would roll differently.
+		this.setSkin(this.getRandom().nextInt(4));
 
 		this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(FURConfig.Forsaken_Health.get());
 		this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(FURConfig.Forsaken_Attack.get());

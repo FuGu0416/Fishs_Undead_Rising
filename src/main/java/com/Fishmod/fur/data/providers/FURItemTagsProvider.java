@@ -88,7 +88,11 @@ public class FURItemTagsProvider extends ItemTagsProvider {
         		FURItemRegistry.FAMINE_ARMOR_HELMET.get(),
         		FURItemRegistry.FAMINE_ARMOR_CHESTPLATE.get(),
         		FURItemRegistry.FAMINE_ARMOR_LEGGINGS.get(),
-        		FURItemRegistry.FAMINE_ARMOR_BOOTS.get());
+        		FURItemRegistry.FAMINE_ARMOR_BOOTS.get(),
+        		FURItemRegistry.SOULFORGED_ARMOR_HELMET.get(),
+        		FURItemRegistry.SOULFORGED_ARMOR_CHESTPLATE.get(),
+        		FURItemRegistry.SOULFORGED_ARMOR_LEGGINGS.get(),
+        		FURItemRegistry.SOULFORGED_ARMOR_BOOTS.get());
         this.tag(ItemTags.PIGLIN_LOVED).add(FURItemRegistry.GOLDEN_HEART.get());
 
         // ── consolidated from formerly hand-authored data/forge/tags/items/*.json ───────────────
@@ -96,22 +100,26 @@ public class FURItemTagsProvider extends ItemTagsProvider {
         		FURItemRegistry.CHITIN_ARMOR_BOOTS.get(),
         		FURItemRegistry.GHOSTLY_ARMOR_BOOTS.get(),
         		FURItemRegistry.MOLTEN_ARMOR_BOOTS.get(),
-        		FURItemRegistry.FAMINE_ARMOR_BOOTS.get());
+        		FURItemRegistry.FAMINE_ARMOR_BOOTS.get(),
+        		FURItemRegistry.SOULFORGED_ARMOR_BOOTS.get());
         this.tag(Tags.Items.ARMORS_CHESTPLATES).add(
         		FURItemRegistry.CHITIN_ARMOR_CHESTPLATE.get(),
         		FURItemRegistry.GHOSTLY_ARMOR_CHESTPLATE.get(),
         		FURItemRegistry.MOLTEN_ARMOR_CHESTPLATE.get(),
-        		FURItemRegistry.FAMINE_ARMOR_CHESTPLATE.get());
+        		FURItemRegistry.FAMINE_ARMOR_CHESTPLATE.get(),
+        		FURItemRegistry.SOULFORGED_ARMOR_CHESTPLATE.get());
         this.tag(Tags.Items.ARMORS_HELMETS).add(
         		FURItemRegistry.CHITIN_ARMOR_HELMET.get(),
         		FURItemRegistry.GHOSTLY_ARMOR_HELMET.get(),
         		FURItemRegistry.MOLTEN_ARMOR_HELMET.get(),
-        		FURItemRegistry.FAMINE_ARMOR_HELMET.get());
+        		FURItemRegistry.FAMINE_ARMOR_HELMET.get(),
+        		FURItemRegistry.SOULFORGED_ARMOR_HELMET.get());
         this.tag(Tags.Items.ARMORS_LEGGINGS).add(
         		FURItemRegistry.CHITIN_ARMOR_LEGGINGS.get(),
         		FURItemRegistry.GHOSTLY_ARMOR_LEGGINGS.get(),
         		FURItemRegistry.MOLTEN_ARMOR_LEGGINGS.get(),
-        		FURItemRegistry.FAMINE_ARMOR_LEGGINGS.get());
+        		FURItemRegistry.FAMINE_ARMOR_LEGGINGS.get(),
+        		FURItemRegistry.SOULFORGED_ARMOR_LEGGINGS.get());
         this.tag(Tags.Items.BONES).add(FURItemRegistry.BONE_TROUT.get());
         this.tag(Tags.Items.EGGS).add(
         		FURItemRegistry.MIMIC_EGG.get(),

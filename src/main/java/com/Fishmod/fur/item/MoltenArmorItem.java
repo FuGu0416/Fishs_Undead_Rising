@@ -235,8 +235,8 @@ public class MoltenArmorItem extends ArmorItem {
      * Called from {@code FURServerEvents#playerTick} (Phase.END) for players
      * wearing the full Soulforged Armor set.
      *
-     * Soul Speed effect: applies Speed II while standing on Soul Sand or Soul Soil,
-     * matching the behaviour of the vanilla Soul Speed III enchantment.
+     * Soul Speed effect: applies Speed IV while standing on any soul_speed_blocks block
+     * (Soul Sand, Soul Soil, Ectoplasm Block), roughly the vanilla Soul Speed III enchantment.
      * The effect duration is kept at 3 ticks so it continuously refreshes
      * without showing a countdown in the status bar.
      */

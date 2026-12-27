@@ -4,7 +4,6 @@ import com.Fishmod.fur.entities.WendigoEntity;
 import com.Fishmod.fur.client.model.WendigoModel;
 
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
@@ -18,9 +17,4 @@ public class WendigoRenderer extends GeoEntityRenderer<WendigoEntity> {
     	this.addRenderLayer(new AutoGlowingGeoLayer<>(this));
         this.shadowRadius = 0.5F;
     }
-    
-    @Override
-    public ResourceLocation getTextureLocation(WendigoEntity entity) {
-    	return super.getTextureLocation(entity);
-    }    
 }

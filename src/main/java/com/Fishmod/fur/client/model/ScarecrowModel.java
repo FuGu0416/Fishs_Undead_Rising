@@ -53,31 +53,15 @@ public class ScarecrowModel extends GeoModel<ScarecrowEntity> {
         CoreGeoBone scythe = getAnimationProcessor().getBone("scepter_base");
      
         int variant = animatable.getSkin();
-        
-        switch (variant) {
-        	case 0 :       	
-        		head.setHidden(false);
-        		head1.setHidden(true);
-        		head2.setHidden(true);
-    			break;
-        	case 1 :
-        		head.setHidden(true);
-        		head1.setHidden(false);
-        		head2.setHidden(true);
-        		break;
-        	case 2 :
-        		head.setHidden(true);
-        		head1.setHidden(true);
-        		head2.setHidden(false);
-         		break;   
-        	default :
-        		break;
-	    }
-	    	        
+
+        setVisible(head, variant == 0);
+        setVisible(head1, variant == 1);
+        setVisible(head2, variant == 2);
+
         EntityModelData entityData = animationState.getData(DataTickets.ENTITY_MODEL_DATA);
 
         if (head != null) {
-            head.setRotX(-24.56F + (entityData.headPitch() * Mth.DEG_TO_RAD));
+            head.setRotX(head.getInitialSnapshot().getRotX() + (entityData.headPitch() * Mth.DEG_TO_RAD));
             head.setRotY(entityData.netHeadYaw() * Mth.DEG_TO_RAD);
         }
 
@@ -87,16 +71,16 @@ public class ScarecrowModel extends GeoModel<ScarecrowEntity> {
         }
 
         if (head2 != null) {
-            head2.setRotX(-62.0F + (entityData.headPitch() * Mth.DEG_TO_RAD));
+            head2.setRotX(head2.getInitialSnapshot().getRotX() + (entityData.headPitch() * Mth.DEG_TO_RAD));
             head2.setRotY(entityData.netHeadYaw() * Mth.DEG_TO_RAD);
         }
         
-        if ((animatable.hasItemInSlot(EquipmentSlot.MAINHAND) || animatable.hasItemInSlot(EquipmentSlot.OFFHAND))) {
-        	if (!scythe.isHidden()) {
-        		scythe.setHidden(true);
-        	}
-        } else if (scythe.isHidden()) {
-    		scythe.setHidden(false);     	
+        setVisible(scythe, !animatable.hasItemInSlot(EquipmentSlot.MAINHAND) && !animatable.hasItemInSlot(EquipmentSlot.OFFHAND));
+    }
+
+    private static void setVisible(@Nullable CoreGeoBone bone, boolean visible) {
+        if (bone != null) {
+            bone.setHidden(!visible);
         }
     }
     

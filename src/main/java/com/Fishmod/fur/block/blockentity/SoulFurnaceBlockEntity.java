@@ -2,7 +2,6 @@ package com.Fishmod.fur.block.blockentity;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 import javax.annotation.Nullable;
 
@@ -27,7 +26,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.MenuProvider;
-import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -38,17 +36,16 @@ import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.crafting.AbstractCookingRecipe;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
 import static java.util.Map.entry;
 
 public class SoulFurnaceBlockEntity extends BlockEntity implements MenuProvider, WorldlyContainer {
-	public static final int INGREDIENT_SLOT = 5;
+	private static final int DEFAULT_COOK_TIME = 200;
     public static final int CONTAINER_SLOT = 6;
     public static final int RESULT_SLOT = 7;
     
@@ -71,12 +68,13 @@ public class SoulFurnaceBlockEntity extends BlockEntity implements MenuProvider,
 	
     private NonNullList<ItemStack> items = NonNullList.withSize(8, ItemStack.EMPTY);
     private int progress;
-    private int maxProgress = 200;
+    private int maxProgress = DEFAULT_COOK_TIME;
     protected final ContainerData cookingPotData;
     private static final int[] INPUT_SLOTS = {0,1,2,3,4,5};
     private static final int[] CONTAINER_SLOTS = {6};
     private static final int[] OUTPUT_SLOTS = {7};
     private final Object2IntOpenHashMap<ResourceLocation> recipesUsed = new Object2IntOpenHashMap<>();
+    private final RecipeManager.CachedCheck<Container, SoulFurnaceRecipe> recipeCheck = RecipeManager.createCheck(FURRecipeTypeRegistry.SOUL_FURNACE.get());
     
     public SoulFurnaceBlockEntity(BlockPos pos, BlockState state) {
         super(FURBlockEntityRegistry.SOUL_FURNACE.get(), pos, state);
@@ -84,54 +82,61 @@ public class SoulFurnaceBlockEntity extends BlockEntity implements MenuProvider,
     }
     
     public static void tick(Level level, BlockPos pos, BlockState state, SoulFurnaceBlockEntity be) {
-        if (!level.isClientSide) {
-            if (be.canCook()) {
-            	if (!state.getValue(BlockStateProperties.LIT)) {
-            		level.setBlockAndUpdate(pos, state.setValue(BlockStateProperties.LIT, Boolean.valueOf(true)));
-            	}
-            	
-                be.progress++;
-                if (be.progress >= be.maxProgress) {
-                	level.setBlockAndUpdate(pos, state.setValue(BlockStateProperties.LIT, Boolean.valueOf(false)));
-                    be.craft();
-                }
-            } else {
-            	level.setBlockAndUpdate(pos, state.setValue(BlockStateProperties.LIT, Boolean.valueOf(false)));
-                be.progress = 0;
-            }
-        }        
-    }
-    
-    private Optional<SoulFurnaceRecipe> getCurrentRecipe() {
-        SimpleContainer inv = new SimpleContainer(CONTAINER_SLOT);
-        for (int i = 0; i < CONTAINER_SLOT; i++) {
-            inv.setItem(i, this.items.get(i));
+        SoulFurnaceRecipe recipe = be.getCookableRecipe();
+
+        if (recipe == null) {
+        	be.progress = 0;
+        } else {
+        	be.maxProgress = Math.max(1, recipe.getTime());
+
+        	if (++be.progress >= be.maxProgress) {
+        		be.craft(recipe);
+        		recipe = be.getCookableRecipe();
+        	}
         }
 
-        return this.level.getRecipeManager()
-            .getRecipeFor(FURRecipeTypeRegistry.SOUL_FURNACE.get(), inv, this.level);
+        boolean cooking = recipe != null;
+        if (state.getValue(SoulFurnaceBlock.LIT) != cooking) {
+        	level.setBlockAndUpdate(pos, state.setValue(SoulFurnaceBlock.LIT, cooking));
+        }
     }
 
-    public boolean canCook() {
-        Optional<SoulFurnaceRecipe> recipe = getCurrentRecipe();
-        
-        if (recipe.isEmpty()) return false;
-        if (!recipe.get().getContainer().test(this.items.get(CONTAINER_SLOT))) return false;
-        
-        ItemStack result = recipe.get().getResultItem(this.level.registryAccess());
+    /** The recipe the current contents can cook right now, or null. */
+    @Nullable
+    private SoulFurnaceRecipe getCookableRecipe() {
+    	if (this.hasNoIngredients()) {
+    		return null;
+    	}
+
+        SoulFurnaceRecipe recipe = this.recipeCheck.getRecipeFor(this, this.level).orElse(null);
+
+        if (recipe == null) return null;
+        // A recipe without a container leaves that slot alone, whatever is in it.
+        if (!recipe.getContainer().isEmpty() && !recipe.getContainer().test(this.items.get(CONTAINER_SLOT))) return null;
+
+        ItemStack result = recipe.getResultItem(this.level.registryAccess());
         ItemStack output = this.items.get(RESULT_SLOT);
-        
-        if (output.isEmpty()) return true;
-        if (!ItemStack.isSameItemSameTags(output, result)) return false;        
-        
-        return output.getCount() + result.getCount() <= output.getMaxStackSize();
-    }
-    
-    public void craft() {
-        Optional<SoulFurnaceRecipe> recipe = getCurrentRecipe();
-        if (recipe.isEmpty()) return;
 
-        ItemStack result = recipe.get().getResultItem(this.level.registryAccess()).copy();        
+        if (!output.isEmpty()
+        		&& (!ItemStack.isSameItemSameTags(output, result) || output.getCount() + result.getCount() > output.getMaxStackSize())) {
+        	return null;
+        }
+
+        return recipe;
+    }
+
+    private boolean hasNoIngredients() {
+    	for (int slot : INPUT_SLOTS) {
+    		if (!this.items.get(slot).isEmpty()) {
+    			return false;
+    		}
+    	}
+
+    	return true;
+    }
+
+    private void craft(SoulFurnaceRecipe recipe) {
+        ItemStack result = recipe.getResultItem(this.level.registryAccess()).copy();
 
         if (this.items.get(RESULT_SLOT).isEmpty()) {
         	this.items.set(RESULT_SLOT, result);
@@ -139,7 +144,11 @@ public class SoulFurnaceBlockEntity extends BlockEntity implements MenuProvider,
         	this.items.get(RESULT_SLOT).grow(result.getCount());
         }
         
-        this.items.get(CONTAINER_SLOT).shrink(1);
+        if (!recipe.getContainer().isEmpty()) {
+        	this.items.get(CONTAINER_SLOT).shrink(1);
+        }
+
+        this.recipesUsed.addTo(recipe.getId(), 1);
 
         this.progress = 0;
         
@@ -174,7 +183,7 @@ public class SoulFurnaceBlockEntity extends BlockEntity implements MenuProvider,
         this.items = NonNullList.withSize(this.getContainerSize(), ItemStack.EMPTY);
         ContainerHelper.loadAllItems(compound, this.items);
         this.progress = compound.getInt("Progress");
-        this.maxProgress = compound.getInt("MaxProgress");
+        this.maxProgress = compound.contains("MaxProgress") ? compound.getInt("MaxProgress") : DEFAULT_COOK_TIME;
         CompoundTag compoundtag = compound.getCompound("RecipesUsed");
 
         for(String s : compoundtag.getAllKeys()) {
@@ -227,7 +236,12 @@ public class SoulFurnaceBlockEntity extends BlockEntity implements MenuProvider,
 
 	@Override
 	public ItemStack removeItem(int i, int j) {
-		return ContainerHelper.removeItem(this.items, i, j);
+		ItemStack removed = ContainerHelper.removeItem(this.items, i, j);
+		if (!removed.isEmpty()) {
+			this.setChanged();
+		}
+
+		return removed;
 	}
 
 	@Override
@@ -244,10 +258,16 @@ public class SoulFurnaceBlockEntity extends BlockEntity implements MenuProvider,
 	    	  stack.setCount(this.getMaxStackSize());
 	      }
 
-	      if (i == 0 && !flag) {
+	      if (i < CONTAINER_SLOT && !flag) {
 	         this.progress = 0;
-	         this.setChanged();
-	      }		
+	      }
+
+	      this.setChanged();
+	}
+
+	@Override
+	public boolean canPlaceItem(int slot, ItemStack stack) {
+		return slot != RESULT_SLOT;
 	}
 
 	@Override
@@ -257,19 +277,8 @@ public class SoulFurnaceBlockEntity extends BlockEntity implements MenuProvider,
 
 	@Override
 	public void clearContent() {
-		this.items.clear();		
-	}
-	
-	public void setRecipeUsed(@Nullable Recipe<?> recipe) {
-		if (recipe != null) {
-			ResourceLocation resourcelocation = recipe.getId();
-			this.recipesUsed.addTo(resourcelocation, 1);
-		}
-	}
-	
-	@Nullable
-	public Recipe<?> getRecipeUsed() {
-		return null;
+		this.items.clear();
+		this.setChanged();
 	}
 	
 	public void awardUsedRecipesAndPopExperience(ServerPlayer player) {
@@ -277,9 +286,7 @@ public class SoulFurnaceBlockEntity extends BlockEntity implements MenuProvider,
 		player.awardRecipes(list);
 
 		for(Recipe<?> recipe : list) {
-			if (recipe != null) {
-				player.triggerRecipeCrafted(recipe, this.items);
-			}
+			player.triggerRecipeCrafted(recipe, this.items);
 		}
 
 		this.recipesUsed.clear();
@@ -290,8 +297,10 @@ public class SoulFurnaceBlockEntity extends BlockEntity implements MenuProvider,
 
 		for(Object2IntMap.Entry<ResourceLocation> entry : this.recipesUsed.object2IntEntrySet()) {
 			level.getRecipeManager().byKey(entry.getKey()).ifPresent((recipe) -> {
-				list.add(recipe);
-				createExperience(level, vec3, entry.getIntValue(), ((AbstractCookingRecipe)recipe).getExperience());
+				if (recipe instanceof SoulFurnaceRecipe cooked) {
+					list.add(recipe);
+					createExperience(level, vec3, entry.getIntValue(), cooked.getExperience());
+				}
 			});
 		}
 

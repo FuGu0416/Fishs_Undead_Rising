@@ -13,6 +13,11 @@ public class EntityChargeAttackGoal extends Goal {
 	protected PathfinderMob mob;
 	protected LivingEntity target;
 	
+    /** Entity event telling clients a charge began; {@link #EVENT_CHARGE_END} is its counterpart. */
+    public static final byte EVENT_CHARGE_START = 6;
+    /** Sent from {@link #stop()} however the charge ended, so clients don't stay in the charge animation. */
+    public static final byte EVENT_CHARGE_END = 76;
+
     public EntityChargeAttackGoal(PathfinderMob creature) {
     	this.setFlags(EnumSet.of(Goal.Flag.MOVE));
     	this.mob = creature;
@@ -60,7 +65,7 @@ public class EntityChargeAttackGoal extends Goal {
         
         if (this.mob instanceof ICharging chargeentity) {
         	chargeentity.setIsCharging(true);
-        	this.mob.level().broadcastEntityEvent(this.mob, (byte) 6);
+        	this.mob.level().broadcastEntityEvent(this.mob, EVENT_CHARGE_START);
         }
     }
 
@@ -70,6 +75,7 @@ public class EntityChargeAttackGoal extends Goal {
     public void stop() {
         if (this.mob instanceof ICharging chargeentity) {
         	chargeentity.setIsCharging(false);
+        	this.mob.level().broadcastEntityEvent(this.mob, EVENT_CHARGE_END);
         }    	
     }
 

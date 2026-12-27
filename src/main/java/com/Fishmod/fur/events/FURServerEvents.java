@@ -97,11 +97,11 @@ import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.Tags;
-import net.minecraftforge.event.AnvilUpdateEvent;
 import net.minecraftforge.event.PlayLevelSoundEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.VanillaGameEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
+import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
 import net.minecraftforge.event.entity.EntityMountEvent;
 import net.minecraftforge.event.entity.EntityStruckByLightningEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
@@ -122,6 +122,7 @@ import net.minecraftforge.event.entity.player.PlayerContainerEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.player.PlayerWakeUpEvent;
 import net.minecraftforge.event.entity.player.PlayerXpEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.event.village.VillagerTradesEvent;
 import net.minecraftforge.event.village.WandererTradesEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -130,7 +131,6 @@ import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 
 @EventBusSubscriber
-//@Optional.Interface(iface = "baubles.api.IBauble", modid = "baubles", striprefs = true)
 public class FURServerEvents {
 	
     /**
@@ -163,7 +163,7 @@ public class FURServerEvents {
     			var4 = ((float)(var3 % 2) - 0.5F) / 4.0F;
                 var5 = ((float)(var3 / 2) - 0.5F) / 4.0F;
 
-        		ParasiteEntity ParasiteEntity = SpawnUtil.trySpawnEntity(FUREntityRegistry.PARASITE.get(), serverLevel, new BlockPos((int)(ex + var4), (int)ey + 1, (int)(ez + var5)));
+        		ParasiteEntity ParasiteEntity = SpawnUtil.trySpawnEntity(FUREntityRegistry.PARASITE.get(), serverLevel, BlockPos.containing(ex + var4, ey + 1.0D, ez + var5));
 
         		if (ParasiteEntity != null) {
 	        		if (passenger != null) {
@@ -201,7 +201,7 @@ public class FURServerEvents {
     			var4 = ((float)(var3 % 2) - 0.5F) / 4.0F;
                 var5 = ((float)(var3 / 2) - 0.5F) / 4.0F;
 
-        		SpawnUtil.trySpawnEntity(FUREntityRegistry.LAMPREY.get(), serverLevel, new BlockPos((int)(ex + var4), (int)ey, (int)(ez + var5)));
+        		SpawnUtil.trySpawnEntity(FUREntityRegistry.LAMPREY.get(), serverLevel, BlockPos.containing(ex + var4, ey, ez + var5));
     		}
     	}
     	
@@ -227,63 +227,6 @@ public class FURServerEvents {
     	if (event.getEntity().getTags().contains("FUR_noLoot")) {
     		event.setCanceled(true);
     	}
-    }
-    
-    /**
-     * Custom anvil event, using for making items into enchantment for weapons and tools
-     * Example: Make glow shroom and parasite a good lure
-     */
-    @SubscribeEvent
-    public void onAnvilUpdate(AnvilUpdateEvent event) {        
-    	/*ItemStack tool = event.getLeft();
-    	ItemStack ench = event.getRight();
-    	ItemStack outputStack = tool.copy();
-    	Map<Enchantment, Integer> currentEnchantments = EnchantmentHelper.getEnchantments(tool);    	
-    	int cost = 0, k = 0;
-    	boolean flag = false;
-    	
-    	if (FURConfig.Enchantment_Enable.get()) {
-	    	for (Tuple<Enchantment, Tuple<ItemStack, Integer>> recipe : LootTableHandler.ANVIL_RECIPE) {
-	    		if (recipe.getA().canEnchant(tool) && ench.getItem().equals(recipe.getB().getA().getItem())) {
-	    			cost = 0;
-	    			flag = true;
-	    			
-                    for (Enchantment enchantment : currentEnchantments.keySet()) {
-                    	if (enchantment != recipe.getA() && recipe.getA().isCompatibleWith(enchantment)) {
-                    		cost++;
-                    	} else {
-                    		flag = false;
-                    		break;
-                    	}
-                    }
-                    
-                    if (flag) {
-                        switch(recipe.getA().getRarity()) {
-                        	case COMMON:
-                        		k = 1;
-                        		break;
-                        	case UNCOMMON:
-                        		k = 2;
-                        		break;
-                        	case RARE:
-                        		k = 4;
-                        		break;
-                        	case VERY_RARE:
-                        		k = 8;
-                        }
-                        
-                        k = Math.max(1, k / 2);
-                        cost += k * recipe.getB().getB();
-                        
-		        		event.setOutput(outputStack);
-		        		event.setCost(cost);
-		    			event.setOutput(event.getLeft().copy());
-		    			event.getOutput().enchant(recipe.getA(), recipe.getB().getB());
-		        		event.setMaterialCost(1);
-                    }
-	        	}
-	    	}
-    	}*/
     }
     
     /**
@@ -324,7 +267,7 @@ public class FURServerEvents {
 		    				double posX = pos.getX() + ((serverLevel.random.nextDouble() * 5.0D) - 2.5D);
 		    				double posY = pos.getY();
 		    				double posZ = pos.getZ() + ((serverLevel.random.nextDouble() * 5.0D) - 2.5D);
-		    				BlockPos blockpos = new BlockPos((int)posX, (int)posY, (int)posZ);
+		    				BlockPos blockpos = BlockPos.containing(posX, posY, posZ);
 
 		    				if (serverLevel.getBlockState(blockpos).getFluidState().is(FluidTags.WATER)) {
 		    					if (SpawnUtil.isDay(serverLevel) && serverLevel.getBiome(blockpos).containsTag(FURBiomeTagsProvider.HAS_PIRANHA)) {
@@ -393,7 +336,6 @@ public class FURServerEvents {
     	DamageSource source = event.getSource();
     	LivingEntity Attacked = event.getEntity();
     	Entity Attacker = source.getDirectEntity();
-    	float effectlevel = 1.0F;
 
 	    if (event.getSource().is(DamageTypeTags.IS_FIRE) && event.getEntity().hasEffect(FUREffectRegistry.IMMOLATION.get())) {
 	    	event.setCanceled(true);
@@ -451,7 +393,7 @@ public class FURServerEvents {
 			// Ghostly Armor full-set bonus: a fatal hit is intercepted instead of killing the wearer -
 			// health is set to 1 and the wearer becomes a brief invulnerable spirit. Gated by its own
 			// cooldown so it can't trigger back-to-back.
-			if (!event.isCanceled() && GhostlyArmorItem.hasGhostlyPieces(ghostlyPlayer, GhostlyArmorItem.FULLSET_THRESHOLD)
+			if (!event.isCanceled() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && GhostlyArmorItem.hasGhostlyPieces(ghostlyPlayer, GhostlyArmorItem.FULLSET_THRESHOLD)
 					&& event.getAmount() >= ghostlyPlayer.getHealth()
 					&& isGhostlyDeathPreventionReady(ghostlyPlayer)) {
 				event.setCanceled(true);
@@ -459,8 +401,6 @@ public class FURServerEvents {
 				triggerGhostlySpiritForm(ghostlyPlayer);
 			}
 		}
-
-    	event.setAmount(event.getAmount() * effectlevel);
     }
 
 	/** Per-player cooldown for the Ghostly Armor full-set death-prevention bonus, keyed by game time (ticks). */
@@ -473,7 +413,7 @@ public class FURServerEvents {
 
 	/**
 	 * Consumes the death-prevention cooldown and applies the "spirit form" state: a short window of
-	 * full invulnerability (enforced in {@link #onEDamage}), no attacking ({@link #onAttackEntity}) and
+	 * full invulnerability (enforced in {@link #onEAttack}), no attacking ({@link #onAttackEntity}) and
 	 * no item use ({@link #onActiveItemUseStart}/{@link #onRightClickItem}/{@link #onRightClickBlock}).
 	 * The translucent render + soul particles are driven client-side off the same synced effect.
 	 */
@@ -510,6 +450,31 @@ public class FURServerEvents {
     	}
     }
     
+    /** Drops the per-entity bookkeeping once the entity is gone (dead, discarded or unloaded). */
+    @SubscribeEvent
+    public void onEntityLeaveWorld(EntityLeaveLevelEvent event) {
+    	if (event.getLevel().isClientSide()) {
+    		return;
+    	}
+
+    	if (event.getEntity() instanceof FallingBlockEntity) {
+    		InfestedFallingBlock.FALLING_UUIDS.remove(event.getEntity().getUUID());
+    	} else if (event.getEntity() instanceof PathfinderMob mob) {
+    		SkeletonKingCrownItem.forget(mob);
+    	}
+    }
+
+    /** These are keyed by position, player or game time, all of which mean something else in the next world opened. */
+    @SubscribeEvent
+    public void onServerStopped(ServerStoppedEvent event) {
+    	GHOSTLY_DEATH_PREVENTION_READY_AT.clear();
+    	DREAMCATCHER_CHARGED_DAY.clear();
+    	TOMB_AMBUSH_ARMED_AT.clear();
+    	TOMB_AMBUSH_ARMED_ENTRANCE.clear();
+    	TOMB_AMBUSH_COOLDOWN_UNTIL.clear();
+    	InfestedFallingBlock.FALLING_UUIDS.clear();
+    }
+
     @SubscribeEvent
     public void onEAttack(LivingAttackEvent event) {
     	// Ghostly Armor - both the full-set spirit-form invulnerability and the 2-piece dodge are
@@ -526,7 +491,9 @@ public class FURServerEvents {
     	// the original "full invulnerability" spec). No sound/particle here - the trigger already
     	// announced itself, and this can fire every attack tick a mob still tries (even though
     	// onESetTarget/the untarget sweep in triggerGhostlySpiritForm mean that should be rare).
-    	if (event.getEntity() instanceof Player spiritPlayer && spiritPlayer.hasEffect(FUREffectRegistry.SPIRIT_FORM.get())) {
+    	// The void and /kill still get through, or the wearer would be stuck.
+    	if (event.getEntity() instanceof Player spiritPlayer && spiritPlayer.hasEffect(FUREffectRegistry.SPIRIT_FORM.get())
+    			&& !event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
     		event.setCanceled(true);
     		return;
     	}
@@ -627,7 +594,7 @@ public class FURServerEvents {
 	    //int Armor_Swine_lvl = 0;
 
     	if (event.getEntity().hasEffect(FUREffectRegistry.SOILED.get()) &&
-    			!FUREffectRegistry.SOILED.get().getCurativeItems().contains(event.getItem()) &&
+    			FUREffectRegistry.SOILED.get().getCurativeItems().stream().noneMatch(cure -> ItemStack.isSameItem(cure, event.getItem())) &&
     			(event.getItem().isEdible() || event.getItem().getItem() instanceof PotionItem)) {
     		event.setCanceled(true);
     	}
@@ -669,7 +636,7 @@ public class FURServerEvents {
 			return;
 		}
 
-		if (!(event.getEntity() instanceof Player player) || player.level().isClientSide() || player.getRandom().nextInt(1000) > FURConfig.pSpawnRate_DeathMimic.get()) {
+		if (!(event.getEntity() instanceof Player player) || !(player.level() instanceof ServerLevel serverLevel) || player.getRandom().nextInt(1000) >= FURConfig.pSpawnRate_DeathMimic.get()) {
 			return;
 		}
 
@@ -695,8 +662,16 @@ public class FURServerEvents {
 			player.level().addFreshEntity(areaeffectcloudentity);
 			
 			MimicEntity Mimic = FUREntityRegistry.MIMIC.get().create(player.level());
+			if (Mimic == null) {
+				return;
+			}
+
+			Mimic.moveTo(spawn.getX() + 0.5D, spawn.getY(), spawn.getZ() + 0.5D, 0.0F, 0.0F);
+			Mimic.finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(spawn), MobSpawnType.EVENT, null, (CompoundTag)null);
+			// finalizeSpawn stocks it with chest loot, which dying repeatedly would turn into free treasure.
+			Mimic.inventory.clearContent();
 			Mimic.setPersistenceRequired();
-			Mimic.moveTo(spawn.getX(), spawn.getY(), spawn.getZ(), 0.0F, 0.0F);							
+			serverLevel.addFreshEntity(Mimic);
 			Mimic.playAmbientSound();
 		}
 	}
@@ -1047,14 +1022,27 @@ public class FURServerEvents {
         	}
 
         	if (entity instanceof Mob mob && mob.getMobType().equals(MobType.ARTHROPOD) && newTarget.hasEffect(FUREffectRegistry.CHARMING_PHEROMONE.get())) {
-        		mob.setTarget(null);
+        		denyTarget(event);
         		mob.getNavigation().moveTo(newTarget.getX(), newTarget.getY(), newTarget.getZ(), mob.getMoveControl().getSpeedModifier());
         	}
         }
         
         // Passive
         if (newTarget != null && entity instanceof PathfinderMob mob && SkeletonKingCrownItem.isEligible(mob) && SkeletonKingCrownItem.isWearingCrown(newTarget)) {
-        	mob.setTarget(null);
+        	denyTarget(event);
+        }
+    }
+
+    /**
+     * Makes the mob drop its target instead of just keeping the previous one. Calling
+     * {@code setTarget(null)} from the event does nothing: the pending target is applied right after.
+     * Brain-driven mobs can't store an empty target, so for them the attempt is refused.
+     */
+    private static void denyTarget(LivingChangeTargetEvent event) {
+        if (event.getTargetType() == LivingChangeTargetEvent.LivingTargetType.MOB_TARGET) {
+        	event.setNewTarget(null);
+        } else {
+        	event.setCanceled(true);
         }
     }
 
@@ -1421,14 +1409,18 @@ public class FURServerEvents {
 
     @SubscribeEvent
     public void onELightning(EntityStruckByLightningEvent event) {
-    	if (event.getEntity().level().getDifficulty() != Difficulty.PEACEFUL && event.getEntity() instanceof Bee bee && bee.getRandom().nextInt(100) < FURConfig.pBeeConvertRate_Vespa.get()) {
-            VespaEntity entity = FUREntityRegistry.VESPA.get().create(event.getEntity().level());
-            entity.finalizeSpawn((ServerLevel)event.getEntity().level(), event.getEntity().level().getCurrentDifficultyAt(entity.blockPosition()), MobSpawnType.CONVERSION, null, (CompoundTag)null);
-            entity.moveTo(event.getEntity().blockPosition(), 0.0F, 0.0F);
+    	if (event.getEntity().level() instanceof ServerLevel serverLevel && serverLevel.getDifficulty() != Difficulty.PEACEFUL && event.getEntity() instanceof Bee bee && bee.getRandom().nextInt(100) < FURConfig.pBeeConvertRate_Vespa.get()) {
+            VespaEntity entity = FUREntityRegistry.VESPA.get().create(serverLevel);
+            if (entity == null) {
+            	return;
+            }
+
+            entity.moveTo(bee.blockPosition(), 0.0F, 0.0F);
+            entity.finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(bee.blockPosition()), MobSpawnType.CONVERSION, null, (CompoundTag)null);
             entity.setSkin(1);
             entity.setPersistenceRequired();
-            event.getEntity().level().addFreshEntity(entity);
-            event.getEntity().discard();
+            serverLevel.addFreshEntity(entity);
+            bee.discard();
     	}
     }
     
@@ -1506,17 +1498,30 @@ public class FURServerEvents {
         if (!(source instanceof FURMultiNoiseBiomeSourceAccessor noiseAccessor)) return;
         noiseAccessor.fur_setWorldSeed(serverLevel.getSeed());
         noiseAccessor.fur_setDimension(serverLevel.dimension());
-        serverLevel.registryAccess().registry(net.minecraft.core.registries.Registries.BIOME).ifPresent(reg ->
-            reg.getHolder(com.Fishmod.fur.init.FURBiomesRegistry.LUMINOUS_UNDERGROVE).ifPresent(holder -> {
-                noiseAccessor.fur_setLuminousHolder(holder);
-                if (source instanceof FURBiomeSourceAccessor accessor) {
-                    java.util.Map<net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome>, net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>> map = new java.util.HashMap<>();
-                    map.put(com.Fishmod.fur.init.FURBiomesRegistry.LUMINOUS_UNDERGROVE, holder);
-                    accessor.fur_setResourceKeyMap(map);
-                    accessor.fur_expandBiomesWith(java.util.Set.of(holder));
-                }
-            })
-        );
+        net.minecraft.core.Registry<net.minecraft.world.level.biome.Biome> biomes = serverLevel.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME);
+        java.util.Set<net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>> added = new java.util.HashSet<>();
+        biomes.getHolder(com.Fishmod.fur.init.FURBiomesRegistry.LUMINOUS_UNDERGROVE).ifPresent(holder -> {
+            noiseAccessor.fur_setLuminousHolder(holder);
+            added.add(holder);
+        });
+        biomes.getHolder(com.Fishmod.fur.init.FURBiomesRegistry.CARRION_HOLLOW).ifPresent(holder -> {
+            noiseAccessor.fur_setCarrionHollowHolder(holder);
+            added.add(holder);
+        });
+        // Without this the chunk generator drops every feature of these biomes, and /locate can't find them.
+        if (source instanceof FURBiomeSourceAccessor accessor) {
+            accessor.fur_expandBiomesWith(added);
+        }
+    }
+
+    @SubscribeEvent
+    public void onRegisterCommands(net.minecraftforge.event.RegisterCommandsEvent event) {
+        com.Fishmod.fur.command.FURCommands.register(event.getDispatcher());
+    }
+
+    @SubscribeEvent
+    public void onPotentialSpawns(net.minecraftforge.event.level.LevelEvent.PotentialSpawns event) {
+        com.Fishmod.fur.worldgen.FURStructureModifier.addPotentialSpawns(event);
     }
 
     @SubscribeEvent

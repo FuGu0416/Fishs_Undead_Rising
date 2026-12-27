@@ -44,12 +44,10 @@ import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.animal.AbstractSchoolingFish;
 import net.minecraft.world.entity.animal.WaterAnimal;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
@@ -71,7 +69,7 @@ public class SwarmerEntity extends AbstractSchoolingFish implements GeoEntity {
 	
 	protected static final EntityDataAccessor<Byte> DATA_FLAGS_ID = SynchedEntityData.defineId(SwarmerEntity.class, EntityDataSerializers.BYTE);
 	private static final EntityDataAccessor<Integer> SKIN_TYPE = SynchedEntityData.defineId(SwarmerEntity.class, EntityDataSerializers.INT);
-	private static final UUID SPEED_BOOST_UUID = UUID.fromString("7107DE5E-7CE8-4030-940E-514C1F160890");
+	private static final UUID SPEED_BOOST_UUID = UUID.fromString("F3C81A95-6B07-4D2E-9A48-0E5D7C1B62AF");
 	
     private static final RawAnimation SWIM = RawAnimation.begin().thenPlay("swarmer.model.swimming");
     private static final RawAnimation LAND = RawAnimation.begin().thenPlay("swarmer.model.onland");
@@ -93,11 +91,15 @@ public class SwarmerEntity extends AbstractSchoolingFish implements GeoEntity {
     protected void registerGoals() {
         super.registerGoals();
         this.goalSelector.addGoal(1, new AIPiranhaLeapAtTarget(this, 0.6F));
-        this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.0D, true));      
+        this.goalSelector.addGoal(2, this.meleeGoal());      
         this.goalSelector.addGoal(4, new RandomSwimmingGoal(this, 1.0D, 10));
         this.applyEntityAI();
 	}
     
+    protected MeleeAttackGoal meleeGoal() {
+    	return new MeleeAttackGoal(this, 1.0D, true);
+    }
+
     protected void applyEntityAI() {
     	this.targetSelector.addGoal(1, new HurtByTargetGoal(this).setAlertOthers());
     	this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<Player>(this, Player.class, 10, true, false, (target) -> {
@@ -106,7 +108,7 @@ public class SwarmerEntity extends AbstractSchoolingFish implements GeoEntity {
     	this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<LivingEntity>(this, LivingEntity.class, 10, true, false, (target) -> {
     		return !this.requiresCustomPersistence() && target instanceof LivingEntity && ((LivingEntity)target).attackable() && target.getType().is(FUREntityTypeTagsProvider.SWARMER_TARGETS) && ((LivingEntity)target).getHealth() < ((LivingEntity)target).getMaxHealth();
     	}));
-    	this.targetSelector.addGoal(5, new EntityAIPickupMeat<>(this, ItemEntity.class, true));
+    	this.targetSelector.addGoal(5, new EntityAIPickupMeat(this, true));
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -127,17 +129,8 @@ public class SwarmerEntity extends AbstractSchoolingFish implements GeoEntity {
        return 2;
     }
     
-    public static boolean isDarkEnoughToSpawn(ServerLevelAccessor level, BlockPos pos, RandomSource random) {
-        if (level.getBrightness(LightLayer.SKY, pos) > random.nextInt(32)) {
-           return false;
-        } else {
-           int i = level.getLevel().isThundering() ? level.getMaxLocalRawBrightness(pos, 10) : level.getMaxLocalRawBrightness(pos);
-           return i <= random.nextInt(8);
-        }
-	}
-    
     public static boolean checkSwarmerSpawnRules(EntityType<? extends SwarmerEntity> entityType, ServerLevelAccessor level, MobSpawnType spawnType, BlockPos pos, RandomSource random) {
-        return isDarkEnoughToSpawn(level, pos, random) && WaterAnimal.checkSurfaceWaterAnimalSpawnRules(entityType, level, spawnType, pos, random) && level.getDifficulty() != Difficulty.PEACEFUL;
+        return UndeadFishEntity.isDarkEnoughToSpawn(level, pos, random) && WaterAnimal.checkSurfaceWaterAnimalSpawnRules(entityType, level, spawnType, pos, random) && level.getDifficulty() != Difficulty.PEACEFUL;
     }
 
     /**
@@ -148,7 +141,7 @@ public class SwarmerEntity extends AbstractSchoolingFish implements GeoEntity {
      * Lamprey's existing surface-water spawning elsewhere is unaffected.
      */
     public static boolean checkDeepWaterSpawnRules(EntityType<? extends SwarmerEntity> entityType, ServerLevelAccessor level, MobSpawnType spawnType, BlockPos pos, RandomSource random) {
-        return isDarkEnoughToSpawn(level, pos, random)
+        return UndeadFishEntity.isDarkEnoughToSpawn(level, pos, random)
                 && level.getFluidState(pos.below()).is(FluidTags.WATER)
                 && level.getBlockState(pos.above()).is(Blocks.WATER)
                 && level.getDifficulty() != Difficulty.PEACEFUL;

@@ -36,16 +36,24 @@ public class FlareflyPollinateGoal extends Goal {
 	private static final int MIN_PERCH_TICKS = 40;   // 2s
 	private static final int MAX_PERCH_TICKS = 100;  // 5s
 	private static final float POLLINATE_CHANCE = 0.1F;
+	/** Give up on a target that can't be reached within this many ticks. */
+	private static final int APPROACH_TIMEOUT_TICKS = 200;
 
 	private final FlareflyEntity flarefly;
 	private BlockPos targetPos = BlockPos.ZERO;
 	private int perchTicks;
 	private int perchDuration;
+	private int approachTicks;
 	private int cooldown;
 
 	public FlareflyPollinateGoal(FlareflyEntity flarefly) {
 		this.flarefly = flarefly;
 		this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
+	}
+
+	@Override
+	public boolean requiresUpdateEveryTick() {
+		return true;
 	}
 
 	@Override
@@ -67,12 +75,13 @@ public class FlareflyPollinateGoal extends Goal {
 
 	@Override
 	public boolean canContinueToUse() {
-		return this.perchTicks < this.perchDuration && isValidTarget(this.flarefly.level(), this.targetPos);
+		return this.perchTicks < this.perchDuration && this.approachTicks < APPROACH_TIMEOUT_TICKS && isValidTarget(this.flarefly.level(), this.targetPos);
 	}
 
 	@Override
 	public void start() {
 		this.perchTicks = 0;
+		this.approachTicks = 0;
 		this.perchDuration = MIN_PERCH_TICKS + this.flarefly.getRandom().nextInt(MAX_PERCH_TICKS - MIN_PERCH_TICKS + 1);
 		this.moveToTarget();
 	}
@@ -90,6 +99,7 @@ public class FlareflyPollinateGoal extends Goal {
 				10.0F, this.flarefly.getMaxHeadXRot());
 
 		if (this.flarefly.distanceToSqr(this.targetPos.getX() + 0.5D, this.targetPos.getY() + 0.5D, this.targetPos.getZ() + 0.5D) > 1.5D) {
+			++this.approachTicks;
 			if (this.flarefly.getNavigation().isDone()) {
 				this.moveToTarget();
 			}

@@ -58,15 +58,18 @@ public class BeelzebubModel extends GeoModel<BeelzebubEntity> {
         // double-render, so this scales the abdomen bone itself instead -- one pose, inherited by every
         // render-layer pass (see LayerBeelzebubGland) exactly like 1.16.5's shared renderToBuffer did.
         // The nudge is converted from 1.16.5's raw block-space PoseStack.translate to GeckoLib's
-        // pixel-space bone position (x16): (-3.2, -0.8) on Y/Z.
+        // pixel-space bone position (x16): (-3.2, -0.8) on Y/Z. Set outright, since no clip moves this
+        // bone and GeckoLib keeps what is set here from frame to frame.
         CoreGeoBone abdomen = getAnimationProcessor().getBone("UAbdomen1");
         if (abdomen != null) {
             if (animatable.canHarvest()) {
                 abdomen.updateScale(1.05F, 1.3F, 1.05F);
-                abdomen.setPosY(abdomen.getPosY() - 3.2F);
-                abdomen.setPosZ(abdomen.getPosZ() - 0.8F);
+                abdomen.setPosY(-3.2F);
+                abdomen.setPosZ(-0.8F);
             } else {
                 abdomen.updateScale(1.0F, 1.0F, 1.0F);
+                abdomen.setPosY(0.0F);
+                abdomen.setPosZ(0.0F);
             }
         }
     }

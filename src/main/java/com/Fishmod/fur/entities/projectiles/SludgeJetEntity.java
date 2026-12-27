@@ -55,7 +55,7 @@ public class SludgeJetEntity extends EnchantableFireBallEntity {
 			this.setDamage((float) shooter.getAttributeValue(Attributes.ATTACK_DAMAGE));
 
 			if (victim.hurt(this.damageSources().indirectMagic(this, shooter), this.getDamage())) {
-				int local_difficulty = (int) this.level().getCurrentDifficultyAt(this.blockPosition()).getEffectiveDifficulty();
+				int local_difficulty = Math.max(1, (int) this.level().getCurrentDifficultyAt(this.blockPosition()).getEffectiveDifficulty());
 				victim.addEffect(new MobEffectInstance(FUREffectRegistry.SPOREROT.get(), 4 * 20 * local_difficulty, 3));
 				this.doEnchantDamageEffects(shooter, victim);
 			}

@@ -6,8 +6,11 @@ import com.Fishmod.fur.init.FURBiomesRegistry;
 import net.minecraft.client.Camera;
 import net.minecraft.util.CubicSampler;
 import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ViewportEvent;
@@ -71,9 +74,19 @@ public class FURFogHandler {
         return w;
     }
 
+    /** Water, lava, powder snow, Blindness and Darkness bring their own fog, which the biome must not thin out. */
+    private static boolean hasStrongerFog(Camera camera) {
+        return camera.getFluidInCamera() != FogType.NONE
+                || (camera.getEntity() instanceof LivingEntity living
+                        && (living.hasEffect(MobEffects.BLINDNESS) || living.hasEffect(MobEffects.DARKNESS)));
+    }
+
     /** Pull the fog in toward near 4 / far 48, eased by the biome weight. Must be cancelled to apply. */
     @SubscribeEvent
     public static void onRenderFog(ViewportEvent.RenderFog event) {
+        if (hasStrongerFog(event.getCamera())) {
+            return;
+        }
         double w = undergroveWeight(event.getCamera());
         if (w <= 0.0D) {
             return;
@@ -86,6 +99,9 @@ public class FURFogHandler {
     /** Tint the fog dark teal #0B1E24 (0.043, 0.118, 0.141), eased from vanilla's computed colour by the biome weight. */
     @SubscribeEvent
     public static void onFogColor(ViewportEvent.ComputeFogColor event) {
+        if (hasStrongerFog(event.getCamera())) {
+            return;
+        }
         double w = undergroveWeight(event.getCamera());
         if (w <= 0.0D) {
             return;

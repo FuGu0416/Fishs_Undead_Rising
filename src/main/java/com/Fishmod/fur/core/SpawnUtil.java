@@ -25,6 +25,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.food.FoodProperties;
@@ -37,7 +38,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 
 public class SpawnUtil {	
 	public static boolean isDay(Level level) {
-		return level.getDayTime() <= 12000;
+		return level.getDayTime() % 24000L <= 12000L;
 	}
 	
 	public static boolean isAllowedDimension(String dimensionIn) {
@@ -123,9 +124,9 @@ public class SpawnUtil {
         int dz = pos.getZ();
         BlockPos.MutableBlockPos mp = new BlockPos.MutableBlockPos();
 
-        for (int i = dx - r; i < dx + r; i++)
-        	for (int j = dy - r; j < dy + r; j++)
-        		for (int k = dz - r; k < dz + r; k++)
+        for (int i = dx - r; i <= dx + r; i++)
+        	for (int j = dy - r; j <= dy + r; j++)
+        		for (int k = dz - r; k <= dz + r; k++)
         			if (level.getBlockState(mp.set(i, j, k)).getBlock().equals(BlockIn))
                 		return mp.immutable();
 
@@ -193,6 +194,36 @@ public class SpawnUtil {
 		}
 
 		return null;
+	}
+	
+	/**
+	 * Same as {@link #trySpawnEntity(EntityType, ServerLevel, BlockPos)}, but falls back to {@code pos} itself when
+	 * there is no solid ground nearby (mid-air, in water...). For metamorphoses, where failing would lose the animal.
+	 */
+	@Nullable
+	public static <T extends LivingEntity> T spawnEntityNearOrAt(EntityType<T> entityIn, ServerLevel worldIn, BlockPos pos) {
+		T entity = trySpawnEntity(entityIn, worldIn, pos);
+		return entity != null ? entity : entityIn.spawn(worldIn, pos, MobSpawnType.MOB_SUMMONED);
+	}
+
+	/**
+	 * Whether area damage caused by {@code source} should spare {@code target}: itself, its team, its
+	 * riders/mount, its own owner, its minions, and anything else belonging to the same owner.
+	 */
+	public static boolean isFriendlyTo(@Nullable LivingEntity source, LivingEntity target) {
+		if (source == null) {
+			return false;
+		}
+
+		if (source == target || source.isAlliedTo(target) || source.getRootVehicle() == target.getRootVehicle()) {
+			return true;
+		}
+
+		UUID sourceOwner = source instanceof OwnableEntity ownable ? ownable.getOwnerUUID() : null;
+		UUID targetOwner = target instanceof OwnableEntity ownable ? ownable.getOwnerUUID() : null;
+
+		return source.getUUID().equals(targetOwner)
+				|| (sourceOwner != null && (sourceOwner.equals(target.getUUID()) || sourceOwner.equals(targetOwner)));
 	}
 	
 	public static double clamp(double input, double min, double max) {
@@ -267,7 +298,7 @@ public class SpawnUtil {
 		double speedRadius = radius * 0.06D;
 
 		for (double i = 0.0D; i < NumberofParticles; i++) {
-			float angle = (float)(i / NumberofParticles * 360.0f);
+			double angle = i / NumberofParticles * Math.PI * 2.0D;
 			double vx = speedRadius * Math.sin(angle);
             double vz = speedRadius * Math.cos(angle);
 

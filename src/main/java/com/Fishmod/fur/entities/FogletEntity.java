@@ -126,11 +126,6 @@ public class FogletEntity extends Monster implements GeoEntity {
     	return (((Byte)this.getEntityData().get(CASTING)).byteValue() & 1) != 0;
     }
     
-    @OnlyIn(Dist.CLIENT)
-    public boolean isSpellcastingC() {
-    	return (((Byte)this.getEntityData().get(CASTING)).byteValue() & 1) != 0;
-    }
-    
     protected int getSpellTicks() {
         return this.spellTicks;
     }
@@ -320,6 +315,13 @@ public class FogletEntity extends Monster implements GeoEntity {
     public class AIUseSpell extends Goal {
         protected int spellWarmup;
         protected int spellCooldown;
+
+        /** Keeps the warmup in real ticks (goals otherwise only tick every other game tick). */
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
 
         /**
          * Returns whether the EntityAIBase should begin execution.

@@ -24,17 +24,15 @@ public class MycelialTendrilsBlock extends BushBlock {
 
 	@Override
 	public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean isMoving) {
-		level.setBlock(pos, state.setValue(VARIANT, level.random.nextInt(2)), 3);
+		if (!level.isClientSide() && !oldState.is(this)) {
+			level.setBlock(pos, state.setValue(VARIANT, level.random.nextInt(2)), 3);
+		}
 	}
 
 	public VoxelShape getShape(BlockState state, BlockGetter getter, BlockPos pos, CollisionContext context) {
 		return SHAPE;
 	}
 
-	protected boolean mayPlaceOn(BlockState state, BlockGetter getter, BlockPos pos) {
-		return super.mayPlaceOn(state, getter, pos);
-	}
-	
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(VARIANT);

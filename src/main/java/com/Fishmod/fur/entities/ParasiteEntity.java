@@ -182,13 +182,15 @@ public class ParasiteEntity extends Spider implements GeoEntity {
         if (this.attachCooldown > 0) {
             this.attachCooldown--;
         }
-        this.handleLifespanAndEvolution();
+        if (this.level() instanceof ServerLevel server && this.isAlive()) {
+            this.handleLifespanAndEvolution(server);
+        }
         this.handleRidingEffects();
         this.updateAttachedBlockDirection();
         super.tick();
     }
 
-    private void handleLifespanAndEvolution() {
+    private void handleLifespanAndEvolution(ServerLevel server) {
         if (this.lifespawn > 0) {
             if (this.getVehicle() == null) {
                 this.lifespawn--;
@@ -198,41 +200,31 @@ public class ParasiteEntity extends Spider implements GeoEntity {
         int skin = this.getSkin();
         boolean summoned = this.isSummoned();
         if (!summoned && skin == 2 && (this.random.nextInt(100) < FURConfig.pEvolveRate_Vespa.get() || this.isTame())) {
-        	this.tryEvolveToCocoon(skin);
+        	this.tryEvolveToCocoon(server, skin);
         } else if (!summoned && skin == 3 && this.isTame()) {
-        	this.tryEvolveToCocoon(skin);
+        	this.tryEvolveToCocoon(server, skin);
         } else {
             this.kill();
         }
     }
 
-    private void tryEvolveToCocoon(int skinType) {
+    private void tryEvolveToCocoon(ServerLevel server, int skinType) {
         double range = this.getAttributeValue(Attributes.FOLLOW_RANGE);
         List<Player> players = this.level().getEntitiesOfClass(Player.class, this.getBoundingBox().inflate(range));
 
         if (!players.isEmpty() || this.isTame()) {
-            this.lifespawn = 5 * 20;
+            EntityType<CocoonEntity> cocoonType = skinType == 2 ? FUREntityRegistry.COCOON.get() : FUREntityRegistry.BEELZEBUBPUPA.get();
+            CocoonEntity pupa = SpawnUtil.spawnEntityNearOrAt(cocoonType, server, this.blockPosition());
 
-            if (this.level() instanceof ServerLevel server) {
-                this.playSound(FURSoundRegistry.PARASITE_WEAVE.get(), 1.0F, 1.0F);
-                CocoonEntity pupa = null;
-                
-                if (skinType == 2) {
-                	pupa = SpawnUtil.trySpawnEntity(FUREntityRegistry.COCOON.get(), server, this.blockPosition());
-                } else if (skinType == 3) {
-                	pupa = SpawnUtil.trySpawnEntity(FUREntityRegistry.BEELZEBUBPUPA.get(), server, this.blockPosition());
-                }
-
-                if (pupa != null) {
-                    if (skinType == 2) {
-                        pupa.setSkin(0);
-                    }
-                    if (this.isTame() && this.getOwner() instanceof Player) {
-                        pupa.tame((Player) this.getOwner());
-                        pupa.setCustomName(this.getCustomName());
-                    }
-                }
+            if (pupa == null) {
+                this.lifespawn = 5 * 20; // try again later
+                return;
             }
+
+            pupa.setSkin(0);
+            pupa.setCustomName(this.getCustomName());
+            pupa.inheritOwner(this.getOwnerUUID());
+            pupa.playSound(FURSoundRegistry.PARASITE_WEAVE.get(), 1.0F, 1.0F);
             this.discard();
         } else {
             this.kill();
@@ -446,6 +438,10 @@ public class ParasiteEntity extends Spider implements GeoEntity {
         UUID uuid;
         
         this.setSkin(compound.getInt("Variant"));
+        this.setSummoned(compound.getBoolean("Summoned"));
+        if (compound.contains("Lifespan", 99)) {
+        	this.lifespawn = compound.getInt("Lifespan");
+        }
         
         if (compound.hasUUID("Owner")) {
            uuid = compound.getUUID("Owner");
@@ -472,6 +468,8 @@ public class ParasiteEntity extends Spider implements GeoEntity {
     public void addAdditionalSaveData(CompoundTag compound) {
         super.addAdditionalSaveData(compound);
         compound.putInt("Variant", getSkin());
+        compound.putBoolean("Summoned", this.isSummoned());
+        compound.putInt("Lifespan", this.lifespawn);
         
         UUID ownerUUID = this.getOwnerUUID();
         if (ownerUUID != null) {

@@ -4,9 +4,6 @@ import java.util.EnumSet;
 
 import javax.annotation.Nullable;
 
-import com.Fishmod.fur.core.SpawnUtil;
-
-import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.util.AirAndWaterRandomPos;
@@ -30,14 +27,6 @@ public class FloatingMoveRandomGoal extends Goal {
 	}
 
 	public void start() {
-        BlockPos blockpos = this.mob.blockPosition();
-        int groundHeight = SpawnUtil.getHeight(this.mob).getY();
-        int y = this.mob.getRandom().nextInt(11) - 5;
-
-        if (groundHeight > 0) {
-        	y = Math.min(groundHeight + 4 - blockpos.getY(), y);
-        }
-        
         for(int i = 0; i < 3; ++i) {
         	Vec3 vector3d = this.findPos();
         	if (vector3d != null) {

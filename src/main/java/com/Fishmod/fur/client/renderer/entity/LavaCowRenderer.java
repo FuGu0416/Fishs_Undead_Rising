@@ -16,10 +16,6 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 public class LavaCowRenderer extends MobRenderer<LavaCowEntity, CowModel<LavaCowEntity>>  {
 	private static final ResourceLocation TEXTURES_EYE = new ResourceLocation(mod_LavaCow.MODID, "textures/mobs/moogma/moogma_glowmask.png");
 	private static final ResourceLocation TEXTURES = new ResourceLocation(mod_LavaCow.MODID, "textures/mobs/moogma/moogma.png");
-	
-	static{
-        System.out.println(TEXTURES.getPath());
-    }
 
     public LavaCowRenderer(EntityRendererProvider.Context rendermanagerIn) {
         super(rendermanagerIn, new CowModel<LavaCowEntity>(rendermanagerIn.bakeLayer(ModelLayers.COW)), 0.7F);

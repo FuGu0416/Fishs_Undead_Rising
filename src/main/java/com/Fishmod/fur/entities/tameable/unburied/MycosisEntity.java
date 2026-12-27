@@ -1,13 +1,12 @@
 package com.Fishmod.fur.entities.tameable.unburied;
 
-import java.util.List;
-import java.util.Random;
 import javax.annotation.Nullable;
 
 import org.joml.Vector3f;
 
 import com.Fishmod.fur.mod_LavaCow;
 import com.Fishmod.fur.config.FURConfig;
+import com.Fishmod.fur.core.SpawnUtil;
 import com.Fishmod.fur.entities.tameable.FURTameableEntity;
 import com.Fishmod.fur.init.FURBiomesRegistry;
 import com.Fishmod.fur.init.FURBlockRegistry;
@@ -27,6 +26,7 @@ import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -90,15 +90,7 @@ public class MycosisEntity extends UnburiedEntity {
         }
         return FURTameableEntity.checkMonsterSpawnRules(entityTypeIn, level, spawnType, pos, randomSource);
     }
-    
-    protected boolean convertsInWater() {
-        return false;
-    }
-    
-    protected boolean supportsBreakDoorGoal() {
-        return true;
-    }
-    
+
     @Override
     public double getMyRidingOffset() {
         return this.isBaby() ? 0.0D : -0.25D;
@@ -110,27 +102,25 @@ public class MycosisEntity extends UnburiedEntity {
     public void tick() {
     	super.tick();
 
-    	if (!this.isSheared()) {
-	    	List<LivingEntity> list = this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(2.0D));
+    	if (!this.level().isClientSide() && !this.isSheared() && this.tickCount % 10 == 0) {
+    		MobEffect effect = this.getSkin() == 2 ? FUREffectRegistry.SPOREROT.get() : MobEffects.POISON;
+    		int duration = 2 * 20 * Math.max(1, (int)this.level().getCurrentDifficultyAt(this.blockPosition()).getEffectiveDifficulty());
 
-	    	for (LivingEntity entity1 : list) {
-	    		if (!this.isOwnedBy(entity1)) {
-	    			float local_difficulty = this.level().getCurrentDifficultyAt(this.blockPosition()).getEffectiveDifficulty();
+    		for (LivingEntity target : this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(2.0D))) {
+    			MobEffectInstance active = target.getEffect(effect);
 
-	    			MobEffect effect = this.getSkin() == 2 ? FUREffectRegistry.SPOREROT.get() : MobEffects.POISON;
-	    			// Re-applied every tick, same as Salamander topping up its rider's Fire Resistance:
-	    			// a short duration continuously refreshed while in range, with a normal (non-ambient)
-	    			// icon — not the translucent "aura"/beacon-style border ambient=true would show.
-	    			entity1.addEffect(new MobEffectInstance(effect, 2 * 20 * (int)local_difficulty, 0, false, false, true));
-	    		}
-	    	}
+    			// Only topped up once it is about to run out: Poison deals its damage on fixed points of
+    			// the remaining duration, so resetting the timer constantly would keep it from ever hurting.
+    			if (!SpawnUtil.isFriendlyTo(this, target) && (active == null || active.getDuration() <= 10)) {
+    				target.addEffect(new MobEffectInstance(effect, duration, 0, false, false, true));
+    			}
+    		}
     	}
-
-        if (this.tickCount % 10 == 0 && this.level().isClientSide) {
-        	this.level().addParticle(new DustParticleOptions(SPORE_COLOR[this.getSkin() - 1], 0.6F),
-        			this.getX() + (double)(new Random().nextFloat() * this.getBbWidth() * 2.0F) - (double)this.getBbWidth(),
-        			this.getY() + (double)(new Random().nextFloat() * this.getBbHeight()),
-        			this.getZ() + (double)(new Random().nextFloat() * this.getBbWidth() * 2.0F) - (double)this.getBbWidth(), 0.0D, 0.0D, 0.0D);
+if (this.tickCount % 10 == 0 && this.level().isClientSide) {
+        	this.level().addParticle(new DustParticleOptions(SPORE_COLOR[Mth.clamp(this.getSkin() - 1, 0, SPORE_COLOR.length - 1)], 0.6F),
+        			this.getX() + (double)(this.getRandom().nextFloat() * this.getBbWidth() * 2.0F) - (double)this.getBbWidth(),
+        			this.getY() + (double)(this.getRandom().nextFloat() * this.getBbHeight()),
+        			this.getZ() + (double)(this.getRandom().nextFloat() * this.getBbWidth() * 2.0F) - (double)this.getBbWidth(), 0.0D, 0.0D, 0.0D);
         }
     }
     
@@ -174,10 +164,10 @@ public class MycosisEntity extends UnburiedEntity {
         entityareaeffectcloud.setRadiusPerTick(-entityareaeffectcloud.getRadius() / (float)entityareaeffectcloud.getDuration());
         if (this.getSkin() == 2) {
         	entityareaeffectcloud.setPotion(FUREffectRegistry.SPOREROT_POTION.get());
-        	entityareaeffectcloud.addEffect(new MobEffectInstance(FUREffectRegistry.SPOREROT.get(), 2 * 20 * (int)local_difficulty, 0));
+        	entityareaeffectcloud.addEffect(new MobEffectInstance(FUREffectRegistry.SPOREROT.get(), 2 * 20 * Math.max(1, (int)local_difficulty), 0));
         } else {
         	entityareaeffectcloud.setPotion(Potions.POISON);
-        	entityareaeffectcloud.addEffect(new MobEffectInstance(MobEffects.POISON, 2 * 20 * (int)local_difficulty, 0));
+        	entityareaeffectcloud.addEffect(new MobEffectInstance(MobEffects.POISON, 2 * 20 * Math.max(1, (int)local_difficulty), 0));
         }
 
         EntityIn.level().addFreshEntity(entityareaeffectcloud);

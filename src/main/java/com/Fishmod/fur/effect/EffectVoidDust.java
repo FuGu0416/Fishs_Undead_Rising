@@ -25,21 +25,26 @@ public class EffectVoidDust extends MobEffect {
     	double d1 = entityLivingBaseIn.getY();
     	double d2 = entityLivingBaseIn.getZ();
     	Level level = entityLivingBaseIn.level();
+
+    	if (level.isClientSide()) {
+    		return;
+    	}
          
     	for(int i = 0; i < 16; ++i) {
             double d3 = d0 + (entityLivingBaseIn.getRandom().nextDouble() - 0.5D) * 16.0D;
-            double d4 = Mth.clamp(d1 + (double)(entityLivingBaseIn.getRandom().nextInt(16) - 8), 0.0D, (double)(level.getHeight() - 1));
+            double d4 = Mth.clamp(d1 + (double)(entityLivingBaseIn.getRandom().nextInt(16) - 8), (double)level.getMinBuildHeight(), (double)(level.getMinBuildHeight() + level.dimensionType().logicalHeight() - 1));
             double d5 = d2 + (entityLivingBaseIn.getRandom().nextDouble() - 0.5D) * 16.0D;
             
+            Vec3 vec3 = entityLivingBaseIn.position();
+            net.minecraftforge.event.entity.EntityTeleportEvent.ChorusFruit event = net.minecraftforge.event.ForgeEventFactory.onChorusFruitTeleport(entityLivingBaseIn, d3, d4, d5);
+            if (event.isCanceled()) return;
+
             if (entityLivingBaseIn.isPassenger()) {
             	entityLivingBaseIn.stopRiding();
             }
-            
-            Vec3 vec3 = entityLivingBaseIn.position();
-            level.gameEvent(GameEvent.TELEPORT, vec3, GameEvent.Context.of(entityLivingBaseIn));
-            net.minecraftforge.event.entity.EntityTeleportEvent.ChorusFruit event = net.minecraftforge.event.ForgeEventFactory.onChorusFruitTeleport(entityLivingBaseIn, d3, d4, d5);
-            if (event.isCanceled()) return;
+
             if (entityLivingBaseIn.randomTeleport(event.getTargetX(), event.getTargetY(), event.getTargetZ(), true)) {
+            	level.gameEvent(GameEvent.TELEPORT, vec3, GameEvent.Context.of(entityLivingBaseIn));
             	SoundEvent soundevent = entityLivingBaseIn instanceof Fox ? SoundEvents.FOX_TELEPORT : SoundEvents.CHORUS_FRUIT_TELEPORT;
             	level.playSound((Player)null, d0, d1, d2, soundevent, SoundSource.PLAYERS, 1.0F, 1.0F);
             	entityLivingBaseIn.playSound(soundevent, 1.0F, 1.0F);

@@ -1,13 +1,21 @@
 package com.Fishmod.fur.entities.projectiles;
 
+import com.Fishmod.fur.entities.tameable.SalamanderEntity;
+
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.Fireball;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BaseFireBlock;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.entity.IEntityAdditionalSpawnData;
 
 public class EnchantableFireBallEntity extends Fireball implements IEntityAdditionalSpawnData {
@@ -67,6 +75,45 @@ public class EnchantableFireBallEntity extends Fireball implements IEntityAdditi
 		super.onHit(result);
 		if (!this.level().isClientSide) {
 			this.discard();
+		}
+	}
+	   
+	/** Shared by the Salamander's fireballs: burn, damage, knockback and on-hit enchantments. Server only. */
+	protected void hitWithFire(Entity target, int burnSeconds) {
+		Entity owner = this.getOwner();
+
+		if (owner instanceof SalamanderEntity salamander) {
+			this.setDamage((float) salamander.getAttributeBaseValue(Attributes.ATTACK_DAMAGE));
+		}
+
+		if (target.fireImmune()) {
+			target.hurt(this.damageSources().fireball(this, owner), this.getDamage());
+		} else {
+			target.setSecondsOnFire(burnSeconds + this.flame);
+			target.hurt(this.damageSources().indirectMagic(this, owner), this.getDamage());
+		}
+
+		if (owner instanceof LivingEntity living) {
+			if (this.knockbackStrength > 0) {
+				Vec3 push = this.getDeltaMovement().multiply(1.0D, 0.0D, 1.0D).normalize().scale((double) this.knockbackStrength * 0.6D);
+				if (push.lengthSqr() > 0.0D) {
+					target.push(push.x, 0.1D, push.z);
+				}
+			}
+
+			this.doEnchantDamageEffects(living, target);
+		}
+	}
+
+	/** Sets the space in front of the hit face on fire, unless a mob shot this and mob griefing is off. Server only. */
+	protected void igniteHitBlock(BlockHitResult result) {
+		Entity owner = this.getOwner();
+
+		if (!(owner instanceof Mob) || net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(this.level(), owner)) {
+			BlockPos blockpos = result.getBlockPos().relative(result.getDirection());
+			if (this.level().isEmptyBlock(blockpos)) {
+				this.level().setBlockAndUpdate(blockpos, BaseFireBlock.getState(this.level(), blockpos));
+			}
 		}
 	}
 	   

@@ -5,6 +5,7 @@ import java.util.EnumSet;
 import javax.annotation.Nullable;
 
 import com.Fishmod.fur.config.FURConfig;
+import com.Fishmod.fur.entities.ai.CopyOwnerTargetGoal;
 import com.Fishmod.fur.core.SpawnUtil;
 import com.Fishmod.fur.init.FURBlockRegistry;
 import com.Fishmod.fur.init.FUREffectRegistry;
@@ -31,7 +32,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.MobType;
-import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -47,8 +47,6 @@ import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.OwnerHurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.OwnerHurtTargetGoal;
-import net.minecraft.world.entity.ai.goal.target.TargetGoal;
-import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameRules;
@@ -59,6 +57,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
+import net.minecraftforge.event.ForgeEventFactory;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.GeoAnimatable;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
@@ -89,7 +88,7 @@ public class ScarabEntity extends FURTameableEntity implements GeoEntity {
 	// (server for the AIBurrowingUp freeze goal, client purely to know when to release the triggered
 	// animation's hold) - same non-networked-countdown design UnburiedEntity's spellTicks already uses.
 	private static final int BURROW_UP_TICKS = 10;
-	private int attackTimer = 10;
+	
 	private int limitedLifeTicks;
 	private boolean isSmoking = false;
 	private boolean isBurrowingDown = false;
@@ -133,7 +132,7 @@ public class ScarabEntity extends FURTameableEntity implements GeoEntity {
         this.targetSelector.addGoal(1, new OwnerHurtByTargetGoal(this));
         this.targetSelector.addGoal(2, new OwnerHurtTargetGoal(this));
         this.targetSelector.addGoal(3, new HurtByTargetGoal(this));
-    	this.targetSelector.addGoal(4, new AICopyOwnerTarget(this));
+    	this.targetSelector.addGoal(4, new CopyOwnerTargetGoal(this));
     }
     
     public static AttributeSupplier.Builder createAttributes() {
@@ -235,9 +234,6 @@ public class ScarabEntity extends FURTameableEntity implements GeoEntity {
     		}
     	}
 
-    	if (this.attackTimer > 0)
-    		this.attackTimer--;
-
     	if (this.limitedLifeTicks >= 0 && this.tickCount >= this.limitedLifeTicks) {
             if (FURConfig.Show_Expire_Death_Message.get() && !this.level().isClientSide() && this.level().getGameRules().getBoolean(GameRules.RULE_SHOWDEATHMESSAGES) && this.getOwner() instanceof Player) {
                 this.getOwner().sendSystemMessage(SpawnUtil.TimeupDeathMessage(this));
@@ -259,7 +255,8 @@ public class ScarabEntity extends FURTameableEntity implements GeoEntity {
     	// (and the daySink discard countdown) while burrow_up is still playing - trigger_controller and
     	// the main controller would then show both animations at once. Wait for burrow_up to actually
     	// finish before this can even be considered.
-    	if (!this.level().isClientSide() && this.getOwner() == null) {
+    	// (Checked by UUID: getOwner() is also null while the owner is merely offline.)
+    	if (!this.level().isClientSide() && this.getOwnerUUID() == null) {
     		if (this.daySinkTimer < 0) {
     			if (this.burrowUpTicks <= 0 && this.level().isDay() && this.getTarget() == null && this.level().canSeeSky(this.blockPosition())
     					&& getInfestedReplacement(this.level().getBlockState(this.getOnPos().below()).getBlock()) != null
@@ -272,7 +269,7 @@ public class ScarabEntity extends FURTameableEntity implements GeoEntity {
     			// may have changed (mined, exploded, etc.) during the burrow_down animation.
     			BlockPos below = this.getOnPos().below();
     			Block infested = getInfestedReplacement(this.level().getBlockState(below).getBlock());
-    			if (infested != null) {
+    			if (infested != null && ForgeEventFactory.getMobGriefingEvent(this.level(), this)) {
     				this.level().setBlockAndUpdate(below, infested.defaultBlockState());
     			}
     			this.discard();
@@ -321,7 +318,6 @@ public class ScarabEntity extends FURTameableEntity implements GeoEntity {
         boolean flag = super.doHurtTarget(entityIn);
 
         if (flag) {
-        	this.attackTimer = 10;
         	this.level().broadcastEntityEvent(this, (byte)40);
         	
             if(entityIn instanceof LivingEntity) {
@@ -390,7 +386,7 @@ public class ScarabEntity extends FURTameableEntity implements GeoEntity {
 	@OnlyIn(Dist.CLIENT)
     public void handleEntityEvent(byte id) {
 		if (id == 40) {
-            this.attackTimer = 10;
+            this.triggerAnim("trigger_controller", "attack");
         } else if (id == 11) {
             this.isSmoking = true;
         } else if (id == 42) {
@@ -429,30 +425,6 @@ public class ScarabEntity extends FURTameableEntity implements GeoEntity {
         }
     }
 
-    class AICopyOwnerTarget extends TargetGoal {
-    	private final TargetingConditions copyOwnerTargeting = TargetingConditions.forNonCombat().ignoreLineOfSight().ignoreInvisibilityTesting();
-    	private LivingEntity owner = ScarabEntity.this.getOwner();
-    	
-        public AICopyOwnerTarget(PathfinderMob creature) {
-            super(creature, false);
-        }
-
-        /**
-         * Returns whether the EntityAIBase should begin execution.
-         */
-        public boolean canUse() {
-            return this.owner != null && this.owner instanceof Monster && ((Monster) this.owner).isAggressive() && this.canAttack(((Monster) this.owner).getTarget(), this.copyOwnerTargeting);
-        }
-
-        /**
-         * Execute a one shot task or start executing a continuous task
-         */
-        public void start() {
-            ScarabEntity.this.setTarget(((Monster) this.owner).getTarget());
-            super.start();
-        }
-    }
-    
     @Override
     protected SoundEvent getAmbientSound() {
         return FURSoundRegistry.SCARAB_AMBIENT.get();
@@ -481,7 +453,6 @@ public class ScarabEntity extends FURTameableEntity implements GeoEntity {
        super.readAdditionalSaveData(compound);
         this.setLimitedLife(compound.getInt("LifeTicks"));
         this.setSkin(compound.getInt("Variant"));
-    	this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(FURConfig.Scarab_Health.get() + ((float)this.weaponEnchants.getUnbreaking() * 2.0F));
     }
 
     /**

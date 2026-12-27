@@ -4,7 +4,15 @@ import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 
 public class FURItemRenderProperties implements IClientItemExtensions {
+    /** Built on first use: items are set up before the client has models to bake. */
+    private static FURItemstackRenderer renderer;
+
+    @Override
     public BlockEntityWithoutLevelRenderer getCustomRenderer() {
-        return new FURItemstackRenderer();
+        if (renderer == null) {
+            renderer = new FURItemstackRenderer();
+        }
+
+        return renderer;
     }
 }

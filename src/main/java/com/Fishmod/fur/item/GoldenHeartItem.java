@@ -104,6 +104,10 @@ public class GoldenHeartItem extends FURItem {
 	}
 
 	public static void onTick(ItemStack stack, Player player) {
+		if (player.level().isClientSide()) {
+			return;
+		}
+
 		boolean flag = false;
 		int mode = getMode(stack);
 

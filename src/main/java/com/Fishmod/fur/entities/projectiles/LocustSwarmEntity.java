@@ -1,5 +1,6 @@
 package com.Fishmod.fur.entities.projectiles;
 
+import com.Fishmod.fur.core.SpawnUtil;
 import com.Fishmod.fur.init.FURParticleRegistry;
 
 import net.minecraft.core.particles.ParticleOptions;
@@ -11,6 +12,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.AreaEffectCloud;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.Fireball;
 import net.minecraft.world.level.Level;
@@ -37,6 +39,7 @@ public class LocustSwarmEntity extends Fireball {
 
     public LocustSwarmEntity(EntityType<? extends LocustSwarmEntity> type, LivingEntity shooter, double x, double y, double z, double accelX, double accelY, double accelZ, Level worldIn) {
         super(type, x, y, z, accelX, accelY, accelZ, worldIn);
+        this.setOwner(shooter);
     }
 
     public LocustSwarmEntity(EntityType<? extends LocustSwarmEntity> type, LivingEntity shooter, double accelX, double accelY, double accelZ, Level worldIn) {
@@ -118,7 +121,7 @@ public class LocustSwarmEntity extends Fireball {
 
             if (target.hurt(this.damageSources().indirectMagic(this, owner), this.getDamage())) {
                 float local_difficulty = this.level().getCurrentDifficultyAt(this.blockPosition()).getEffectiveDifficulty();
-                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 4 * 20 * (int) local_difficulty, 4));
+                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 4 * 20 * Math.max(1, (int) local_difficulty), 4));
                 this.doEnchantDamageEffects(owner, target);
             }
 
@@ -137,20 +140,53 @@ public class LocustSwarmEntity extends Fireball {
     /**
      * Leaves a lingering swarm of locusts (visually {@link FURParticleRegistry#LOCUST_SWARM}) at the
      * impact point instead of the old "hatch a couple of Scarabs" behavior - anything that stays inside
-     * takes real, repeated damage (vanilla's instant-damage effect, reapplied on the cloud's normal
-     * interval) rather than being a one-off summon.
+     * takes real, repeated damage (see {@link LocustCloud}) rather than being a one-off summon.
      */
     private void makeLocustCloud(Vec3 pos, LivingEntity owner) {
         if (!(this.level() instanceof ServerLevel serverLevel))
             return;
 
-        AreaEffectCloud cloud = new AreaEffectCloud(serverLevel, pos.x, pos.y, pos.z);
+        AreaEffectCloud cloud = new LocustCloud(serverLevel, pos.x, pos.y, pos.z);
         cloud.setOwner(owner);
         cloud.setParticle(FURParticleRegistry.LOCUST_SWARM.get());
         cloud.setRadius(3.0F);
         cloud.setDuration(80);
-        cloud.addEffect(new MobEffectInstance(MobEffects.HARM, 1));
+        
         serverLevel.addFreshEntity(cloud);
+    }
+
+    /**
+     * Plain vanilla cloud to clients and in saves; only its server-side damage is custom. An instant-damage
+     * effect (as used before) would also hit the owner and its minions, and heal undead.
+     */
+    private static class LocustCloud extends AreaEffectCloud {
+        private static final int DAMAGE_INTERVAL = 20;
+        private static final float DAMAGE = 3.0F;
+
+        LocustCloud(Level level, double x, double y, double z) {
+            super(level, x, y, z);
+        }
+
+        @Override
+        public void tick() {
+            super.tick();
+
+            if (this.level().isClientSide() || this.isRemoved() || this.isWaiting() || this.tickCount % DAMAGE_INTERVAL != 0)
+                return;
+
+            LivingEntity owner = this.getOwner();
+            float radius = this.getRadius();
+
+            for (LivingEntity target : this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox())) {
+                double dx = target.getX() - this.getX();
+                double dz = target.getZ() - this.getZ();
+                // The tomb's other undead don't mind an undead summoner's locusts.
+                boolean fellowUndead = owner != null && owner.getMobType() == MobType.UNDEAD && target.getMobType() == MobType.UNDEAD;
+
+                if (dx * dx + dz * dz <= radius * radius && !fellowUndead && !SpawnUtil.isFriendlyTo(owner, target))
+                    target.hurt(this.damageSources().indirectMagic(this, owner), DAMAGE);
+            }
+        }
     }
 
     @Override

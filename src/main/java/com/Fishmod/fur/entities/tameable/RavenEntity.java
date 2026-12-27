@@ -31,6 +31,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
@@ -68,7 +69,6 @@ import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.FlyingAnimal;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -128,7 +128,7 @@ public class RavenEntity extends FURTameableEntity implements FlyingAnimal, GeoE
     private int ridingCooldown;
     private int moreCropTicks;
 
-    private EntityAITargetItem<ItemEntity> AITargetItem;
+    private EntityAITargetItem AITargetItem;
 
     public RavenEntity(EntityType<? extends RavenEntity> type, Level level) {
         super(type, level);
@@ -487,10 +487,12 @@ public class RavenEntity extends FURTameableEntity implements FlyingAnimal, GeoE
                 // only perform the actual transfer on the server.
                 if (!this.level().isClientSide()) {
                     player.playSound(SoundEvents.ITEM_PICKUP, 1.0F, 1.0F);
-                    if (!player.getInventory().add(this.getMainHandItem().copy())) {
-                        player.spawnAtLocation(this.getMainHandItem().copy());
+                    // Inventory#add shrinks the stack it is given, so only what didn't fit is dropped.
+                    ItemStack held = this.getMainHandItem().copy();
+                    this.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                    if (!player.getInventory().add(held)) {
+                        player.spawnAtLocation(held);
                     }
-                    this.getMainHandItem().shrink(this.getMainHandItem().getCount());
                 }
                 return InteractionResult.sidedSuccess(this.level().isClientSide());
             } else if (FURConfig.Raven_Perch.get() && player.isShiftKeyDown() && player.getPassengers().isEmpty()
@@ -634,7 +636,7 @@ public class RavenEntity extends FURTameableEntity implements FlyingAnimal, GeoE
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (this.isInvulnerableTo(source) || this.getSkin() == 2) {
+        if (this.isInvulnerableTo(source)) {
             return false;
         }
         if (this.aiSit != null) {
@@ -649,7 +651,9 @@ public class RavenEntity extends FURTameableEntity implements FlyingAnimal, GeoE
 
     @Override
     public boolean isInvulnerableTo(DamageSource source) {
-        return super.isInvulnerableTo(source) || this.isPassenger();
+        // The void and /kill still have to get through.
+        return super.isInvulnerableTo(source)
+                || ((this.isPassenger() || this.getSkin() == 2) && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY));
     }
 
     @Override
@@ -728,16 +732,7 @@ public class RavenEntity extends FURTameableEntity implements FlyingAnimal, GeoE
             if (scarecrow != null) {
                 scarecrow.setSkin(2);
                 this.playSound(SoundEvents.AMBIENT_CAVE.value(), 1.0F, 1.0F);
-                for (int i = 0; i < 8; i++) {
-                    double d0 = this.getRandom().nextGaussian() * 0.02D;
-                    double d1 = this.getRandom().nextGaussian() * 0.02D;
-                    double d2 = this.getRandom().nextGaussian() * 0.02D;
-                    this.level().addParticle(ParticleTypes.SMOKE,
-                            this.getX() + this.getRandom().nextDouble(),
-                            this.getY() + this.getRandom().nextDouble(),
-                            this.getZ() + this.getRandom().nextDouble(),
-                            d0, d1, d2);
-                }
+                serverLevel.sendParticles(ParticleTypes.SMOKE, this.getX(), this.getY() + 0.5D, this.getZ(), 8, 0.3D, 0.3D, 0.3D, 0.02D);
                 scarecrow.addEffect(new MobEffectInstance(MobEffects.HEALTH_BOOST, 8 * 20, 2));
                 scarecrow.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 3 * 20, 1));
                 Entity attacker = cause.getEntity();
@@ -788,9 +783,9 @@ public class RavenEntity extends FURTameableEntity implements FlyingAnimal, GeoE
      * the raven is standing on the ground it walks straight to it (driving the move control at ground
      * level) instead of taking off to fly.
      */
-    class RavenItemTargetGoal extends EntityAITargetItem<ItemEntity> {
+    class RavenItemTargetGoal extends EntityAITargetItem {
         RavenItemTargetGoal() {
-            super(RavenEntity.this, ItemEntity.class, true);
+            super(RavenEntity.this, true);
         }
 
         /** True when we should walk to the item rather than fly: on the ground and within 4 blocks. */

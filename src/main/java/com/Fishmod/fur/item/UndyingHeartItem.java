@@ -15,6 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 
 public class UndyingHeartItem extends FURItem {
 
@@ -32,10 +33,9 @@ public class UndyingHeartItem extends FURItem {
 		Player player = ctx.getPlayer();
 		ItemStack itemstack = ctx.getItemInHand();
 		
-		if((level.getBlockState(pos.above()).getBlock().equals(FURBlockRegistry.SCARECROWHEAD_COMMON.get()) || level.getBlockState(pos.above()).getBlock().equals(FURBlockRegistry.SCARECROWHEAD_STRAW.get()) || level.getBlockState(pos.above()).getBlock().equals(FURBlockRegistry.SCARECROWHEAD_PLAGUE.get())) 
-				&& (level.getBlockState(pos.below()).getBlock().equals(Blocks.HAY_BLOCK) || level.getBlockState(pos.below()).getBlock().equals(FURBlockRegistry.DISEASED_HAY_BLOCK.get())) 
-				&& (level.getBlockState(pos).getBlock().equals(Blocks.HAY_BLOCK) || level.getBlockState(pos.below()).getBlock().equals(FURBlockRegistry.DISEASED_HAY_BLOCK.get()))) {
-			Types type = ((ScarecrowHeadBlock)level.getBlockState(pos.above()).getBlock()).type;
+		if (player != null && level.getBlockState(pos.above()).getBlock() instanceof ScarecrowHeadBlock head
+				&& isHay(level.getBlockState(pos)) && isHay(level.getBlockState(pos.below()))) {
+			Types type = head.type;
 			
 	        if (!player.isCreative()) {
 	            itemstack.shrink(1);
@@ -47,9 +47,12 @@ public class UndyingHeartItem extends FURItem {
 			
 			if(!level.isClientSide) {
 	        	ScarecrowEntity scarecrowentity = FUREntityRegistry.SCARECROW.get().create(level);
-	        	
+	        	if (scarecrowentity == null) {
+	        		return InteractionResult.CONSUME;
+	        	}
+
 	        	scarecrowentity.tame(player);
-	        	scarecrowentity.moveTo(pos.getX(), pos.getY(), pos.getZ(), 0.0F, 0.0F);
+	        	scarecrowentity.moveTo(pos.getX() + 0.5D, pos.below().getY(), pos.getZ() + 0.5D, 0.0F, 0.0F);
 	        	scarecrowentity.setSkin(type.ordinal());
 	        	level.addFreshEntity(scarecrowentity);
 	        	
@@ -62,5 +65,9 @@ public class UndyingHeartItem extends FURItem {
 		}
 						
 		return super.useOn(ctx);		
+	}
+
+	private static boolean isHay(BlockState state) {
+		return state.is(Blocks.HAY_BLOCK) || state.is(FURBlockRegistry.DISEASED_HAY_BLOCK.get());
 	}
 }

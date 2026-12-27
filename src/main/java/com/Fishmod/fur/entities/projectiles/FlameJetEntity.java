@@ -53,7 +53,7 @@ public class FlameJetEntity extends EnchantableFireBallEntity {
             this.setDamage((float) shooter.getAttributeValue(Attributes.ATTACK_DAMAGE));
 
             if (victim.hurt(this.damageSources().indirectMagic(this, shooter), this.getDamage())) {
-                int local_difficulty = (int) this.level().getCurrentDifficultyAt(this.blockPosition()).getEffectiveDifficulty();
+                int local_difficulty = Math.max(1, (int) this.level().getCurrentDifficultyAt(this.blockPosition()).getEffectiveDifficulty());
                 victim.setRemainingFireTicks(2 * 20 * local_difficulty);
                 this.doEnchantDamageEffects(shooter, victim);
             }

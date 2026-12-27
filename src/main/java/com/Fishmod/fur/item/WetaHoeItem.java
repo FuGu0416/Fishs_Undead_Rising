@@ -9,7 +9,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.HoeItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -17,7 +16,6 @@ import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.NetherWartBlock;
@@ -40,52 +38,59 @@ public class WetaHoeItem extends HoeItem {
 	public InteractionResult useOn(UseOnContext ctx) {
 		Level level = ctx.getLevel();
 		BlockPos pos = ctx.getClickedPos();
-		Block block = level.getBlockState(pos).getBlock();
-		boolean flag = false;
-		
-		if (block instanceof CropBlock || block instanceof NetherWartBlock || block instanceof BushBlock) {
-	    	for (int x = -1; x <= 1 ; x++) {
-	    		for (int y = -1; y <= 1 ; y++) {
-	    			for (int z = -1; z <= 1 ; z++) {
-	    				BlockPos pos_crop = pos.offset(x, y, z);
-	    				BlockState iblockstate_crop = level.getBlockState(pos_crop);
-			            if (iblockstate_crop.getBlock() instanceof CropBlock) {
-			            	if (((CropBlock)iblockstate_crop.getBlock()).isMaxAge(iblockstate_crop)) {
-				                level.destroyBlock(pos_crop, true);
-				                level.setBlock(pos_crop, iblockstate_crop.getBlock().defaultBlockState(), 3);
-				                
-				                if (!flag) {
-				                	flag = true;
-				                }
-			            	}
-			            } else if (iblockstate_crop.getBlock() instanceof NetherWartBlock) {
-			            	if (iblockstate_crop.getValue(NetherWartBlock.AGE) >= 3) {
-				                level.destroyBlock(pos_crop, true);
-				                level.setBlock(pos_crop, iblockstate_crop.getBlock().defaultBlockState(), 3);
-				                
-				                if (!flag) {
-				                	flag = true;
-				                }
-			            	}
-			            } else if (iblockstate_crop.getBlock() instanceof BushBlock) {
-			            	level.destroyBlock(pos_crop, true);
-			            	
-			                if (!flag) {
-			                	flag = true;
-			                }
-			            }
-	    			}		
-				}
-			}
-	    	
-	    	ctx.getPlayer().getItemInHand(ctx.getHand()).hurtAndBreak(1, ctx.getPlayer(), (entity) -> {
-    			entity.broadcastBreakEvent(EquipmentSlot.MAINHAND);
-    		});
+
+		if (!isHarvestable(level.getBlockState(pos))) {
+			return super.useOn(ctx);
 		}
 
-		return super.useOn(ctx);
+		boolean harvested = false;
+		for (BlockPos target : BlockPos.betweenClosed(pos.offset(-1, -1, -1), pos.offset(1, 1, 1))) {
+			BlockState state = level.getBlockState(target);
+			if (!isRipe(state)) {
+				continue;
+			}
+
+			harvested = true;
+			if (!level.isClientSide()) {
+				level.destroyBlock(target, true, ctx.getPlayer());
+				if (!isWildGrass(state)) {
+					level.setBlock(target, state.getBlock().defaultBlockState(), 3);
+				}
+			}
+		}
+
+		if (!harvested) {
+			return super.useOn(ctx);
+		}
+
+		if (ctx.getPlayer() != null) {
+			ctx.getItemInHand().hurtAndBreak(1, ctx.getPlayer(), (entity) -> entity.broadcastBreakEvent(ctx.getHand()));
+		}
+
+		return InteractionResult.sidedSuccess(level.isClientSide());
 	}
     
+	private static boolean isHarvestable(BlockState state) {
+		return state.getBlock() instanceof CropBlock || state.getBlock() instanceof NetherWartBlock || isWildGrass(state);
+	}
+
+	private static boolean isRipe(BlockState state) {
+		if (state.getBlock() instanceof CropBlock crop) {
+			return crop.isMaxAge(state);
+		}
+
+		if (state.getBlock() instanceof NetherWartBlock) {
+			return state.getValue(NetherWartBlock.AGE) >= NetherWartBlock.MAX_AGE;
+		}
+
+		return isWildGrass(state);
+	}
+
+	/** Grass, ferns and the like. Flowers, saplings, mushrooms, stems and bushes are plants too, but not ones to mow. */
+	private static boolean isWildGrass(BlockState state) {
+		return state.getBlock() instanceof BushBlock && state.canBeReplaced();
+	}
+
 	@Override
 	public boolean isValidRepairItem(ItemStack par1ItemStack, ItemStack par2ItemStack) {
 		return par2ItemStack.getItem().equals(this.repair_material.get());

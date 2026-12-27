@@ -99,8 +99,9 @@ public class GrottoRiverFeature extends Feature<NoneFeatureConfiguration> {
         for (int y = WATER_Y - DEPTH + 1; y <= WATER_Y; y++) {
             set(level, pos.set(x, y, z), Blocks.WATER.defaultBlockState());
         }
+        // Plain AIR like the carvers use: the vegetation placements don't accept CAVE_AIR.
         for (int y = WATER_Y + 1; y <= WATER_Y + HEADROOM; y++) {
-            set(level, pos.set(x, y, z), Blocks.CAVE_AIR.defaultBlockState());
+            set(level, pos.set(x, y, z), Blocks.AIR.defaultBlockState());
         }
         // Nothing may pour or fall into the tunnel from above.
         BlockState roof = level.getBlockState(pos.set(x, WATER_Y + HEADROOM + 1, z));

@@ -22,7 +22,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.*;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -80,7 +79,7 @@ public class GhoulEntity extends Monster implements GeoEntity {
         		&& entity.getHealth() <= entity.getMaxHealth() * ((float) FURConfig.Ghoul_targetHPThreshold.get() / 100.0F)
         ));
         this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Player.class, true));
-        this.targetSelector.addGoal(4, new EntityAIPickupMeat<>(this, ItemEntity.class, true));
+        this.targetSelector.addGoal(4, new EntityAIPickupMeat(this, true));
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -156,10 +155,10 @@ public class GhoulEntity extends Monster implements GeoEntity {
 			this.setSkin(this.getRandom().nextInt(5));
 		} else if (level.getBiome(this.blockPosition()).containsTag(Tags.Biomes.IS_COLD_OVERWORLD)) {
     		// variant 2, 4
-    		this.setSkin(2 + this.getRandom().nextInt(1) * 2);	
+    		this.setSkin(2 + this.getRandom().nextInt(2) * 2);	
         } else if (level.getBiome(this.blockPosition()).containsTag(Tags.Biomes.IS_DENSE_OVERWORLD)) {
     		// variant 1, 3
-    		this.setSkin(1 + (this.getRandom().nextInt(1) * 2));
+    		this.setSkin(1 + (this.getRandom().nextInt(2) * 2));
         } else {
     		// variant 0, 1
             this.setSkin(this.getRandom().nextInt(2));

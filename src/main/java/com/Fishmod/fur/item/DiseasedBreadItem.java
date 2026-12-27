@@ -25,8 +25,16 @@ public class DiseasedBreadItem extends FURItem {
     
     @Override
     public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity living, InteractionHand hand) {
+    	if (player.level().isClientSide() && living instanceof Villager) {
+    		return InteractionResult.SUCCESS;
+    	}
+
     	if (player.level() instanceof ServerLevel && player.getItemInHand(hand).getItem().equals(FURItemRegistry.DISEASED_BREAD.get()) && living instanceof Villager Villager && net.minecraftforge.event.ForgeEventFactory.canLivingConvert(living, EntityType.ZOMBIE_VILLAGER, (timer) -> {})) {
             ZombieVillager zombievillager = Villager.convertTo(EntityType.ZOMBIE_VILLAGER, false);
+            if (zombievillager == null) {
+            	return InteractionResult.PASS;
+            }
+
             zombievillager.finalizeSpawn((ServerLevel)player.level(), player.level().getCurrentDifficultyAt(zombievillager.blockPosition()), MobSpawnType.CONVERSION, new Zombie.ZombieGroupData(false, true), (CompoundTag)null);
             zombievillager.setVillagerData(Villager.getVillagerData());
             zombievillager.setGossips(Villager.getGossips().store(NbtOps.INSTANCE));
@@ -39,7 +47,7 @@ public class DiseasedBreadItem extends FURItem {
             }  
             
     		if(!player.isCreative()) {		
-    			this.finishUsingItem(stack, player.level(), player);
+    			stack.shrink(1);
     		}
     		
     		return InteractionResult.SUCCESS;

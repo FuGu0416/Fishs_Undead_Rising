@@ -186,7 +186,7 @@ public class BansheeEntity extends FloatingMobEntity implements GeoEntity {
         		if (entity1 instanceof LivingEntity livingentity) {     
     				if (livingentity.hurt(BansheeEntity.this.damageSources().sonicBoom(BansheeEntity.this), (float) BansheeEntity.this.getAttributeValue(Attributes.ATTACK_DAMAGE) * 1.0F)) {
     					float local_difficulty = BansheeEntity.this.level().getCurrentDifficultyAt(BansheeEntity.this.blockPosition()).getEffectiveDifficulty();
-    					livingentity.addEffect(FUREffectRegistry.fear(2 * 20 * (int)local_difficulty, 2));
+    					livingentity.addEffect(FUREffectRegistry.fear(2 * 20 * Math.max(1, (int)local_difficulty), 2));
     				}       							
         		}
         	} 

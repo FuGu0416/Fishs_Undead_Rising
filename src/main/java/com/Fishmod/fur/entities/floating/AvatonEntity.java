@@ -20,6 +20,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.MobType;
 import net.minecraft.world.entity.SpawnGroupData;
@@ -64,7 +65,7 @@ public class AvatonEntity extends FloatingMobEntity implements GeoEntity {
     protected void registerGoals() {
     	super.registerGoals();  
     	this.goalSelector.addGoal(3, new AvatonEntity.AIUseSpell());
-    	//this.goalSelector.addGoal(6, new MoveThroughVillageGoal(this, 1.0D, true, 4, this::canBreakDoors));
+    	
     }
 
     @Override
@@ -114,11 +115,7 @@ public class AvatonEntity extends FloatingMobEntity implements GeoEntity {
     protected boolean isSunBurnTick() {
 		return false;
     }
-    
-    public boolean canBreakDoors() {
-        return false;
-	}
-    
+
     /**
      * Handler for {@link World#setEntityState}
      */
@@ -142,30 +139,41 @@ public class AvatonEntity extends FloatingMobEntity implements GeoEntity {
          * Returns whether the EntityAIBase should begin execution.
          */
         public boolean canUse() {
-        	if (AvatonEntity.this.isSpellcasting()) {
+        	// Cheap checks first; the block and entity scans only run when a cast could actually happen.
+        	if (AvatonEntity.this.isSpellcasting() || AvatonEntity.this.tickCount < this.spellCooldown) {
                 return false;
-            } else {
-                int i = AvatonEntity.this.level().getEntitiesOfClass(WetaEntity.class, AvatonEntity.this.getBoundingBox().inflate(16.0D)).size();
-                boolean farmlandnearby = false;
-                for(int x = -2; x <= 2; x++)
-                	for(int y = -3; y <= 3; y++)
-                		for(int z = -2; z <= 2; z++) {
-                			if (AvatonEntity.this.level().getBlockState(AvatonEntity.this.blockPosition().offset(x, y, z)).getBlock() == Blocks.FARMLAND)
-                				farmlandnearby = true;
-                		}              
-                
-            	return AvatonEntity.this.tickCount >= this.spellCooldown
-            			&& ((AvatonEntity.this.getTarget() != null
-            			&& Math.abs(AvatonEntity.this.getY() - AvatonEntity.this.getTarget().getY()) < 4.0D
-            			// Combat-triggered casting only - don't let a freshly-aggro'd target instantly
-            			// freeze Avaton into a cast instead of fighting back; the farmland-triggered
-            			// idle summon below isn't combat, so it isn't gated on this.
-            			&& AvatonEntity.this.tickCount - AvatonEntity.this.combatStartTick >= OPENING_MELEE_GRACE_TICKS) || farmlandnearby)
-            			&& i < FURConfig.Avaton_Ability_Max.get();
             }
+
+        	// Combat-triggered casting only - don't let a freshly-aggro'd target instantly freeze Avaton
+        	// into a cast instead of fighting back; the farmland-triggered idle summon isn't combat, so
+        	// it isn't gated on the grace period.
+        	LivingEntity target = AvatonEntity.this.getTarget();
+        	boolean inCombat = target != null
+        			&& Math.abs(AvatonEntity.this.getY() - target.getY()) < 4.0D
+        			&& AvatonEntity.this.tickCount - AvatonEntity.this.combatStartTick >= OPENING_MELEE_GRACE_TICKS;
+
+        	return (inCombat || this.isFarmlandNearby())
+        			&& AvatonEntity.this.level().getEntitiesOfClass(WetaEntity.class, AvatonEntity.this.getBoundingBox().inflate(16.0D)).size() < FURConfig.Avaton_Ability_Max.get();
         }
 
-        /**
+        private boolean isFarmlandNearby() {
+        	BlockPos center = AvatonEntity.this.blockPosition();
+
+        	for (BlockPos pos : BlockPos.betweenClosed(center.offset(-2, -3, -2), center.offset(2, 3, 2))) {
+        		if (AvatonEntity.this.level().getBlockState(pos).is(Blocks.FARMLAND)) {
+        			return true;
+        		}
+        	}
+
+        	return false;
+        }
+
+        /** The warmup is counted in real ticks to line up with the cast animation. */
+        @Override
+        public boolean requiresUpdateEveryTick() {
+        	return true;
+        }
+/**
          * Returns whether an in-progress EntityAIBase should continue executing
          */
         public boolean canContinueToUse() {

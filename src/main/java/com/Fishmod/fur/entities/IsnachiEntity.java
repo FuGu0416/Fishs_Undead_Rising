@@ -2,7 +2,6 @@ package com.Fishmod.fur.entities;
 
 import javax.annotation.Nullable;
 
-import com.Fishmod.fur.config.FURConfig;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -97,12 +96,6 @@ public class IsnachiEntity extends FogletEntity {
     @Override
     public boolean hurt(DamageSource source, float amount) {
     	if (super.hurt(source, amount)) {
-            LivingEntity LivingEntity = this.getTarget();
-        	
-            if (LivingEntity == null && source.getDirectEntity() instanceof LivingEntity) {
-                LivingEntity = (LivingEntity)source.getDirectEntity();
-            }
-            
             if(this.getIsHanging()) {
             	this.setIsHanging(false);
             	this.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(16.0D);
@@ -121,9 +114,7 @@ public class IsnachiEntity extends FogletEntity {
 	@Nullable
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType, @Nullable SpawnGroupData livingdata, @Nullable CompoundTag tag) {
-        this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(FURConfig.Foglet_Health.get());
-        this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(FURConfig.Foglet_Attack.get());
-    	this.setHealth(this.getMaxHealth());
+        
 		this.setSkin(1);
     	
  	   	return super.finalizeSpawn(level, difficulty, spawnType, livingdata, tag);
@@ -191,7 +182,8 @@ public class IsnachiEntity extends FogletEntity {
     	@Override
         public void stop() {
         	super.stop();
-        	if (!IsnachiEntity.this.isAggressive()) {
+        	// Interrupted by a target: stay on the ground and fight.
+        	if (!IsnachiEntity.this.isAggressive() && IsnachiEntity.this.getTarget() == null) {
 	            IsnachiEntity.this.setIsHanging(true);
 	            IsnachiEntity.this.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(4.0D);
         	}
@@ -203,7 +195,7 @@ public class IsnachiEntity extends FogletEntity {
     	@Override
         public void tick() {		
         	if (IsnachiEntity.this.getDeltaMovement().y < 0.0D) {
-        		IsnachiEntity.this.setPosRaw(IsnachiEntity.this.getX(), IsnachiEntity.this.getY() + 1.0D, IsnachiEntity.this.getZ());
+        		IsnachiEntity.this.setPos(IsnachiEntity.this.getX(), IsnachiEntity.this.getY() + 1.0D, IsnachiEntity.this.getZ());
         	}
         }
     }

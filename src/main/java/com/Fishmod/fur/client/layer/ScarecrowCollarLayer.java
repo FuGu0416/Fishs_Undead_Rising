@@ -5,7 +5,6 @@ import com.Fishmod.fur.entities.tameable.ScarecrowEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -35,7 +34,7 @@ public class ScarecrowCollarLayer<T extends ScarecrowEntity> extends GeoRenderLa
 			float[] afloat = animatable.getCollarColor().getTextureDiffuseColors();		
 		
 			getRenderer().reRender(bakedModel, poseStack, bufferSource, animatable, RenderType,
-								   bufferSource.getBuffer(RenderType), partialTick, LightTexture.FULL_SKY, OverlayTexture.NO_OVERLAY,
+								   bufferSource.getBuffer(RenderType), partialTick, packedLight, OverlayTexture.NO_OVERLAY,
 								   afloat[0], afloat[1], afloat[2], 1);
 		}
 	}

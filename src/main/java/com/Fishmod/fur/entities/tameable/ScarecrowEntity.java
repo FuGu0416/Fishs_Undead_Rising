@@ -62,6 +62,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TieredItem;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -139,9 +140,7 @@ public class ScarecrowEntity extends FURTameableEntity implements GeoEntity {
     	this.targetSelector.addGoal(1, new OwnerHurtByTargetGoal(this));
         this.targetSelector.addGoal(2, new OwnerHurtTargetGoal(this));
         this.targetSelector.addGoal(3, new HurtByTargetGoal(this));
-        this.targetSelector.addGoal(4, new NonTameRandomTargetGoal<>(this, Player.class, false, (candidate) -> {
-            return true;
-        }));
+        this.targetSelector.addGoal(4, new NonTameRandomTargetGoal<>(this, Player.class, false, null));
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -351,8 +350,8 @@ public class ScarecrowEntity extends FURTameableEntity implements GeoEntity {
             
 			if (entity instanceof LivingEntity le) {
 				le.addEffect(this.getSkin() != 2
-						? new MobEffectInstance(FUREffectRegistry.CORRODED.get(), 4 * 20 * (int)f, 1)
-						: new MobEffectInstance(MobEffects.WITHER, 4 * 20 * (int)f, 1));
+						? new MobEffectInstance(FUREffectRegistry.CORRODED.get(), 4 * 20 * Math.max(1, (int)f), 1)
+						: new MobEffectInstance(MobEffects.WITHER, 4 * 20 * Math.max(1, (int)f), 1));
 			}
 		}
 		
@@ -546,7 +545,7 @@ public class ScarecrowEntity extends FURTameableEntity implements GeoEntity {
     public void die(DamageSource damageSource) {
         super.die(damageSource);
 
-        if (this.isTame() && !this.level().isClientSide) {
+        if (this.isTame() && !this.level().isClientSide && this.level().getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)) {
             Block headBlock = switch (this.getSkin()) {
                 case 1 -> FURBlockRegistry.SCARECROWHEAD_STRAW.get();
                 case 2 -> FURBlockRegistry.SCARECROWHEAD_PLAGUE.get();

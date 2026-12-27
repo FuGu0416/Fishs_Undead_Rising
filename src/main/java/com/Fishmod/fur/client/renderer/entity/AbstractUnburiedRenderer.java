@@ -1,9 +1,8 @@
 package com.Fishmod.fur.client.renderer.entity;
 
+import com.Fishmod.fur.client.layer.HeldItemGeoLayer;
+import com.Fishmod.fur.client.layer.HeldItemGeoLayer.Grip;
 import com.Fishmod.fur.entities.tameable.unburied.UnburiedEntity;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Axis;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -12,19 +11,13 @@ import com.Fishmod.fur.client.model.UnburiedModel;
 
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ShieldItem;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
-import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import software.bernie.geckolib.renderer.layer.BlockAndItemGeoLayer;
 import software.bernie.geckolib.renderer.layer.ItemArmorGeoLayer;
 
 @OnlyIn(Dist.CLIENT)
@@ -41,9 +34,6 @@ public class AbstractUnburiedRenderer extends GeoEntityRenderer<UnburiedEntity> 
 	private static final String LEFT_SLEEVE = "sleeve_r";
 	private static final String HELMET = "helmet";
 
-	protected ItemStack mainHandItem;
-	protected ItemStack offhandItem;
-	
     public AbstractUnburiedRenderer(EntityRendererProvider.Context rendermanagerIn) {
     	super(rendermanagerIn, new UnburiedModel());
         this.shadowRadius = 0.5F;
@@ -93,63 +83,6 @@ public class AbstractUnburiedRenderer extends GeoEntityRenderer<UnburiedEntity> 
 		});
 
 		// Add some held item rendering
-		addRenderLayer(new BlockAndItemGeoLayer<>(this) {
-			@Nullable
-			@Override
-			protected ItemStack getStackForBone(GeoBone bone, UnburiedEntity animatable) {
-				// Retrieve the items in the entity's hands for the relevant bone
-				return switch (bone.getName()) {
-					case LEFT_HAND -> animatable.isLeftHanded() ?
-							AbstractUnburiedRenderer.this.mainHandItem : AbstractUnburiedRenderer.this.offhandItem;
-					case RIGHT_HAND -> animatable.isLeftHanded() ?
-							AbstractUnburiedRenderer.this.offhandItem : AbstractUnburiedRenderer.this.mainHandItem;
-					default -> null;
-				};
-			}
-
-			@Override
-			protected ItemDisplayContext getTransformTypeForStack(GeoBone bone, ItemStack stack, UnburiedEntity animatable) {
-				// Apply the camera transform for the given hand
-				return switch (bone.getName()) {
-					case LEFT_HAND, RIGHT_HAND -> ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
-					default -> ItemDisplayContext.NONE;
-				};
-			}
-
-			// Do some quick render modifications depending on what the item is
-			@Override
-			protected void renderStackForBone(PoseStack poseStack, GeoBone bone, ItemStack stack, UnburiedEntity animatable,
-											  MultiBufferSource bufferSource, float partialTick, int packedLight, int packedOverlay) {
-				if (stack == AbstractUnburiedRenderer.this.mainHandItem) {
-					poseStack.mulPose(Axis.XP.rotationDegrees(-90f));
-
-					if (stack.getItem() instanceof ShieldItem)
-						poseStack.translate(0, 0.125, -0.25);
-				}
-				else if (stack == AbstractUnburiedRenderer.this.offhandItem) {
-					poseStack.mulPose(Axis.XP.rotationDegrees(-90f));
-
-					if (stack.getItem() instanceof ShieldItem) {
-						poseStack.translate(0, 0.125, 0.25);
-						poseStack.mulPose(Axis.YP.rotationDegrees(180));
-					}
-				}
-
-				super.renderStackForBone(poseStack, bone, stack, animatable, bufferSource, partialTick, packedLight, packedOverlay);
-			}
-		});
+		this.addRenderLayer(new HeldItemGeoLayer<>(this, LEFT_HAND, RIGHT_HAND, Grip.PLAIN, Grip.PLAIN));
     }
-    
-    @Override
-    public ResourceLocation getTextureLocation(UnburiedEntity entity) {
-    	return super.getTextureLocation(entity);
-    }  
-    
-	@Override
-	public void preRender(PoseStack poseStack, UnburiedEntity animatable, BakedGeoModel model, MultiBufferSource bufferSource, VertexConsumer buffer, boolean isReRender, float partialTick, int packedLight, int packedOverlay, float red, float green, float blue, float alpha) {
-		super.preRender(poseStack, animatable, model, bufferSource, buffer, isReRender, partialTick, packedLight, packedOverlay, red, green, blue, alpha);
-
-		this.mainHandItem = animatable.getMainHandItem();
-		this.offhandItem = animatable.getOffhandItem();
-	}
 }

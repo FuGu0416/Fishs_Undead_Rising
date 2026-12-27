@@ -5,6 +5,7 @@ import java.util.function.Supplier;
 
 import com.Fishmod.fur.entities.flying.BeelzebubEntity;
 import com.Fishmod.fur.entities.flying.EnigmothEntity;
+import com.Fishmod.fur.entities.flying.RidableFlyingMobEntity;
 import com.Fishmod.fur.entities.flying.VespaEntity;
 import com.Fishmod.fur.entities.projectiles.MoltenGlobEntity;
 import com.Fishmod.fur.entities.projectiles.MothScalesEntity;
@@ -24,10 +25,12 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.network.NetworkEvent;
 
 public class MessageMountSpecial {
+    /** Ticks of cooldown the server overlooks, since its countdown can trail the rider's by the network jitter. */
+    private static final int COOLDOWN_TOLERANCE = 5;
+    /** Upper bound for the client-supplied flight speed added to a volley, in blocks per tick. */
+    private static final double MAX_INHERITED_SPEED = 2.0D;
+
     public int Id;
-    private double posX;
-    private double posY;
-    private double posZ;
     private double motionX;
     private double motionY;
     private double motionZ;
@@ -35,25 +38,19 @@ public class MessageMountSpecial {
 	public MessageMountSpecial() {
 	}
 
-	public MessageMountSpecial(int Id, double posX, double posY, double posZ) {
-		this(Id, posX, posY, posZ, 0.0D, 0.0D, 0.0D);
+	public MessageMountSpecial(int Id) {
+		this(Id, Vec3.ZERO);
 	}
 
-	public MessageMountSpecial(int Id, double posX, double posY, double posZ, double motionX, double motionY, double motionZ) {
+	public MessageMountSpecial(int Id, Vec3 motion) {
 		this.Id = Id;
-		this.posX = posX;
-		this.posY = posY;
-		this.posZ = posZ;
-		this.motionX = motionX;
-		this.motionY = motionY;
-		this.motionZ = motionZ;
+		this.motionX = motion.x;
+		this.motionY = motion.y;
+		this.motionZ = motion.z;
 	}
 	
 	public static void serialize(final MessageMountSpecial message, final FriendlyByteBuf buf) {
         buf.writeInt(message.Id);
-        buf.writeDouble(message.posX);
-        buf.writeDouble(message.posY);
-        buf.writeDouble(message.posZ);
         buf.writeDouble(message.motionX);
         buf.writeDouble(message.motionY);
         buf.writeDouble(message.motionZ);
@@ -62,9 +59,6 @@ public class MessageMountSpecial {
 	public static MessageMountSpecial deserialize(final FriendlyByteBuf buf) {
 		final MessageMountSpecial message = new MessageMountSpecial();
 		message.Id = buf.readInt();
-		message.posX = buf.readDouble();
-		message.posY = buf.readDouble();
-		message.posZ = buf.readDouble();
 		message.motionX = buf.readDouble();
 		message.motionY = buf.readDouble();
 		message.motionZ = buf.readDouble();
@@ -80,7 +74,8 @@ public class MessageMountSpecial {
 		}
 		Entity entity = player.level().getEntity(message.Id);
 		// The entity id is client-supplied — only accept the mount the sender is actually riding.
-		if (entity == null || player.getVehicle() != entity) {
+		if (entity == null || player.getVehicle() != entity
+				|| (entity instanceof RidableFlyingMobEntity mount && !mount.isRidingPlayer(player))) {
 			return;
 		}
 		Vec3 lookVec = player.getLookAngle();
@@ -104,6 +99,9 @@ public class MessageMountSpecial {
 	   	 	entity.level().broadcastEntityEvent(entity, (byte)72);
 	   	 	entity.level().playSound(null, salamander.getX(), salamander.getY(), salamander.getZ(), FURSoundRegistry.SALAMANDER_ATTACK_RANGE.get(), SoundSource.PLAYERS, 1.0F, 1.0F / (new Random().nextFloat() * 0.4F + 1.2F));
 		} else if (entity instanceof VespaEntity vespa) {
+			if (vespa.abilityCooldown > COOLDOWN_TOLERANCE) {
+				return;
+			}
 			vespa.abilityCooldown = vespa.abilityCooldown();
 			entity.level().broadcastEntityEvent(entity, (byte)4);					
 		} else if (entity instanceof BeelzebubEntity beelzebub) {
@@ -123,35 +121,46 @@ public class MessageMountSpecial {
 				beelzebub.level().broadcastEntityEvent(beelzebub, (byte) 12);
 				beelzebub.startGrabCheck();
 			}
-		} else if (entity instanceof EnigmothEntity) {
+		} else if (entity instanceof EnigmothEntity enigmoth) {
+			if (enigmoth.abilityCooldown > COOLDOWN_TOLERANCE) {
+				return;
+			}
+			enigmoth.abilityCooldown = enigmoth.abilityCooldown();
 	   	 	// The ridden mount's server-side velocity is forced to zero (RidableFlyingMobEntity.travel zeroes
 	   	 	// it off the controlling client), so use the real flight velocity captured client-side in the packet.
-	   	 	Vec3 mountMotion = new Vec3(message.motionX, message.motionY, message.motionZ);
+	   	 	Vec3 mountMotion = inheritedMotion(message);
 	   	 	double launchSpeed = 1.25D;
 	   	 	for (int i = 0 ; i < 5 ; i++) {
-	   	 		MothScalesEntity entityammo = new MothScalesEntity(FUREntityRegistry.MOTH_SCALES.get(), (LivingEntity)entity, lookVec.x, lookVec.y, lookVec.z, entity.level());
+	   	 		MothScalesEntity entityammo = new MothScalesEntity(FUREntityRegistry.MOTH_SCALES.get(), enigmoth, lookVec.x, lookVec.y, lookVec.z, entity.level());
 	   	 		// Spawn ~1 block ahead of the mount along the rider's aim (with a little scatter) so the
 	   	 		// volley always clears the Enigmoth instead of dropping onto it when hovering/slow.
-	   	 		entityammo.setPos(message.posX + lookVec.x + (player.getRandom().nextDouble() - 0.5D) * entity.getBbWidth(), message.posY + (double)(entity.getBbHeight() * 0.5F) + lookVec.y, message.posZ + lookVec.z + (player.getRandom().nextDouble() - 0.5D) * entity.getBbWidth());
+	   	 		entityammo.setPos(entity.getX() + lookVec.x + (player.getRandom().nextDouble() - 0.5D) * entity.getBbWidth(), entity.getY() + (double)(entity.getBbHeight() * 0.5F) + lookVec.y, entity.getZ() + lookVec.z + (player.getRandom().nextDouble() - 0.5D) * entity.getBbWidth());
 	   	 		entity.level().addFreshEntity(entityammo);
-	   	 		entityammo.setScaleType(((EnigmothEntity) entity).getSkin());
+	   	 		entityammo.setScaleType(enigmoth.getSkin());
 	   	 		// Launch along the rider's aim (so it leaves the mount) plus the mount's own forward momentum for inertia.
 	   	 		entityammo.setDeltaMovement(lookVec.scale(launchSpeed).add(mountMotion));
 	   	 	}
-	   	 	entity.level().playSound(null, message.posX, message.posY, message.posZ, SoundEvents.EVOKER_CAST_SPELL, SoundSource.PLAYERS, 1.0F, 1.0F / (new Random().nextFloat() * 0.4F + 1.2F));
+	   	 	entity.level().playSound(null, entity.getX(), entity.getY(), entity.getZ(), SoundEvents.EVOKER_CAST_SPELL, SoundSource.PLAYERS, 1.0F, 1.0F / (new Random().nextFloat() * 0.4F + 1.2F));
 	   	 	entity.level().broadcastEntityEvent(entity, (byte)10);
 	   	 	
-       	 	if (((EnigmothEntity) entity).getSkin() == 2) {
-       	 		((EnigmothEntity) entity).addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 20 * 20, 0));
+       	 	if (enigmoth.getSkin() == 2) {
+       	 		enigmoth.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 20 * 20, 0));
        	 		player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 20 * 20, 0));
        	 	}
        	 	
-	   	 	if (((EnigmothEntity) entity).getSkinFixedTick() == 0) {
-	   	 		((EnigmothEntity) entity).setSkin(player.getRandom().nextInt(3));
+	   	 	if (enigmoth.getSkinFixedTick() == 0) {
+	   	 		enigmoth.setSkin(player.getRandom().nextInt(3));
 	   	 	}
 		}
 	}
 
+	private static Vec3 inheritedMotion(MessageMountSpecial message) {
+		Vec3 motion = new Vec3(message.motionX, message.motionY, message.motionZ);
+		double speed = motion.length();
+		if (!Double.isFinite(speed)) {
+			return Vec3.ZERO;
+		}
 
-
+		return speed > MAX_INHERITED_SPEED ? motion.scale(MAX_INHERITED_SPEED / speed) : motion;
+	}
 }

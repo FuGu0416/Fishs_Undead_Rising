@@ -45,11 +45,6 @@ public class UndeadFishModel extends GeoModel<UndeadFishEntity> {
 		return MODEL[animatable.getSkin()];
 	}
 	
-    @Override
-    public void setCustomAnimations(UndeadFishEntity animatable, long instanceId, AnimationState<UndeadFishEntity> animationState) {
-    	super.setCustomAnimations(animatable, instanceId, animationState);
-    }
-    
     @Nullable
     @Override
 	public RenderType getRenderType(UndeadFishEntity entity, ResourceLocation texture) {

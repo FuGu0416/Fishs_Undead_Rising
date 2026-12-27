@@ -11,38 +11,25 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.AbstractArrow;
-import net.minecraft.world.item.Item;
+
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.entity.IEntityAdditionalSpawnData;
 import net.minecraftforge.network.NetworkHooks;
 
 public class FURArrowEntity extends AbstractArrow implements IEntityAdditionalSpawnData {
-	Item getDefaultItem = FURItemRegistry.BASIC_BOMB.get();
-	
 	@SuppressWarnings("unchecked")
 	public FURArrowEntity(EntityType<?> entityType, Level LevelIn) {
 		super((EntityType<? extends FURArrowEntity>) entityType, LevelIn);
-		
-    	if (entityType.equals(FUREntityRegistry.GHOUL_ARROW.get())) {
-    		this.getDefaultItem = FURItemRegistry.GHOUL_ARROW.get();
-    	} else if (entityType.equals(FUREntityRegistry.FANG_ARROW.get())) {
-    		this.getDefaultItem = FURItemRegistry.FANG_ARROW.get();
-    	}
 	}
-
-	public FURArrowEntity(EntityType<? extends FURArrowEntity> entityType, Level LevelIn, LivingEntity shooter) {
+public FURArrowEntity(EntityType<? extends FURArrowEntity> entityType, Level LevelIn, LivingEntity shooter) {
 		super(entityType, shooter, LevelIn);
 	}
 
 	public FURArrowEntity(EntityType<? extends FURArrowEntity> entityType, Level LevelIn, double posX, double posY, double posZ) {
 		super(entityType, posX, posY, posZ, LevelIn);
 	}
-	
-	protected void doPostHurtEffects(LivingEntity target) {
-		super.doPostHurtEffects(target);
-	}
-	
+
 	@Override
 	public void writeSpawnData(FriendlyByteBuf buffer) {
 		buffer.writeInt(this.getOwner() != null ? this.getOwner().getId() : -1);		
@@ -67,7 +54,7 @@ public class FURArrowEntity extends AbstractArrow implements IEntityAdditionalSp
 
 	@Override
 	protected ItemStack getPickupItem() {
-		return new ItemStack(this.getDefaultItem);
+		return new ItemStack(this.getType().equals(FUREntityRegistry.FANG_ARROW.get()) ? FURItemRegistry.FANG_ARROW.get() : FURItemRegistry.GHOUL_ARROW.get());
 	}
 	
     @Override

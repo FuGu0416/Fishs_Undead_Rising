@@ -9,6 +9,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.PotionItem;
+import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
@@ -58,7 +59,8 @@ public class InfusedBandageRecipe extends CustomRecipe {
         }
 
         ItemStack result = new ItemStack(FURItemRegistry.INFUSED_BANDAGE.get());
-        result.getOrCreateTag().put("Potion", potion.getTag().get("Potion"));
+        PotionUtils.setPotion(result, PotionUtils.getPotion(potion));
+        PotionUtils.setCustomEffects(result, PotionUtils.getCustomEffects(potion));
 
         return result;
     }

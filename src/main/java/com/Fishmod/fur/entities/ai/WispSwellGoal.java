@@ -32,7 +32,7 @@ public class WispSwellGoal extends Goal {
 	@Override
 	public boolean canUse() {
 		LivingEntity livingTarget = this.wisp.getTarget();
-		boolean tamedExplosionAllowed = !this.wisp.isTame() || (this.wisp.isTame() && FURConfig.Wisp_Tamed_Explosion.get());
+		boolean tamedExplosionAllowed = !this.wisp.isTame() || FURConfig.Wisp_Tamed_Explosion.get();
 		return (this.wisp.getSwellDir() > 0 || (livingTarget != null && this.wisp.distanceToSqr(livingTarget) < 4.0D))
 				&& tamedExplosionAllowed;
 	}
@@ -50,14 +50,9 @@ public class WispSwellGoal extends Goal {
 
 	@Override
 	public void tick() {
-		if (this.target == null) {
-			this.wisp.setSwellDir(-1);
-		} else if (this.wisp.distanceToSqr(this.target) > 49.0D) {
-			this.wisp.setSwellDir(-1);
-		} else if (!this.wisp.getSensing().hasLineOfSight(this.target)) {
-			this.wisp.setSwellDir(-1);
-		} else {
-			this.wisp.setSwellDir(1);
-		}
+		boolean swelling = this.target != null
+				&& this.wisp.distanceToSqr(this.target) <= 49.0D
+				&& this.wisp.getSensing().hasLineOfSight(this.target);
+		this.wisp.setSwellDir(swelling ? 1 : -1);
 	}
 }

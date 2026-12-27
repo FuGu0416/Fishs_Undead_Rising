@@ -116,7 +116,11 @@ public class FlyerFollowOwnerGoal extends Goal {
 		} else if (!this.canTeleportTo(new BlockPos(x, y, z))) {
 			return false;
 		} else {
-			this.tamable.moveTo((double)x + 0.5D, (double)y + 4.0D, (double)z + 0.5D, this.tamable.getYRot(), this.tamable.getXRot());
+			// Arrive hovering above the owner when there is headroom, on the checked spot itself otherwise
+			// (a cave roof 4 blocks up would bury the pet).
+			double hoverY = (double)y + 4.0D;
+			boolean canHover = this.level.noCollision(this.tamable, this.tamable.getBoundingBox().move((double)x + 0.5D - this.tamable.getX(), hoverY - this.tamable.getY(), (double)z + 0.5D - this.tamable.getZ()));
+			this.tamable.moveTo((double)x + 0.5D, canHover ? hoverY : (double)y, (double)z + 0.5D, this.tamable.getYRot(), this.tamable.getXRot());
 			this.navigation.stop();
 			return true;
 		}

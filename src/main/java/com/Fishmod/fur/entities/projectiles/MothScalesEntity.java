@@ -16,6 +16,7 @@ import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.AreaEffectCloud;
@@ -30,8 +31,8 @@ import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+
+
 import net.minecraftforge.network.NetworkHooks;
 
 public class MothScalesEntity extends Fireball {	
@@ -47,6 +48,7 @@ public class MothScalesEntity extends Fireball {
 
 	public MothScalesEntity(EntityType<? extends MothScalesEntity> entityType, LivingEntity shooter, double x, double y, double z, double accelX, double accelY, double accelZ, Level worldIn) {
 		super(entityType, x, y, z, accelX, accelY, accelZ, worldIn);
+		this.setOwner(shooter);
 	}
 
 	public MothScalesEntity(EntityType<? extends MothScalesEntity> entityType, LivingEntity shooter, double accelX, double accelY, double accelZ, Level worldIn) {
@@ -228,30 +230,13 @@ public class MothScalesEntity extends Fireball {
     }
     
     public void setScaleType(int type) {
-    	this.level().broadcastEntityEvent(this, (byte) (type + 6));
-    	this.getEntityData().set(SKIN_TYPE, Integer.valueOf(type));
-    }
-    
-    /**
-     * Handler for {@link World#setEntityState}
-     */
-	@OnlyIn(Dist.CLIENT)
-    public void handleEntityEvent(byte id) {
-    	if (id == 6) {
-    		this.setScaleType(0);
-        } else if (id == 7) {
-        	this.setScaleType(1);
-        } else if (id == 8) {
-        	this.setScaleType(2);
-        } else {
-            super.handleEntityEvent(id);
-        }
+    	this.getEntityData().set(SKIN_TYPE, Mth.clamp(type, 0, SCALECOLOR.length - 1));
     }
     
     public void addAdditionalSaveData(CompoundTag compound) {
     	super.addAdditionalSaveData(compound);
         compound.putInt("ScaleType", this.getScaleType());
-        this.level().broadcastEntityEvent(this, (byte) (this.getScaleType() + 6));
+        
 	}
 
 	public void readAdditionalSaveData(CompoundTag compound) {

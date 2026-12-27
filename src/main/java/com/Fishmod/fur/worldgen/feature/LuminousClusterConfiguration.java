@@ -16,7 +16,7 @@ import net.minecraft.world.level.levelgen.feature.configurations.FeatureConfigur
  * than a uniform per-chunk scatter.
  *
  * @param centerpiece feature placed once at the origin (e.g. a HUGE_GLOWSHROOM)
- * @param patch       dense vegetation patch radiating around the origin (a RandomPatch)
+ * @param patch       dense vegetation patch radiating around the origin (a {@link ShroomColonyFeature})
  */
 public record LuminousClusterConfiguration(
         Holder<ConfiguredFeature<?, ?>> centerpiece,

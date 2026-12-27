@@ -23,7 +23,7 @@ public class FURLuminousUndergroveBiome {
     // Lush Caves sky colour — calculated from temperature 0.5.
     // Cave biomes never show sky, so this only affects the horizon colour in
     // edge cases (e.g. spectator mode, debug views).
-    private static int calculateSkyColor(float temperature) {
+    static int calculateSkyColor(float temperature) {
         float f = temperature / 3.0F;
         f = Mth.clamp(f, -1.0F, 1.0F);
         return Mth.hsvToRgb(0.62222224F - f * 0.05F, 0.5F + f * 0.1F, 1.0F);
@@ -57,10 +57,10 @@ public class FURLuminousUndergroveBiome {
         // ── Luminous Undergrove exclusive features ────────────────────────────
 
         // Terrain smoothing — fills stone ramps at height transitions between
-        // carver sections, eliminating hanging walls. Must run before LAKES so
-        // small pools assess the corrected floor, and before VEGETAL_DECORATION
-        // so mycelial mat naturally covers the ramp surface.
-        genBuilder.addFeature(GenerationStep.Decoration.LOCAL_MODIFICATIONS,
+        // carver sections, eliminating hanging walls. RAW_GENERATION is the step before
+        // LAKES, so pools and the river are cut into the corrected floor instead of being
+        // filled in by it, and mycelial mat later covers the ramp surface.
+        genBuilder.addFeature(GenerationStep.Decoration.RAW_GENERATION,
                 placedFeatures.getOrThrow(FURPlacedFeatures.CAVE_FLOOR_SMOOTHER));
 
         // Water lakes, small pools, and springs
@@ -75,15 +75,12 @@ public class FURLuminousUndergroveBiome {
 
         // Floor: mycelial mat patches (replace cave stone/deepslate with mat)
         genBuilder.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, placedFeatures.getOrThrow(FURPlacedFeatures.MYCELIAL_MAT_PATCH));
-        genBuilder.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, placedFeatures.getOrThrow(FURPlacedFeatures.MYCELIAL_MAT_PATCH_BONEMEAL));
 
         // Ceiling: mycelial mat on cave ceilings (must run before luminous filament)
         genBuilder.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, placedFeatures.getOrThrow(FURPlacedFeatures.MYCELIAL_MAT_CEILING_PATCH));
 
         // Ceiling: luminous filament — only grows from mycelial_mat ceiling blocks
-        // (two passes: base + a +50% top-up, since one CountPlacement caps at 256)
         genBuilder.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, placedFeatures.getOrThrow(FURPlacedFeatures.LUMINOUS_FILAMENT));
-        genBuilder.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, placedFeatures.getOrThrow(FURPlacedFeatures.LUMINOUS_FILAMENT_EXTRA));
 
         // Floor: each giant mushroom is a cluster — the huge mushroom plus a dense clump
         // of mixed plants around it. Vegetation only grows where a mushroom grows, so the
@@ -91,7 +88,7 @@ public class FURLuminousUndergroveBiome {
         genBuilder.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, placedFeatures.getOrThrow(FURPlacedFeatures.LARGE_GLOW_SHROOM));
         genBuilder.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, placedFeatures.getOrThrow(FURPlacedFeatures.GIANT_GLIMMERCAP));
 
-        // Surface: 20% chance per chunk of a small mat+cluster "hint" patch directly above this
+        // Surface: 2% chance per chunk of a small mat+cluster "hint" patch directly above this
         // chunk's Luminous Undergrove pocket, so players notice the biome is down there. See
         // FURPlacedFeatures.UNDERGROVE_SURFACE_HINT for why it has no BiomeFilter.
         genBuilder.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, placedFeatures.getOrThrow(FURPlacedFeatures.UNDERGROVE_SURFACE_HINT));

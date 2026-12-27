@@ -6,7 +6,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
@@ -17,11 +16,6 @@ public class UndeadFishRenderer extends GeoEntityRenderer<UndeadFishEntity> {
     public UndeadFishRenderer(EntityRendererProvider.Context rendermanagerIn) {
         super(rendermanagerIn, new UndeadFishModel());
         this.shadowRadius = 0.3F;
-    }
-    
-    @Override
-	public ResourceLocation getTextureLocation(UndeadFishEntity entity) {
-    	return super.getTextureLocation(entity);
     }
     
     @Override

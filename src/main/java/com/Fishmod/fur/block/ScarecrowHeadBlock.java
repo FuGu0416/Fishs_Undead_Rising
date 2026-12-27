@@ -1,8 +1,6 @@
 package com.Fishmod.fur.block;
 
-import com.Fishmod.fur.block.blockentity.ScarecrowHead_commonTileEntity;
-import com.Fishmod.fur.block.blockentity.ScarecrowHead_plagueTileEntity;
-import com.Fishmod.fur.block.blockentity.ScarecrowHead_strawTileEntity;
+import com.Fishmod.fur.init.FURBlockEntityRegistry;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -64,15 +62,11 @@ public class ScarecrowHeadBlock extends BaseEntityBlock implements Equipable {
      
 	@Override
 	public BlockEntity newBlockEntity(BlockPos Pos, BlockState State) {
-		if (this.type.equals(ScarecrowHeadBlock.Types.SCARECROW_COMMON)) {
-			return new ScarecrowHead_commonTileEntity(Pos, State);
-		} else if (this.type.equals(ScarecrowHeadBlock.Types.SCARECROW_STRAW)) {
-			return new ScarecrowHead_strawTileEntity(Pos, State);
-		} else if (this.type.equals(ScarecrowHeadBlock.Types.SCARECROW_PLAGUE)) {
-			return new ScarecrowHead_plagueTileEntity(Pos, State);
-		}
-		
-		return new ScarecrowHead_commonTileEntity(Pos, State);
+		return switch (this.type) {
+			case SCARECROW_STRAW -> FURBlockEntityRegistry.SCARECROWHEAD_STRAW.get().create(Pos, State);
+			case SCARECROW_PLAGUE -> FURBlockEntityRegistry.SCARECROWHEAD_PLAGUE.get().create(Pos, State);
+			default -> FURBlockEntityRegistry.SCARECROWHEAD_COMMON.get().create(Pos, State);
+		};
 	}
 	
 	public boolean isPathfindable(BlockState state, BlockGetter getter, BlockPos pos, PathComputationType type) {

@@ -1,6 +1,7 @@
 package com.Fishmod.fur.entities;
 
 import java.util.EnumSet;
+import java.util.List;
 import javax.annotation.Nullable;
 
 import com.Fishmod.fur.config.FURConfig;
@@ -40,7 +41,6 @@ import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -67,7 +67,6 @@ public class WendigoEntity extends Monster implements GeoEntity {
     private static final RawAnimation ATTACK_L = RawAnimation.begin().thenPlay("wendigo.model.attack_l_blend");
     private static final RawAnimation ATTACK_R = RawAnimation.begin().thenPlay("wendigo.model.attack_r_blend");
     private static final RawAnimation ATTACK_SMASH = RawAnimation.begin().thenPlay("wendigo.model.slam_blend");
-    //private static final RawAnimation ROAR = RawAnimation.begin().thenPlay("wendigo.model.roar");
     private static final RawAnimation LEAP_START = RawAnimation.begin().thenPlay("wendigo.model.leap_start");
     private static final RawAnimation LEAP = RawAnimation.begin().thenPlay("wendigo.model.leap");
     private static final RawAnimation LEAP_END = RawAnimation.begin().thenPlay("wendigo.model.leap_end");
@@ -75,7 +74,13 @@ public class WendigoEntity extends Monster implements GeoEntity {
 	private static final EntityDataAccessor<Boolean> POUNCING = SynchedEntityData.defineId(WendigoEntity.class, EntityDataSerializers.BOOLEAN);
 	public static final int ATTACK_TIMER = 40;
 	public static final int JUMP_TIMER = 240;
+	/** Ticks between starting the pounce and actually taking off. */
+	private static final int LEAP_WINDUP = 6;
+	private static final int LANDING_TICKS = 10;
 	
+	/** Client-side only: drive the landing animation. */
+	private boolean wasPouncing;
+	private int landingTicks;
 	/** set the Cooldown to pounce attack*/
 	private int jumpTimer;
 	/** 40: Attack with both hands 41: right hand 42: left hand */
@@ -105,7 +110,7 @@ public class WendigoEntity extends Monster implements GeoEntity {
 
     protected void applyEntityAI() {
     	this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
-    	this.targetSelector.addGoal(2, new EntityAIPickupMeat<>(this, ItemEntity.class, true));
+    	this.targetSelector.addGoal(2, new EntityAIPickupMeat(this, true));
     	this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Player.class, true));
     	this.targetSelector.addGoal(5, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 0, true, false, (target) -> {
     		return ((LivingEntity)target).attackable() && target.getType().is(FUREntityTypeTagsProvider.WENDIGO_TARGETS);
@@ -149,7 +154,14 @@ public class WendigoEntity extends Monster implements GeoEntity {
             --this.jumpTimer;
         }
         
-        if (this.isPouncing() && this.onGround()) {
+        if (this.level().isClientSide()) {
+        	if (this.wasPouncing && !this.isPouncing()) {
+        		this.landingTicks = LANDING_TICKS;
+        	} else if (this.landingTicks > 0) {
+        		--this.landingTicks;
+        	}
+        	this.wasPouncing = this.isPouncing();
+        } else if (this.isPouncing() && this.onGround()) {
         	this.setPouncing(false);
         }
         
@@ -257,7 +269,7 @@ public class WendigoEntity extends Monster implements GeoEntity {
  	    */
  	   @Override
  	   public boolean canContinueToUse() {
- 		   return this.leaper.onGround() && this.leaper.jumpTimer >= (JUMP_TIMER - 6);
+ 		   return this.leaper.onGround() && this.leaper.jumpTimer >= (JUMP_TIMER - LEAP_WINDUP);
  	   }
 
  	   /**
@@ -269,7 +281,7 @@ public class WendigoEntity extends Monster implements GeoEntity {
  		   float d0 = this.leaper.distanceTo(this.leapTarget);
  		   this.leaper.getLookControl().setLookAt(this.leapTarget, 30.0F, 30.0F);
 
- 		   if (this.leaper.jumpTimer == (JUMP_TIMER - 6)) {
+ 		   if (this.leaper.jumpTimer == (JUMP_TIMER - LEAP_WINDUP)) {
  	 		   if (vector3d1.lengthSqr() > 1.0E-7D) {
  	 			   vector3d1 = vector3d1.normalize().scale(Math.min(d0, 15) * 0.2F);
  	 		   }
@@ -380,7 +392,13 @@ public class WendigoEntity extends Monster implements GeoEntity {
 
 			// Wendigo is hostile (not owner-capable), so unlike the tameable entities'
 			// AttackGoal there is no "same owner" pet to spare from this cleave.
-			for (LivingEntity entitylivingbase : this.mob.level().getEntitiesOfClass(LivingEntity.class, this.mob.getBoundingBox().inflate(1.5D))) {
+			List<LivingEntity> victims = this.mob.level().getEntitiesOfClass(LivingEntity.class, this.mob.getBoundingBox().inflate(1.5D));
+			// The swing reaches further than the cleave box, so always include the primary target.
+			if (!victims.contains(target)) {
+				victims.add(target);
+			}
+
+			for (LivingEntity entitylivingbase : victims) {
                 if (!this.mob.equals(entitylivingbase) && !this.mob.isAlliedTo(entitylivingbase)) {
             		boolean flag = entitylivingbase.hurt(this.mob.damageSources().mobAttack(this.mob), f);
 
@@ -401,7 +419,7 @@ public class WendigoEntity extends Monster implements GeoEntity {
                         	entitylivingbase.setSecondsOnFire(2 * (int)f2);
                         }
 
-                        entitylivingbase.addEffect(new MobEffectInstance(MobEffects.HUNGER, 7 * 20 * (int)f2, 4));
+                        entitylivingbase.addEffect(new MobEffectInstance(MobEffects.HUNGER, 7 * 20 * Math.max(1, (int)f2), 4));
             		}
                 }
             }
@@ -412,12 +430,11 @@ public class WendigoEntity extends Monster implements GeoEntity {
 
     private <E extends GeoAnimatable> PlayState predicate(AnimationState<E> state) {
     	if (this.isPouncing()) {
-    		if (this.jumpTimer >= (JUMP_TIMER - 8)) {
-    			state.getController().setAnimation(LEAP_START);
-    			state.getController().setAnimation(LEAP);
-    		} else if (this.onGround()) {
-    			state.getController().setAnimation(LEAP_END);
-    		}
+    		state.getController().setAnimation(LEAP);
+    	} else if (this.jumpTimer > (JUMP_TIMER - LEAP_WINDUP)) {
+    		state.getController().setAnimation(LEAP_START);
+    	} else if (this.landingTicks > 0) {
+    		state.getController().setAnimation(LEAP_END);
     	} else if (state.isMoving() || !this.getNavigation().isDone()) {
             state.getController().setAnimation(WALK);
         } else {

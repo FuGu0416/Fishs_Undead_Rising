@@ -43,50 +43,13 @@ public class FURRangeAttackGoal<T extends Fireball> extends Goal {
     // ticks between broadcastEntityEvent and actual projectile launch (default 4)
     private int windupTicks = 4;
 
-	public FURRangeAttackGoal(PathfinderMob shooterIn, EntityType<T> shotIn, int timesIn, int attackCDIn) {
-    	this.shooter = shooterIn;
-    	this.shot = shotIn;
-    	this.sound = SoundEvents.BLAZE_SHOOT;
-    	this.shot_times = timesIn;
-    	this.attackCD = attackCDIn;
-    	this.curve = 0.0D;
-    	this.range = this.shooter.getAttribute(Attributes.FOLLOW_RANGE).getValue();
-    	this.Xoffset = 0.0D;
-    	this.Yoffset = 0.0D;
-    	this.Zoffset = 0.0D;
-    	this.speedMultiplier = 0.5D;
-    	this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
+	public FURRangeAttackGoal(PathfinderMob shooterIn, EntityType<T> shotIn, int timesIn, int attackCDIn, double XIn, double YIn, double ZIn) {
+        this(shooterIn, shotIn, SoundEvents.BLAZE_SHOOT, timesIn, attackCDIn, 0.0D, shooterIn.getAttributeValue(Attributes.FOLLOW_RANGE), XIn, YIn, ZIn);
     }
 
-    public FURRangeAttackGoal(PathfinderMob shooterIn, EntityType<T> shotIn, SoundEvent soundIn, int timesIn, int attackCDIn, double curveIn, double rangeIn) {
-        this.shooter = shooterIn;
-        this.shot = shotIn;
-        this.sound = soundIn;
-        this.shot_times = timesIn;
-        this.attackCD = attackCDIn;
-        this.curve = curveIn;
-        this.range = rangeIn;
-        this.Xoffset = 0.0D;
-        this.Yoffset = 0.0D;
-        this.Zoffset = 0.0D;
-        this.speedMultiplier = 0.5D;
-        this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
-	}
-
     public FURRangeAttackGoal(PathfinderMob shooterIn, EntityType<T> shotIn, SoundEvent soundIn, int timesIn, int attackCDIn, double curveIn, double rangeIn, double XIn, double YIn, double ZIn) {
-        this.shooter = shooterIn;
-        this.shot = shotIn;
-        this.sound = soundIn;
-        this.shot_times = timesIn;
-        this.attackCD = attackCDIn;
-        this.curve = curveIn;
-        this.range = rangeIn;
-        this.Xoffset = XIn;
-        this.Yoffset = YIn;
-        this.Zoffset = ZIn;
-        this.speedMultiplier = 0.5D;
-        this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
-	}
+        this(shooterIn, shotIn, soundIn, timesIn, attackCDIn, curveIn, rangeIn, XIn, YIn, ZIn, 0.5D);
+    }
 
     public FURRangeAttackGoal(PathfinderMob shooterIn, EntityType<T> shotIn, SoundEvent soundIn, int timesIn, int attackCDIn, double curveIn, double rangeIn, double XIn, double YIn, double ZIn, double speedIn) {
         this.shooter = shooterIn;
@@ -101,24 +64,8 @@ public class FURRangeAttackGoal<T extends Fireball> extends Goal {
         this.Zoffset = ZIn;
         this.speedMultiplier = speedIn;
         this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
-	}
-
-    public FURRangeAttackGoal(PathfinderMob shooterIn, EntityType<T> shotIn, int timesIn, int attackCDIn, double XIn, double YIn, double ZIn) {
-        this.shooter = shooterIn;
-        this.shot = shotIn;
-        this.sound = SoundEvents.BLAZE_SHOOT;
-        this.shot_times = timesIn;
-        this.attackCD = attackCDIn;
-        this.curve = 0.0D;
-        this.range = this.shooter.getAttribute(Attributes.FOLLOW_RANGE).getValue();
-        this.Xoffset = XIn;
-        this.Yoffset = YIn;
-        this.Zoffset = ZIn;
-        this.speedMultiplier = 0.5D;
-        this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
-	}
-
-    public FURRangeAttackGoal<T> withWindup(int ticks) {
+    }
+public FURRangeAttackGoal<T> withWindup(int ticks) {
         this.windupTicks = ticks;
         return this;
     }
@@ -144,40 +91,24 @@ public class FURRangeAttackGoal<T extends Fireball> extends Goal {
      * Returns whether the EntityAIBase should begin execution.
      */
     public boolean canUse() {
-    	LivingEntity LivingEntity = this.shooter.getTarget();
-    	boolean flag = true;    	
-    	
-    	if (this.shooter instanceof TamableAnimal tamable && tamable.isInSittingPose()) {
-			return false;
-    	} else if (LivingEntity != null && LivingEntity.isAlive()) {
-    		double d0 = this.shooter.distanceToSqr(LivingEntity);
-    		if (d0 < (this.shooter.getBbWidth() + LivingEntity.getBbWidth()) * (this.shooter.getBbWidth() + LivingEntity.getBbWidth())) {
-    			flag = false;
-    		}
-    	} else {
-    		flag = false;
-    	}
+    	return this.canShoot(this.shooter.getTarget());
+    }
 
-    	return flag;
-	}
-    
+    // Follows the shooter's live target: when it is cleared or replaced (forgotten, tamed, owner
+    // command...) the goal ends instead of shooting on at the old one.
     public boolean canContinueToUse() {
-    	boolean flag = true;
+    	return this.shooter.getTarget() == this.target && this.canShoot(this.target);
+    }
 
-    	if (this.shooter instanceof TamableAnimal tamable && tamable.isInSittingPose()) {
-    		flag = false;
-    	} else if (this.target != null && this.target.isAlive()) {
-    		double d0 = this.shooter.distanceToSqr(this.target);
-    		if (d0 < (this.shooter.getBbWidth() + this.target.getBbWidth()) * (this.shooter.getBbWidth() + this.target.getBbWidth())) {
-    			flag = false;
-    		}
-    	} else {
-    		flag = false;
+    private boolean canShoot(LivingEntity victim) {
+    	if (victim == null || !victim.isAlive() || (this.shooter instanceof TamableAnimal tamable && tamable.isInSittingPose())) {
+    		return false;
     	}
-    	return flag;
-	}
-    
-    /**
+
+    	double contact = this.shooter.getBbWidth() + victim.getBbWidth();
+    	return this.shooter.distanceToSqr(victim) >= contact * contact;
+    }
+/**
      * Execute a one shot task or start executing a continuous task
      */
     public void start() {
@@ -202,11 +133,13 @@ public class FURRangeAttackGoal<T extends Fireball> extends Goal {
 
        	if (this.target != null) {
            	double d0 = this.shooter.distanceToSqr(this.target);
-           	if (d0 < this.getFollowDistance() * this.getFollowDistance()) {
+           	if (d0 < this.range * this.range) {
+           		boolean canSee = this.shooter.getSensing().hasLineOfSight(this.target);
            		double d1 = this.target.getX() - this.shooter.getX();
            		double d2 = (this.target.getBoundingBox().minY + this.target.getBbHeight() * 0.35D) - this.shooter.getY() - Yoffset - 0.25D;
            		double d3 = this.target.getZ() - this.shooter.getZ();
-           		if (this.attackTime <= 0) {
+           		// A volley can only begin with the target in sight; one that already started is finished.
+           		if (this.attackTime <= 0 && (canSee || this.attackStep > 0)) {
            			++this.attackStep;
            			if (this.attackStep == 1) {
            				this.attackTime = this.windupTicks;
@@ -243,21 +176,21 @@ public class FURRangeAttackGoal<T extends Fireball> extends Goal {
            			}
            		}	
 
-                boolean flag = this.shooter.getSensing().hasLineOfSight(this.target);
+                
                 boolean flag1 = this.seeTime > 0;
                 double attackRadiusSqr = this.range * this.range;
                 
-                if (flag != flag1) {
+                if (canSee != flag1) {
                    this.seeTime = 0;
                 }
 
-                if (flag) {
+                if (canSee) {
                    ++this.seeTime;
                 } else {
                    --this.seeTime;
                 }
 
-                if (!(d0 > attackRadiusSqr) && this.seeTime >= 20) {
+                if (this.seeTime >= 20) {
                    this.shooter.getNavigation().stop();
                    ++this.strafingTime;
                 } else {
@@ -304,7 +237,5 @@ public class FURRangeAttackGoal<T extends Fireball> extends Goal {
        	super.tick();
     }
     
-    private double getFollowDistance() {
-    	return this.range;
-	}
+    
 }

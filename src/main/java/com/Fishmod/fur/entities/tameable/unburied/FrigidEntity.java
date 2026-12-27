@@ -67,34 +67,27 @@ public class FrigidEntity extends UnburiedEntity {
         return this.isBaby() ? 0.0D : -0.25D;
     }
     
-    /**
-     * Called to update the entity's position/logic.
-     */
-	@Override
-    public void aiStep() {
-        super.aiStep();    
-    }
-    
-	@Override
+@Override
     public boolean doHurtTarget(Entity par1Entity) {
         if (super.doHurtTarget(par1Entity)) {   
-        	int frozen_ticks = par1Entity.getTicksFrozen();
-        	
-        	if (this.isTame()) {
-        		((LivingEntity)par1Entity).setTicksFrozen(Math.min(this.getTicksRequiredToFreeze(), frozen_ticks + 80));
-        		if (this.weaponEnchants.getBaneOfArthropods() > 0 && (((LivingEntity) par1Entity).getMobType().equals(MobType.ARTHROPOD))) {
-        			int i = 20 + this.random.nextInt(10 * this.weaponEnchants.getBaneOfArthropods());
-	            	((LivingEntity)par1Entity).addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, i, 4));
-	            } else {	            	
-	            	((LivingEntity)par1Entity).addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 2 * 20, 2));
-	            }
-        	} else {
-        		float local_difficulty = this.level().getCurrentDifficultyAt(this.blockPosition()).getEffectiveDifficulty();
-                ((LivingEntity)par1Entity).setTicksFrozen(Math.min(par1Entity.getTicksRequiredToFreeze(), frozen_ticks + 80 * (int)local_difficulty));
-        		((LivingEntity)par1Entity).addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 2 * 20 * (int)local_difficulty, 2));
+        	if (par1Entity instanceof LivingEntity target) {
+	        	int frozen_ticks = target.getTicksFrozen();
+
+	        	if (this.isTame()) {
+	        		target.setTicksFrozen(Math.min(target.getTicksRequiredToFreeze(), frozen_ticks + 80));
+	        		if (this.weaponEnchants.getBaneOfArthropods() > 0 && target.getMobType() == MobType.ARTHROPOD) {
+	        			int i = 20 + this.random.nextInt(10 * this.weaponEnchants.getBaneOfArthropods());
+		            	target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, i, 4));
+		            } else {
+		            	target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 2 * 20, 2));
+		            }
+	        	} else {
+	        		int local_difficulty = Math.max(1, (int)this.level().getCurrentDifficultyAt(this.blockPosition()).getEffectiveDifficulty());
+	                target.setTicksFrozen(Math.min(target.getTicksRequiredToFreeze(), frozen_ticks + 80 * local_difficulty));
+	        		target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 2 * 20 * local_difficulty, 2));
+	        	}
         	}
-        	
-            return true;
+return true;
         } else {
             return false;
         }

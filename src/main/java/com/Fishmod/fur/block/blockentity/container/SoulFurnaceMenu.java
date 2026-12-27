@@ -10,6 +10,7 @@ import com.mojang.datafixers.util.Pair;
 
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -27,7 +28,7 @@ public class SoulFurnaceMenu extends AbstractContainerMenu {
     private final ContainerData data;
     
     public SoulFurnaceMenu(int id, Inventory inv, FriendlyByteBuf buf) {
-        this(id, inv, getBlockEntity(inv, buf), new SimpleContainerData(4));
+        this(id, inv, getBlockEntity(inv, buf), new SimpleContainerData(2));
     }
 
     public SoulFurnaceMenu(int id, final Inventory inv, final SoulFurnaceBlockEntity blockEntity, ContainerData data) {
@@ -58,7 +59,23 @@ public class SoulFurnaceMenu extends AbstractContainerMenu {
 		});
         
         // Result
-		this.addSlot(new Slot(blockEntity, 7, 124, 26));
+		this.addSlot(new Slot(blockEntity, 7, 124, 26)
+		{
+			@Override
+			public boolean mayPlace(ItemStack stack) {
+				return false;
+			}
+
+			@Override
+			public void onTake(Player player, ItemStack stack) {
+				stack.onCraftedBy(player.level(), player, stack.getCount());
+				if (player instanceof ServerPlayer serverPlayer) {
+					blockEntity.awardUsedRecipesAndPopExperience(serverPlayer);
+				}
+
+				super.onTake(player, stack);
+			}
+		});
 
         // Inventory
         for (int y = 0; y < 3; y++)
@@ -102,11 +119,14 @@ public class SoulFurnaceMenu extends AbstractContainerMenu {
 				}
 			} else if (index > indexOutput) {
 				boolean isValidContainer = slotStack.is(FURItemTagsProvider.SERVING_CONTAINERS) || slotStack.is(blockEntity.getContainer().getItem());
-				if (isValidContainer && !this.moveItemStackTo(slotStack, indexContainerInput, indexContainerInput + 1, false)) {
-					return ItemStack.EMPTY;
-				} else if (!this.moveItemStackTo(slotStack, 0, indexContainerInput, false)) {
-					return ItemStack.EMPTY;
-				} else if (!this.moveItemStackTo(slotStack, indexContainerInput, indexOutput, false)) {
+				boolean moved = isValidContainer && this.moveItemStackTo(slotStack, indexContainerInput, indexOutput, false);
+				if (!slotStack.isEmpty()) {
+					moved |= this.moveItemStackTo(slotStack, 0, indexContainerInput, false);
+				}
+				if (!slotStack.isEmpty()) {
+					moved |= this.moveItemStackTo(slotStack, indexContainerInput, indexOutput, false);
+				}
+				if (!moved) {
 					return ItemStack.EMPTY;
 				}
 			} else if (!this.moveItemStackTo(slotStack, startPlayerInv, endPlayerInv, false)) {
@@ -123,7 +143,7 @@ public class SoulFurnaceMenu extends AbstractContainerMenu {
                 return ItemStack.EMPTY;
             }
 
-            slot.onTake(playerIn, slotStack);
+            slot.onTake(playerIn, slotStackCopy);
         }
         
         return slotStackCopy;

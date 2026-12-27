@@ -74,12 +74,14 @@ public class CactyrantEntity extends Monster implements GeoEntity {
 	private static final EntityDataAccessor<Boolean> DATA_IS_CAMOUFLAGING = SynchedEntityData.defineId(CactyrantEntity.class, EntityDataSerializers.BOOLEAN);
 	private static final EntityDataAccessor<Boolean> DATA_IS_SHAKING = SynchedEntityData.defineId(CactyrantEntity.class, EntityDataSerializers.BOOLEAN);
 	private static final EntityDataAccessor<Integer> GROWING_STAGE = SynchedEntityData.defineId(CactyrantEntity.class, EntityDataSerializers.INT);
-	private static final EntityDataAccessor<Integer> HUGGING_CD = SynchedEntityData.defineId(CactyrantEntity.class, EntityDataSerializers.INT);
+	
 	private static final EntityDataAccessor<Integer> SKIN_TYPE = SynchedEntityData.defineId(CactyrantEntity.class, EntityDataSerializers.INT);
 	public static final int ATTACK_TIMER = 15;
 	public static final int SPELL_TIMER = 20;
 	protected int spellTicks;
 	private int growTicks;
+	/** Ticks until it may grab someone again. Server only. */
+	private int huggingCooldown;
 	private WaterAvoidingRandomStrollGoal move;
 	private LookAtPlayerGoal watch;
 	private RandomLookAroundGoal look;
@@ -108,7 +110,7 @@ public class CactyrantEntity extends Monster implements GeoEntity {
     protected void applyEntityAI() {
     	this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
     	this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, true, (target) -> {
-	  	      return !this.isSilent();
+	  	      return !this.isCamouflaging();
 	  	   }));
     }
     
@@ -118,7 +120,7 @@ public class CactyrantEntity extends Monster implements GeoEntity {
         this.getEntityData().define(DATA_IS_CAMOUFLAGING, false);
         this.getEntityData().define(DATA_IS_SHAKING, false);
         this.getEntityData().define(GROWING_STAGE, Integer.valueOf(0));
-        this.getEntityData().define(HUGGING_CD, Integer.valueOf(0));
+        
         this.getEntityData().define(SKIN_TYPE, Integer.valueOf(0));
 	}
     
@@ -180,11 +182,11 @@ public class CactyrantEntity extends Monster implements GeoEntity {
     }
 
     public int getHuggingCooldown() {
-        return this.getEntityData().get(HUGGING_CD).intValue();
+        return this.huggingCooldown;
 	}
      
 	public void setHuggingCooldown(int i) {
-		this.getEntityData().set(HUGGING_CD, i);
+		this.huggingCooldown = i;
 	}
      
     public boolean isSpellcasting() {
@@ -206,9 +208,8 @@ public class CactyrantEntity extends Monster implements GeoEntity {
             --this.spellTicks;
         }
         
-        int hcd = this.getHuggingCooldown();
-        if (hcd > 0) {
-        	this.setHuggingCooldown(hcd - 1);
+        if (this.huggingCooldown > 0) {
+        	--this.huggingCooldown;
         }
  
         if(!this.level().isClientSide()) {
@@ -298,6 +299,11 @@ public class CactyrantEntity extends Monster implements GeoEntity {
         this.growTicks = compound.getInt("GrowTicks");
         this.setSkin(compound.getInt("Variant"));
         this.setGrowingStage(compound.getInt("GrowingStage"));
+        // Camouflage isn't restored - tick() re-applies it - but vanilla does save the silence that came
+        // with it, which would otherwise be left on for good.
+        if (!compound.contains("Camouflaging") || compound.getBoolean("Camouflaging")) {
+        	this.setSilent(false);
+        }
     }
 
     /**
@@ -310,6 +316,7 @@ public class CactyrantEntity extends Monster implements GeoEntity {
         compound.putInt("GrowTicks", this.growTicks);
         compound.putInt("Variant", getSkin());
         compound.putInt("GrowingStage", this.getGrowingStage());
+        compound.putBoolean("Camouflaging", this.isCamouflaging());
     }
     
     /**
@@ -405,6 +412,12 @@ public class CactyrantEntity extends Monster implements GeoEntity {
     public class AIUseSpell extends Goal {
         protected int spellWarmup;
         protected int spellCooldown;
+
+        /** The warmup is counted in real ticks to line up with the volley animation. */
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
 
         /**
          * Returns whether the EntityAIBase should begin execution.
@@ -511,22 +524,17 @@ public class CactyrantEntity extends Monster implements GeoEntity {
     	this.playSound(SoundEvents.GRASS_STEP, 0.15F, 1.0F);
 	}
 	
-    /**
-     * Called when the mob's health reaches 0.
-     */
     @Override
-    public void die(DamageSource cause) {
-       super.die(cause);
+    protected void dropCustomDeathLoot(DamageSource source, int looting, boolean recentlyHit) {
+       super.dropCustomDeathLoot(source, looting, recentlyHit);
 
-       if (!this.level().isClientSide() && this.shouldDropLoot() && this.getGrowingStage() == 2) {
-			int looting = net.minecraftforge.common.ForgeHooks.getLootingLevel(this, cause.getDirectEntity(), cause);
-			int chance = this.random.nextInt(5) + this.random.nextInt(1 + looting);
-			for (int amount = 0; amount <= chance; ++amount) {
+       if (this.getGrowingStage() == 2) {
+			int count = 1 + this.random.nextInt(5) + this.random.nextInt(1 + looting);
+			for (int i = 0; i < count; ++i) {
 				this.spawnAtLocation(new ItemStack(FURItemRegistry.CACTUS_FRUIT.get()), 0.0F);
 			}
        }
     }
-    
     /**
      * Entity won't drop items or experience points if this returns false
      */

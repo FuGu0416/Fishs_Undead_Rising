@@ -4,6 +4,7 @@ import javax.annotation.Nullable;
 
 import com.Fishmod.fur.config.FURConfig;
 import com.Fishmod.fur.init.FUREffectRegistry;
+import com.Fishmod.fur.init.FURItemRegistry;
 import com.Fishmod.fur.init.FURSoundRegistry;
 
 import net.minecraft.nbt.CompoundTag;
@@ -40,6 +41,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.levelgen.structure.BuiltinStructures;
@@ -126,6 +128,7 @@ public class VoidGliderEntity extends FlyingMobEntity implements GeoEntity {
 	protected void registerGoals() {
 		super.registerGoals();
 		this.goalSelector.addGoal(1, new PanicGoal(this, 1.0D));
+		this.goalSelector.addGoal(3, new TemptGoal(this, 1.25D, Ingredient.of(FURItemRegistry.ENIGMOTH_DUST.get()), false));
 		this.goalSelector.addGoal(5, new FlyingMobEntity.AIRandomFly(this, 1.0D));
 	}
 
@@ -141,7 +144,7 @@ public class VoidGliderEntity extends FlyingMobEntity implements GeoEntity {
 	protected void defineSynchedData() {
 		super.defineSynchedData();
 		this.getEntityData().define(SKIN_TYPE, Integer.valueOf(2));
-		this.getEntityData().define(SIZE_VARIANT, Integer.valueOf(this.getRandom().nextInt(VoidGliderEntity.SIZE.length)));
+		this.getEntityData().define(SIZE_VARIANT, Integer.valueOf(0)); // rolled in finalizeSpawn
 	}
 
 	/** How far above/below a candidate spawn position to scan for island terrain; see {@link #checkVoidGliderSpawnRules}. */
@@ -223,6 +226,7 @@ public class VoidGliderEntity extends FlyingMobEntity implements GeoEntity {
 		this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(FURConfig.VoidGlider_Health.get());
 		this.setHealth(this.getMaxHealth());
 		this.setSkin(2); // End variant only.
+		this.setSize(this.getRandom().nextInt(VoidGliderEntity.SIZE.length));
 
 		// Natural-spawn height floor (raiseToMinimumSpawnHeight) now lives on FlyingMobEntity.finalizeSpawn
 		// so it applies to every End-spawning flyer, not just this one.
@@ -243,7 +247,16 @@ public class VoidGliderEntity extends FlyingMobEntity implements GeoEntity {
 	}
 
 	public void setSize(int size) {
-		this.getEntityData().set(SIZE_VARIANT, Integer.valueOf(size));
+		this.getEntityData().set(SIZE_VARIANT, Mth.clamp(size, 0, VoidGliderEntity.SIZE.length - 1));
+	}
+
+	@Override
+	public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+		if (SIZE_VARIANT.equals(key)) {
+			this.refreshDimensions();
+		}
+
+		super.onSyncedDataUpdated(key);
 	}
 
 	@Override

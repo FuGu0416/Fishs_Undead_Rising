@@ -6,6 +6,7 @@ import javax.annotation.Nullable;
 
 import com.Fishmod.fur.config.FURConfig;
 import com.Fishmod.fur.core.SpawnUtil;
+import com.Fishmod.fur.entities.ai.CopyOwnerTargetGoal;
 import com.Fishmod.fur.entities.tameable.FURTameableEntity;
 import com.Fishmod.fur.init.FURSoundRegistry;
 
@@ -29,7 +30,6 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.MobType;
-import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -41,8 +41,6 @@ import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.OwnerHurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.OwnerHurtTargetGoal;
-import net.minecraft.world.entity.ai.goal.target.TargetGoal;
-import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.npc.AbstractVillager;
@@ -107,7 +105,7 @@ public class UnburiedEntity extends FURTameableEntity implements GeoEntity {
         this.targetSelector.addGoal(1, new OwnerHurtByTargetGoal(this));
         this.targetSelector.addGoal(2, new OwnerHurtTargetGoal(this));
         this.targetSelector.addGoal(3, (new HurtByTargetGoal(this)));
-    	this.targetSelector.addGoal(4, new AICopyOwnerTarget(this));
+    	this.targetSelector.addGoal(4, new CopyOwnerTargetGoal(this));
     	this.targetSelector.addGoal(5, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false, (target) -> {
 	  	      return !(this.getOwner() instanceof Player);
 	   }));
@@ -401,30 +399,6 @@ public class UnburiedEntity extends FURTameableEntity implements GeoEntity {
         }
     }
 
-    class AICopyOwnerTarget extends TargetGoal {
-    	private final TargetingConditions copyOwnerTargeting = TargetingConditions.forNonCombat().ignoreLineOfSight().ignoreInvisibilityTesting();
-    	private LivingEntity owner = UnburiedEntity.this.getOwner();
-    	
-        public AICopyOwnerTarget(PathfinderMob creature) {
-            super(creature, false);
-        }
-
-        /**
-         * Returns whether the EntityAIBase should begin execution.
-         */
-        public boolean canUse() {
-            return this.owner != null && this.owner instanceof Monster && ((Monster) this.owner).isAggressive() && this.canAttack(((Monster) this.owner).getTarget(), this.copyOwnerTargeting);
-        }
-
-        /**
-         * Execute a one shot task or start executing a continuous task
-         */
-        public void start() {
-            UnburiedEntity.this.setTarget(((Monster) this.owner).getTarget());
-            super.start();
-        }
-    }
-    
     @Override
     protected SoundEvent getAmbientSound() {
         return FURSoundRegistry.UNBURIED_AMBIENT.get();
@@ -455,8 +429,9 @@ public class UnburiedEntity extends FURTameableEntity implements GeoEntity {
     public void readAdditionalSaveData(CompoundTag compound) {
        super.readAdditionalSaveData(compound);
         this.setLimitedLife(compound.getInt("LifeTicks"));
-    	this.setSkin(compound.getInt("Variant"));
-    	this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(20.0D/*Modconfig.Unburied_Health*/ + ((float)this.weaponEnchants.getUnbreaking() * 2.0F));
+    	if (compound.contains("Variant")) {
+    		this.setSkin(compound.getInt("Variant"));
+    	}
     }
 
     /**
@@ -482,7 +457,7 @@ public class UnburiedEntity extends FURTameableEntity implements GeoEntity {
      */
     @Override
     public boolean shouldDropLoot() {
-    	return !this.isTame() || (this.isTame() && !(this.getOwner() instanceof Player));
+    	return !this.isTame() || !(this.getOwner() instanceof Player);
     }
     
     private RawAnimation getWalkAnimation() {

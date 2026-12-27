@@ -119,7 +119,7 @@ public class WispEntity extends FURTameableEntity implements ICharging, GeoEntit
 	protected void registerGoals() {
 		this.goalSelector.addGoal(1, new FloatGoal(this));
 		this.goalSelector.addGoal(2, new WispSwellGoal(this));
-		//this.goalSelector.addGoal(3, new AvoidEntityGoal<>(this, FlareflyEntity.class, 6.0F, 1.0D, 1.2D));
+		
 		this.goalSelector.addGoal(3, new EntityChargeAttackGoal(this));
 		this.goalSelector.addGoal(4, new MeleeAttackGoal(this, 1.0D, false));  
         this.goalSelector.addGoal(8, new FloatingMoveRandomGoal(this));
@@ -131,9 +131,7 @@ public class WispEntity extends FURTameableEntity implements ICharging, GeoEntit
     	this.targetSelector.addGoal(1, new OwnerHurtByTargetGoal(this));
         this.targetSelector.addGoal(2, new OwnerHurtTargetGoal(this));
         this.targetSelector.addGoal(3, new HurtByTargetGoal(this));
-        this.targetSelector.addGoal(4, new NonTameRandomTargetGoal<>(this, Player.class, false, (candidate) -> {
-            return true;
-        }));
+        this.targetSelector.addGoal(4, new NonTameRandomTargetGoal<>(this, Player.class, false, null));
     }
 
     @Override
@@ -183,7 +181,8 @@ public class WispEntity extends FURTameableEntity implements ICharging, GeoEntit
 	
 	@Override
 	public void tick() {
-		if (this.isAlive() && (!this.isTame() || (this.isTame() && FURConfig.Wisp_Tamed_Explosion.get()))) {
+		// Runs on both sides: the swell direction is synced, so the client can count along by itself.
+		if (this.isAlive() && (!this.isTame() || FURConfig.Wisp_Tamed_Explosion.get())) {
 			this.oldSwell = this.swell;
 
             int i = this.getSwellDir();
@@ -192,7 +191,7 @@ public class WispEntity extends FURTameableEntity implements ICharging, GeoEntit
             }
 
             this.swell += i;
-            this.level().broadcastEntityEvent(this, (byte) 4);
+            
             if (this.swell < 0) {
                this.swell = 0;
             }
@@ -205,7 +204,7 @@ public class WispEntity extends FURTameableEntity implements ICharging, GeoEntit
             }
 		}
          
-		if (this.isGastly() && this.getSkin() != 3) {
+		if (!this.level().isClientSide() && this.tickCount % 20 == 0 && this.hasCustomName() && this.getSkin() != 3 && this.isGastly()) {
 			this.setSkin(3);
 		}      
 		
@@ -287,10 +286,15 @@ public class WispEntity extends FURTameableEntity implements ICharging, GeoEntit
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
     	ItemStack itemstack = player.getItemInHand(hand);   	
         
-        if (itemstack.getItem() == Items.GLASS_BOTTLE && this.isAlive()) {
-        	this.tame(player);
+        // Another player's Wisp can't be bottled (bottling makes it yours).
+        if (itemstack.getItem() == Items.GLASS_BOTTLE && this.isAlive() && (!this.isTame() || this.isOwnedBy(player))) {
+        	if (!this.isTame()) {
+        		this.tame(player);
+        	}
             this.playSound(SoundEvents.BOTTLE_FILL, 1.0F, 1.0F);
-            itemstack.shrink(1);
+            if (!player.getAbilities().instabuild) {
+            	itemstack.shrink(1);
+            }
             ItemStack itemstack1 = this.getFishBucket();
             if (!this.level().isClientSide()) {
                 CriteriaTriggers.FILLED_BUCKET.trigger((ServerPlayer) player, itemstack1);
@@ -421,10 +425,6 @@ public class WispEntity extends FURTameableEntity implements ICharging, GeoEntit
 		return SoundEvents.FURNACE_FIRE_CRACKLE;
 	}
 
-    protected SoundEvent getSpellSound() {
-        return null;
-    }
-    
 	@Override
     protected void playStepSound(BlockPos pos, BlockState state) {
 	} 
@@ -432,20 +432,21 @@ public class WispEntity extends FURTameableEntity implements ICharging, GeoEntit
 	@Override
 	public void addAdditionalSaveData(CompoundTag tag) {
 		super.addAdditionalSaveData(tag);
-        if (tag.contains("Fuse", 99)) {
-            this.maxSwell = tag.getShort("Fuse");
-        }
-        this.setSkin(tag.getInt("Variant"));
+		tag.putShort("Fuse", (short)this.maxSwell);
+		tag.putInt("Variant", this.getSkin());
 	}
 
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
-		tag.putShort("Fuse", (short)this.maxSwell);
-		tag.putInt("Variant", this.getSkin());
+		if (tag.contains("Fuse", 99)) {
+			this.maxSwell = tag.getShort("Fuse");
+		}
+		if (tag.contains("Variant", 99)) {
+			this.setSkin(tag.getInt("Variant"));
+		}
 	}
-
-    /**
+/**
      * Get this Entity's EnumCreatureAttribute
      */
     @Override
@@ -459,13 +460,13 @@ public class WispEntity extends FURTameableEntity implements ICharging, GeoEntit
     @Override
     @OnlyIn(Dist.CLIENT)
     public void handleEntityEvent(byte id) {
-    	if (id == 4) {
-    		this.swell += this.getSwellDir();
-    	} else if (id == 5) {
+    	if (id == 5) {
     		this.swell = this.maxSwell;
     		this.isCharging = false;
-		} else if (id == 6) {	
+		} else if (id == EntityChargeAttackGoal.EVENT_CHARGE_START) {
     		this.isCharging = true;
+		} else if (id == EntityChargeAttackGoal.EVENT_CHARGE_END) {
+    		this.isCharging = false;
 		} else if (id == 7) {	
 			this.triggerAnim("trigger_controller", "spin");
     	} else {

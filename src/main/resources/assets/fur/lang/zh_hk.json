@@ -849,6 +849,10 @@
 						
 	"message.fur.beastcall_horn.bound": "已綁定 %s",
 	"message.fur.beastcall_horn.cleared": "已解除綁定",
+	"commands.fur.spawns.category": "%s（總權重 %s）",
+	"commands.fur.spawns.empty": "這裡沒有自然生成的生物",
+	"commands.fur.spawns.entry": "  %s：權重 %s，%s%%，每群 %s 隻",
+	"commands.fur.spawns.header": "%s 的自然生成（%s %s %s）",
 	"message.fur.beastcall_horn.mounted": "騎乘中無法召喚 %s",
 	"message.fur.beastcall_horn.none": "附近沒有可綁定的寵物",
 	"message.fur.beastcall_horn.notfound": "綁定的寵物太遠或不在此維度",

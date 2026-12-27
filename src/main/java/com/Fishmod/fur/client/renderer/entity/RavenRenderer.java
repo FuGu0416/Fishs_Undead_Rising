@@ -9,7 +9,6 @@ import com.mojang.math.Axis;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
@@ -65,11 +64,6 @@ public class RavenRenderer extends GeoEntityRenderer<RavenEntity> {
                 super.renderStackForBone(poseStack, bone, stack, animatable, bufferSource, partialTick, packedLight, packedOverlay);
             }
         });
-    }
-
-    @Override
-    public ResourceLocation getTextureLocation(RavenEntity entity) {
-        return super.getTextureLocation(entity);
     }
 
     @Override

@@ -81,11 +81,9 @@ import net.minecraftforge.client.event.ModelEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 
 @OnlyIn(Dist.CLIENT)
-@Mod.EventBusSubscriber(modid = mod_LavaCow.MODID, value = Dist.CLIENT)
 public class ClientProxy extends CommonProxy {
     public void commonInit(){
     	IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
@@ -170,22 +168,6 @@ public class ClientProxy extends CommonProxy {
     	BlockEntityRenderers.register(FURBlockEntityRegistry.SCARECROWHEAD_STRAW.get(), manager -> new ScarecrowHeadTileEntityRenderer<>(1, manager));
     	BlockEntityRenderers.register(FURBlockEntityRegistry.SCARECROWHEAD_PLAGUE.get(), manager -> new ScarecrowHeadTileEntityRenderer<>(2, manager));
         
-    	/*ItemRenderer itemRendererIn = Minecraft.getInstance().getItemRenderer();
-        EntityRenderers.register(FUREntityRegistry.SHROOMLORD, manager -> new ShroomLordRenderer(manager));
-        EntityRenderers.register(FUREntityRegistry.LILSLUDGE, manager -> new LilSludgeRenderer(manager));
-        EntityRenderers.register(FUREntityRegistry.PINGU, manager -> new PinguRenderer(manager));
-        EntityRenderers.register(FUREntityRegistry.VOID_GLIDER, manager -> new VoidGliderRenderer(manager));
-        EntityRenderers.register(FUREntityRegistry.FORSAKEN, manager -> new ForsakenRenderer(manager));
-        EntityRenderers.register(FUREntityRegistry.BEELZEBUB, manager -> new BeelzebubRenderer(manager));
-        EntityRenderers.register(FUREntityRegistry.BEELZEBUBPUPA, manager -> new BeelzebubPupaRenderer(manager));
-
-        EntityRenderers.register(FUREntityRegistry.SLUDGEJET, manager -> new SpriteRenderer<>(manager, itemRendererIn, 0.0F, false));
-        */
-        
-        /*
-        RenderTypeLookup.setRenderLayer(FURBlockRegistry.SLUDGEPILE, RenderType.solid());
-        */
-    	
     	ItemBlockRenderTypes.setRenderLayer(FURBlockRegistry.GLOWSHROOM.get(), RenderType.cutout());
     	ItemBlockRenderTypes.setRenderLayer(FURBlockRegistry.GLOWSHROOM_BLOCK_STEM.get(), RenderType.solid());
     	ItemBlockRenderTypes.setRenderLayer(FURBlockRegistry.GLOWSHROOM_BLOCK_CAP.get(), RenderType.translucent());
@@ -240,7 +222,7 @@ public class ClientProxy extends CommonProxy {
 		registry.registerSpriteSet(FURParticleRegistry.SLUDGE_JET.get(), GastroAcidParticle.SludgeJetFactory::new);
 		registry.registerSpriteSet(FURParticleRegistry.GHOST_FLAME.get(), FlameParticle.Provider::new);
 		registry.registerSpriteSet(FURParticleRegistry.WITHER_FLAME.get(), FlameParticle.Provider::new);
-registry.registerSpriteSet(FURParticleRegistry.FEAR.get(), FearParticle.Factory::new);
+		registry.registerSpriteSet(FURParticleRegistry.FEAR.get(), FearParticle.Factory::new);
 		registry.registerSpriteSet(FURParticleRegistry.BANSHEE_SHRIEK.get(), BansheeShriekParticle.Provider::new);
 		registry.registerSpriteSet(FURParticleRegistry.MOTH_SCALE.get(), MothScaleParticle.Provider::new);
 		registry.registerSpriteSet(FURParticleRegistry.SPIRIT.get(), SpiritParticle.Factory::new);

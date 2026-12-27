@@ -19,7 +19,7 @@ import net.minecraft.world.level.block.state.BlockState;
 public class EntityAIDestroyCrops extends Goal {
 
 	protected final FURTameableEntity entity;
-	public int destroyTicks;
+	private int destroyTicks;
     private final double movementSpeed;
     /** Controls task execution delay */
     protected int runDelay;
@@ -37,6 +37,12 @@ public class EntityAIDestroyCrops extends Goal {
         this.searchLength = 16;
 	}
 	    
+    /** Timers here count real ticks; goals only tick every other tick unless this is true (1.18+). */
+    @Override
+    public boolean requiresUpdateEveryTick() {
+        return true;
+    }
+
     /**
      * Returns whether the EntityAIBase should begin execution.
      */
@@ -67,6 +73,7 @@ public class EntityAIDestroyCrops extends Goal {
     public void start() {
         this.entity.getNavigation().moveTo((double)((float)this.destinationBlock.getX()) + 0.5D, (double)(this.destinationBlock.getY() + 1), (double)((float)this.destinationBlock.getZ()) + 0.5D, this.movementSpeed);
         this.timeoutCounter = 0;
+        this.destroyTicks = 0;
         this.maxStayTicks = this.entity.getRandom().nextInt(this.entity.getRandom().nextInt(1200) + 1200) + 1200;
         if (this.entity.getType().equals(FUREntityRegistry.WETA.get())) {
         	((WetaEntity)this.entity).setNibbling(true);
@@ -110,8 +117,10 @@ public class EntityAIDestroyCrops extends Goal {
             	
             	if (this.entity.isTame()) {
             		world.setBlock(blockpos, block.defaultBlockState(), 3);
-            		world.destroyBlockProgress(entity.getId(), blockpos, 0);
             	}
+
+            	// Start over for the next crop, otherwise it would be destroyed on contact.
+            	this.resetDestroyProgress();
             	
                 if (this.entity.getType().equals(FUREntityRegistry.WETA.get())) {
                 	((WetaEntity)this.entity).setNibbling(false);
@@ -123,9 +132,17 @@ public class EntityAIDestroyCrops extends Goal {
     }
     
     public void stop() {
+    	this.resetDestroyProgress();
         if (this.entity.getType().equals(FUREntityRegistry.WETA.get())) {
         	((WetaEntity)this.entity).setNibbling(false);
         }
+    }
+    
+    private void resetDestroyProgress() {
+    	if (this.destroyTicks > 0) {
+    		this.entity.level().destroyBlockProgress(this.entity.getId(), this.destinationBlock.above(), -1);
+    		this.destroyTicks = 0;
+    	}
     }
     
     protected boolean getIsAboveDestination() {

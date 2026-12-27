@@ -1,9 +1,9 @@
 package com.Fishmod.fur.item;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.WeakHashMap;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
@@ -72,10 +72,10 @@ import top.theillusivec4.curios.api.type.capability.ICurio;
 public class SkeletonKingCrownItem extends ArmorItem {
 	/**
 	 * Vanilla target goals stripped from a governed mob, keyed by the mob itself so they can be
-	 * restored verbatim (same instances, same priorities) on release. WeakHashMap so entries for
-	 * mobs that die/unload while governed are reclaimed by the GC instead of leaking.
+	 * restored verbatim (same instances, same priorities) on release. The goals point back at their mob,
+	 * so entries are never reclaimed on their own: {@link #forget} drops them when the mob leaves the level.
 	 */
-	private static final Map<PathfinderMob, List<WrappedGoal>> SUPPRESSED_TARGET_GOALS = new WeakHashMap<>();
+	private static final Map<PathfinderMob, List<WrappedGoal>> SUPPRESSED_TARGET_GOALS = new HashMap<>();
 
 	public SkeletonKingCrownItem(Item.Properties properties) {
 		super(ArmorMaterials.DIAMOND, ArmorItem.Type.HELMET, properties);
@@ -150,6 +150,11 @@ public class SkeletonKingCrownItem extends ArmorItem {
 		mob.goalSelector.addGoal(6, new EntityAIFollowEntity(mob, owner.getUUID(), 1.0D, 10.0F, 2.0F));
 		mob.targetSelector.addGoal(1, new SkeletonOwnerHurtByTargetGoal(mob, owner.getUUID()));
 		mob.targetSelector.addGoal(2, new SkeletonOwnerHurtTargetGoal(mob, owner.getUUID()));
+	}
+
+	/** Drops the stashed goals of a mob that left the level; it comes back with fresh default goals. */
+	public static void forget(PathfinderMob mob) {
+		SUPPRESSED_TARGET_GOALS.remove(mob);
 	}
 
 	/**

@@ -6,7 +6,6 @@ import com.Fishmod.fur.client.model.ShroomlingModel;
 
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
@@ -20,11 +19,6 @@ public class ShroomlingRenderer extends GeoEntityRenderer<ShroomlingEntity> {
         this.addRenderLayer(new ShroomlingBubbleLayer<>(this));
     }
 
-    @Override
-    public ResourceLocation getTextureLocation(ShroomlingEntity entity) {
-    	return super.getTextureLocation(entity);
-    }
-    
     @Override
     protected int getBlockLightLevel(ShroomlingEntity entity, BlockPos pos) {
         return 15;

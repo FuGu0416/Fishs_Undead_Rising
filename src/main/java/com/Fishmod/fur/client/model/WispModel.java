@@ -36,9 +36,4 @@ public class WispModel extends GeoModel<WispEntity> {
 	public ResourceLocation getModelResource(WispEntity animatable) {
 		return MODEL;
 	}
-	
-    @Override
-    public void setCustomAnimations(WispEntity animatable, long instanceId, AnimationState<WispEntity> animationState) {
-
-    }
-}
+	}

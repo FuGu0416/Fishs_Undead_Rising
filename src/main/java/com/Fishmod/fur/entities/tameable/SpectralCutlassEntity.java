@@ -567,8 +567,10 @@ public class SpectralCutlassEntity extends FURTameableEntity implements IChargin
 	@Override
 	@OnlyIn(Dist.CLIENT)
 	public void handleEntityEvent(byte id) {
-		if (id == 6) {
+		if (id == EntityChargeAttackGoal.EVENT_CHARGE_START) {
 			this.isCharging = true;
+		} else if (id == EntityChargeAttackGoal.EVENT_CHARGE_END) {
+			this.isCharging = false;
 		} else if (id == 40) {
 			this.triggerAnim("trigger_controller", "attack");
 		} else {

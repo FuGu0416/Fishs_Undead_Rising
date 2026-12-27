@@ -13,7 +13,7 @@ import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
  * Places a "hero cluster" for the Luminous Undergrove floor flora:
  * <ol>
  *   <li>a single centerpiece feature (e.g. a HUGE_GLOWSHROOM) at the exact origin, then</li>
- *   <li>a dense RandomPatch of mixed plants radiating around that origin.</li>
+ *   <li>shroom colonies (see {@link ShroomColonyFeature}) growing around that origin.</li>
  * </ol>
  *
  * <p>The centerpiece anchors the cluster so it reads as a focal point; the patch

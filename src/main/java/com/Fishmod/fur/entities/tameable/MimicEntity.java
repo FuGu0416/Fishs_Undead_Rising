@@ -3,7 +3,7 @@ package com.Fishmod.fur.entities.tameable;
 import java.util.UUID;
 import javax.annotation.Nullable;
 
-import com.Fishmod.fur.client.model.MimicModel;
+
 import com.Fishmod.fur.config.FURConfig;
 import com.Fishmod.fur.core.SpawnUtil;
 import com.Fishmod.fur.data.providers.FURStructureTagsProvider;
@@ -44,7 +44,6 @@ import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.MobType;
 import net.minecraft.world.entity.Pose;
@@ -120,6 +119,11 @@ public class MimicEntity extends FURTameableEntity implements GeoEntity {
             "textures/entity/chest/normal.png"
     ));
     
+    /** Skin indices with special behaviour, matching the texture order in {@code MimicModel}; everything below TOMB_SKIN is a regular one. */
+    public static final int TOMB_SKIN = 5;
+    public static final int VOID_SKIN = 6;
+    public static final int NETHER_SKIN = 7;
+    
     private MimicState state = MimicState.HOSTILE_ACTIVE;
     private int stateTimer = 0;
     private static final double RESET_DISTANCE_SQR = 16 * 16;
@@ -154,14 +158,14 @@ public class MimicEntity extends FURTameableEntity implements GeoEntity {
         this.targetSelector.addGoal(1, new OwnerHurtByTargetGoal(this));
         this.targetSelector.addGoal(2, new OwnerHurtTargetGoal(this));
         this.targetSelector.addGoal(3, new HurtByTargetGoal(this));
-        this.targetSelector.addGoal(4, new MimicEntity.TargetItemGoal<>(this, ItemEntity.class, true));
+        this.targetSelector.addGoal(4, new MimicEntity.TargetItemGoal(this, true));
     }
     
     @Override
 	protected void defineSynchedData() {
 		super.defineSynchedData();
         this.entityData.define(SKIN_TYPE, Integer.valueOf(0));
-        this.entityData.define(CHEST_TEXTURE, MimicEntity.TEXTURE_POOL.get(this.getRandom().nextInt(MimicEntity.TEXTURE_POOL.size())));
+        this.entityData.define(CHEST_TEXTURE, MimicEntity.TEXTURE_POOL.get(0));
 	}
     
     public static AttributeSupplier.Builder createAttributes() {
@@ -275,7 +279,12 @@ public class MimicEntity extends FURTameableEntity implements GeoEntity {
     public void tick() {
 	    super.tick();
 
-	    if (this.level().isClientSide) return;
+	    if (this.level().isClientSide) {
+	    	if (this.getSkin() == VOID_SKIN && this.tickCount % 100 == 0) {
+	    		this.addPortalParticles();
+	    	}
+	    	return;
+	    }
 
 	    // These must run in every state — DORMANT included (they used to sit behind the
 	    // dormant early-return, so hidden mimics never peeked and paused egg incubation).
@@ -304,7 +313,7 @@ public class MimicEntity extends FURTameableEntity implements GeoEntity {
 	        }
 	    }
 
-	    int skin = this.getSkin();
+	    
 	    if (--distanceCheckCooldown <= 0) {
 	        this.distanceCheckCooldown = 20;
 
@@ -313,7 +322,7 @@ public class MimicEntity extends FURTameableEntity implements GeoEntity {
 	            this.returnToDormant();
 	        }
 
-		    if (skin != MimicModel.getVoidSkin() && !this.getMainHandItem().isEmpty()) {
+		    if (this.getSkin() != VOID_SKIN && !this.getMainHandItem().isEmpty()) {
 		    	// addItem copies the stack, so always clear the hand afterwards — a partial fit
 		    	// used to leave the hand loaded and re-drop the leftover every cycle (item dup).
 		    	ItemStack leftover = this.inventory.addItem(this.getMainHandItem());
@@ -325,21 +334,23 @@ public class MimicEntity extends FURTameableEntity implements GeoEntity {
 		    }
 	    }
 
-		if (skin == MimicModel.getVoidSkin() && this.tickCount % 100 == 0) {
-            for (int i = 0; i < 8; ++i) {
-                int j = this.random.nextInt(2) * 2 - 1;
-                int k = this.random.nextInt(2) * 2 - 1;
-                double d0 = (double)this.getX() + 0.5D + 0.25D * (double)j;
-                double d1 = (double)((float)this.getY() + this.random.nextFloat());
-                double d2 = (double)this.getZ() + 0.5D + 0.25D * (double)k;
-                double d3 = (double)(this.random.nextFloat() * (float)j);
-                double d4 = ((double)this.random.nextFloat() - 0.5D) * 0.125D;
-                double d5 = (double)(this.random.nextFloat() * (float)k);
-                this.level().addParticle(ParticleTypes.PORTAL, d0, d1, d2, d3, d4, d5);
-            }
-		}
+		
     }
 	
+	private void addPortalParticles() {
+	    for (int i = 0; i < 8; ++i) {
+	        int j = this.random.nextInt(2) * 2 - 1;
+	        int k = this.random.nextInt(2) * 2 - 1;
+	        double d0 = this.getX() + 0.25D * (double)j;
+	        double d1 = this.getY() + (double)this.random.nextFloat();
+	        double d2 = this.getZ() + 0.25D * (double)k;
+	        double d3 = (double)(this.random.nextFloat() * (float)j);
+	        double d4 = ((double)this.random.nextFloat() - 0.5D) * 0.125D;
+	        double d5 = (double)(this.random.nextFloat() * (float)k);
+	        this.level().addParticle(ParticleTypes.PORTAL, d0, d1, d2, d3, d4, d5);
+	    }
+	}
+
 	private void enterAmbush() {
 	    this.state = MimicState.HOSTILE_ACTIVE;
 	    this.setNoAi(false);
@@ -456,7 +467,7 @@ public class MimicEntity extends FURTameableEntity implements GeoEntity {
 
 	@Override
 	public boolean canPickUpLoot() {
-		return !this.isBaby() && this.getSkin() != MimicModel.getVoidSkin();
+		return !this.isBaby() && this.getSkin() != VOID_SKIN;
 	}
 	
 	@Override
@@ -480,19 +491,12 @@ public class MimicEntity extends FURTameableEntity implements GeoEntity {
      */
     @Override
     public boolean hurt(DamageSource source, float amount) {
-    	Entity entity = source.getDirectEntity();
+    	
     	
     	if (this.state == MimicState.DORMANT) {
     		this.triggerAmbush(null);
     	}
 		
-    	// Damage buffer for tamed mimics — skipped whenever a player caused the damage,
-    	// directly or through any projectile (the old direct-entity Arrow check missed
-    	// spectral arrows, tridents and fireballs).
-    	if (this.isTame() && entity != null && !(source.getEntity() instanceof Player)) {
-    		amount = (amount + 1.0F) / 2.0F;
-    	}
-
     	return super.hurt(source, amount);
     }
 
@@ -504,7 +508,7 @@ public class MimicEntity extends FURTameableEntity implements GeoEntity {
         	this.playSound(FURSoundRegistry.SWARMER_ATTACK.get(), 1.0F, 1.0F);
         	this.doEnchantDamageEffects(this, entityIn);
         	
-        	if (this.getSkin() == MimicModel.getNetherSkin() && this.getRandom().nextInt(4) == 0) {
+        	if (this.getSkin() == NETHER_SKIN && this.getRandom().nextInt(4) == 0) {
         		entityIn.setSecondsOnFire(4);
         	}
         }
@@ -525,7 +529,7 @@ public class MimicEntity extends FURTameableEntity implements GeoEntity {
         this.setNoAi(false);
         this.setSilent(false);
 
-    	if (this.getSkin() == MimicModel.getVoidSkin()) {
+    	if (this.getSkin() == VOID_SKIN) {
     		this.dumpInventory();
     	}
 
@@ -567,7 +571,7 @@ public class MimicEntity extends FURTameableEntity implements GeoEntity {
         	// Babies can't be opened - they have no inventory GUI of their own yet (see
         	// canPickUpLoot() and TargetItemGoal, which also lock them out of picking anything up).
         	if (player.isCrouching() && !(item instanceof BeastcallHornItem) && !this.isBaby()) {
-        		if (this.getSkin() == MimicModel.getVoidSkin()) {	
+        		if (this.getSkin() == VOID_SKIN) {	
         			PlayerEnderChestContainer enderchestinventory = player.getEnderChestInventory();
 					player.openMenu(new SimpleMenuProvider((containerId, playerInventory, menuPlayer) -> {
 						return ChestMenu.threeRows(containerId, playerInventory, enderchestinventory);
@@ -584,24 +588,24 @@ public class MimicEntity extends FURTameableEntity implements GeoEntity {
             // Babies can't be converted to the nether/void skins either - those items should just
             // pass through to the fallback interaction below (e.g. feeding) until it grows up.
             if (!itemstack.isEmpty() && !this.isBaby()) {
-            	if (this.getSkin() != MimicModel.getVoidSkin() && item == Items.ENDER_EYE) {
+            	if (this.getSkin() != VOID_SKIN && item == Items.ENDER_EYE) {
             		if (!player.getAbilities().instabuild) {
             			itemstack.shrink(1);
             		}
-            		this.setSkin(MimicModel.getVoidSkin());
+            		this.setSkin(VOID_SKIN);
             		// Void mimics expose the owner's ender chest instead of their own
             		// inventory — empty it first so nothing becomes unreachable.
             		this.dumpInventory();
             		this.playSkinConversionEffects();
 
             		return InteractionResult.sidedSuccess(this.level().isClientSide);
-                } else if (this.getSkin() != MimicModel.getNetherSkin() && this.getSkin() != MimicModel.getVoidSkin() && item == FURItemRegistry.MOOTEN_HEART.get()) {
+                } else if (this.getSkin() != NETHER_SKIN && this.getSkin() != VOID_SKIN && item == FURItemRegistry.MOOTEN_HEART.get()) {
                 	if (!player.getAbilities().instabuild) {
                 		itemstack.shrink(1);
                 	}
                 	// getNetherSkin(), not a hardcoded index — the old literal 6 pointed at the
                 	// void skin after the texture pool grew, clashing with the ender-eye path.
-                	this.setSkin(MimicModel.getNetherSkin());
+                	this.setSkin(NETHER_SKIN);
                 	this.playSkinConversionEffects();
 
                 	return InteractionResult.sidedSuccess(this.level().isClientSide);
@@ -665,19 +669,20 @@ public class MimicEntity extends FURTameableEntity implements GeoEntity {
         this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(FURConfig.Mimic_Health.get());
         this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(FURConfig.Mimic_Attack.get());
     	this.setHealth(this.getMaxHealth());
+    	this.setChestTexture(TEXTURE_POOL.get(this.getRandom().nextInt(TEXTURE_POOL.size())));
     	
     	boolean royalTomb = worldIn.getLevel().structureManager().getStructureWithPieceAt(this.blockPosition(), FURStructureTagsProvider.ROYAL_TOMB).isValid();
 
     	if (worldIn.getBiome(this.blockPosition()).containsTag(BiomeTags.IS_NETHER)) {
-    		this.setSkin(MimicModel.getNetherSkin());
+    		this.setSkin(NETHER_SKIN);
     	} else if (royalTomb) {
-    		this.setSkin(MimicModel.getTombSkin());
+    		this.setSkin(TOMB_SKIN);
     	} else {
-    		this.setSkin(this.getRandom().nextInt(MimicModel.getTombSkin()));
+    		this.setSkin(this.getRandom().nextInt(TOMB_SKIN));
     	}
 
     	ResourceLocation lootTable;
-    	if (this.getSkin() == MimicModel.getNetherSkin()) {
+    	if (this.getSkin() == NETHER_SKIN) {
     		lootTable = BuiltInLootTables.NETHER_BRIDGE;
     	} else if (royalTomb) {
     		lootTable = ROYAL_TOMB_CHEST_COMMON;
@@ -712,7 +717,7 @@ public class MimicEntity extends FURTameableEntity implements GeoEntity {
      */
     @Override
     public boolean isFood(ItemStack stack) {
-        if (this.getSkin() == MimicModel.getVoidSkin()) {
+        if (this.getSkin() == VOID_SKIN) {
             return false;
         }
         
@@ -737,7 +742,7 @@ public class MimicEntity extends FURTameableEntity implements GeoEntity {
     
     @Override
     public boolean fireImmune() {
-        return this.getSkin() == MimicModel.getNetherSkin() || super.fireImmune();
+        return this.getSkin() == NETHER_SKIN || super.fireImmune();
 	}
 
     public String getChestTexture() {
@@ -788,7 +793,9 @@ public class MimicEntity extends FURTameableEntity implements GeoEntity {
         super.readAdditionalSaveData(compound);
 		this.inventory.fromTag(compound.getList("Items", 10));
 		this.setSkin(compound.getInt("Variant"));
-		this.setChestTexture(compound.getString("Chest"));
+		if (compound.contains("Chest", 8)) {
+			this.setChestTexture(compound.getString("Chest"));
+		}
 
 		// Restore the state machine — without this a reloaded mimic reverts to the
 		// HOSTILE_ACTIVE field default while its NoAI/sitting flags say otherwise.
@@ -837,12 +844,13 @@ public class MimicEntity extends FURTameableEntity implements GeoEntity {
     
 	@Override
 	public boolean isPushable() {
-	    return state != MimicState.DORMANT && state != MimicState.TAME_IDLE;
+	    // Hidden mimics always sit; MimicState itself is server-only, the pose is synced.
+	    return !this.isInSittingPose();
 	}
 	
 	@Override
 	protected void pushEntities() {
-	    if (state != MimicState.DORMANT && state != MimicState.TAME_IDLE) {
+	    if (!this.isInSittingPose()) {
 	        super.pushEntities();
 	    }
 	}
@@ -865,7 +873,7 @@ public class MimicEntity extends FURTameableEntity implements GeoEntity {
     
     @Override
     public boolean canFallInLove() {
-        if (this.getSkin() == MimicModel.getVoidSkin()) {
+        if (this.getSkin() == VOID_SKIN) {
             return false;
         }
 
@@ -901,12 +909,13 @@ public class MimicEntity extends FURTameableEntity implements GeoEntity {
 		// (setTame(true) below swaps in the tamed set for owned offspring).
 		entity.getAttribute(Attributes.MAX_HEALTH).setBaseValue(FURConfig.Mimic_Health.get());
 		entity.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(FURConfig.Mimic_Attack.get());
+		entity.setChestTexture(TEXTURE_POOL.get(this.getRandom().nextInt(TEXTURE_POOL.size())));
 		UUID uuid = this.getOwnerUUID();
 		if (uuid != null) {
 			entity.setOwnerUUID(uuid);
 			entity.setTame(true);
 			entity.setSkin(this.getRandom().nextBoolean() ? this.getSkin() : ((MimicEntity)ageable).getSkin());
-			if (entity.getSkin() == MimicModel.getVoidSkin()) entity.setSkin(0);
+			if (entity.getSkin() == VOID_SKIN) entity.setSkin(0);
 		}
 		entity.setHealth(entity.getMaxHealth());
 
@@ -931,17 +940,17 @@ public class MimicEntity extends FURTameableEntity implements GeoEntity {
 		this.inventory.clearContent();
 	}
     
-    static class TargetItemGoal<T extends ItemEntity> extends EntityAITargetItem<T> {
-    	MimicEntity mimic;
+    static class TargetItemGoal extends EntityAITargetItem {
+    	private final MimicEntity mimic;
     	
-		public TargetItemGoal(Mob creature, Class<T> classTarget, boolean checkSight) {
-			super(creature, classTarget, checkSight);
-			this.mimic = (MimicEntity) this.mob;
+		public TargetItemGoal(MimicEntity mimic, boolean checkSight) {
+			super(mimic, checkSight);
+			this.mimic = mimic;
 		}
     	
 		@Override
 		public boolean canUse() {
-			if (this.mimic.isBaby() || this.mimic.state == MimicState.DORMANT || this.mimic.state == MimicState.TAME_IDLE || this.mimic.isInSittingPose() || this.mimic.getSkin() == MimicModel.getVoidSkin()) return false;
+			if (this.mimic.isBaby() || this.mimic.state == MimicState.DORMANT || this.mimic.state == MimicState.TAME_IDLE || this.mimic.isInSittingPose() || this.mimic.getSkin() == VOID_SKIN) return false;
 
 			return super.canUse();
 		}
@@ -956,7 +965,7 @@ public class MimicEntity extends FURTameableEntity implements GeoEntity {
     }
 
     private <E extends GeoAnimatable> PlayState predicate(AnimationState<E> animState) {
-    	if (this.state == MimicState.DORMANT || this.state == MimicState.TAME_IDLE || this.isInSittingPose()) {
+    	if (this.isInSittingPose()) {
 			animState.getController().setAnimation(IDLE_HIDE);
     	} else if (animState.isMoving() || !this.getNavigation().isDone()) {
             animState.getController().setAnimation(WALK);

@@ -5,7 +5,6 @@ import com.Fishmod.fur.client.model.VoidGliderModel;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
@@ -18,11 +17,6 @@ public class VoidGliderRenderer extends FlyingMobRenderer<VoidGliderEntity> {
         this.shadowRadius = 0.5F;
 
     	this.addRenderLayer(new AutoGlowingGeoLayer<>(this));
-    }
-
-    @Override
-    public ResourceLocation getTextureLocation(VoidGliderEntity entity) {
-    	return super.getTextureLocation(entity);
     }
 
     /** Applies the entity's randomly-rolled {@code SIZE[]} variant (see {@link VoidGliderEntity#getScale}). */

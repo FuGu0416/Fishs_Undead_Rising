@@ -3,6 +3,7 @@ package com.Fishmod.fur.entities.tameable;
 import javax.annotation.Nullable;
 
 import com.Fishmod.fur.config.FURConfig;
+import com.Fishmod.fur.entities.ai.CopyOwnerTargetGoal;
 import com.Fishmod.fur.core.SpawnUtil;
 import com.Fishmod.fur.init.FUREffectRegistry;
 import com.Fishmod.fur.init.FURSoundRegistry;
@@ -30,7 +31,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.MobType;
-import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -44,8 +44,6 @@ import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.OwnerHurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.OwnerHurtTargetGoal;
-import net.minecraft.world.entity.ai.goal.target.TargetGoal;
-import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameRules;
@@ -206,7 +204,7 @@ public class ShroomlingEntity extends FURTameableEntity implements GeoEntity {
         this.targetSelector.addGoal(1, new OwnerHurtByTargetGoal(this));
         this.targetSelector.addGoal(2, new OwnerHurtTargetGoal(this));
         this.targetSelector.addGoal(3, new HurtByTargetGoal(this));
-    	this.targetSelector.addGoal(4, new AICopyOwnerTarget(this));
+    	this.targetSelector.addGoal(4, new CopyOwnerTargetGoal(this));
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -349,30 +347,6 @@ public class ShroomlingEntity extends FURTameableEntity implements GeoEntity {
         }
     }
 
-    class AICopyOwnerTarget extends TargetGoal {
-    	private final TargetingConditions copyOwnerTargeting = TargetingConditions.forNonCombat().ignoreLineOfSight().ignoreInvisibilityTesting();
-    	private LivingEntity owner = ShroomlingEntity.this.getOwner();
-
-        public AICopyOwnerTarget(PathfinderMob creature) {
-            super(creature, false);
-        }
-
-        /**
-         * Returns whether the EntityAIBase should begin execution.
-         */
-        public boolean canUse() {
-            return this.owner != null && this.owner instanceof Monster && ((Monster) this.owner).isAggressive() && this.canAttack(((Monster) this.owner).getTarget(), this.copyOwnerTargeting);
-        }
-
-        /**
-         * Execute a one shot task or start executing a continuous task
-         */
-        public void start() {
-            ShroomlingEntity.this.setTarget(((Monster) this.owner).getTarget());
-            super.start();
-        }
-    }
-
     @Override
     protected SoundEvent getAmbientSound() {
         return FURSoundRegistry.SHROOMLING_AMBIENT.get();
@@ -402,7 +376,6 @@ public class ShroomlingEntity extends FURTameableEntity implements GeoEntity {
         this.setLimitedLife(compound.getInt("LifeTicks"));
         // Set the raw saved index (don't clamp) so the "no spore effect" sentinel (-1) survives a reload.
         this.entityData.set(SPORE_EFFECT, compound.getInt("SporeEffect"));
-    	this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(FURConfig.Shroomling_Health.get() + ((float)this.weaponEnchants.getUnbreaking() * 2.0F));
     	if (compound.contains("CustomSporeEffect", Tag.TAG_COMPOUND)) {
     		this.customSporeEffect = MobEffectInstance.load(compound.getCompound("CustomSporeEffect"));
     	}

@@ -1,5 +1,6 @@
 package com.Fishmod.fur.block.blockentity.container;
 
+import com.Fishmod.fur.init.FURBlockRegistry;
 import com.Fishmod.fur.init.FURRecipeRegistry;
 import com.Fishmod.fur.init.FURRecipeTypeRegistry;
 import com.google.gson.JsonArray;
@@ -80,6 +81,11 @@ public class SoulFurnaceRecipe implements Recipe<Container> {
     }
 
 	@Override
+	public ItemStack getToastSymbol() {
+		return new ItemStack(FURBlockRegistry.SOUL_FURNACE.get());
+	}
+
+	@Override
 	public RecipeSerializer<?> getSerializer() {
 		return FURRecipeRegistry.SOUL_FURNACE.get();
 	}
@@ -156,6 +162,7 @@ public class SoulFurnaceRecipe implements Recipe<Container> {
 
 	    @Override
 	    public void toNetwork(FriendlyByteBuf buf, SoulFurnaceRecipe recipe) {
+	        buf.writeVarInt(recipe.getIngredients().size());
 	        for (Ingredient i : recipe.getIngredients()) {
 	            i.toNetwork(buf);
 	        }

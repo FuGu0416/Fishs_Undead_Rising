@@ -3,8 +3,6 @@ package com.Fishmod.fur;
 import com.Fishmod.fur.message.MessageBeelzebubBite;
 import com.Fishmod.fur.message.MessageMountSpecial;
 
-import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
 import net.minecraftforge.network.NetworkDirection;
 
 public class CommonProxy {
@@ -15,16 +13,6 @@ public class CommonProxy {
     public void clientInit() {
     }
     
-    public Player getClientSidePlayer() {
-        return null;
-    }
-
-    /*public void openBookGUI(ItemStack itemStackIn) {
-    }*/
-    
-    /*public void openBookGUI(ItemStack itemStackIn, String page) {
-    }*/
-
     public Object getArmorProperties() {
         return null;
     }
@@ -33,15 +21,6 @@ public class CommonProxy {
         return null;
     }
 
-    /*public void onEntityStatus(Entity entity, byte updateKind) {
-    }*/
-
-    public void updateBiomeVisuals(int x, int z) {
-    }
-
-    public static void setupParticles(RegisterParticleProvidersEvent registry) {
-    }
-    
     public void initNetwork() {
 		int packetId = 0;
     	mod_LavaCow.NETWORK.messageBuilder(MessageMountSpecial.class, packetId++, NetworkDirection.PLAY_TO_SERVER)

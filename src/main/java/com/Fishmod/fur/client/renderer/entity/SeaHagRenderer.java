@@ -5,7 +5,6 @@ import com.Fishmod.fur.entities.floating.SeaHagEntity;
 
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
@@ -17,11 +16,6 @@ public class SeaHagRenderer extends GeoEntityRenderer<SeaHagEntity> {
     	super(rendermanagerIn, new SeaHagModel());
         this.shadowRadius = 0.0F;
     }
-    
-    @Override
-    public ResourceLocation getTextureLocation(SeaHagEntity entity) {
-    	return super.getTextureLocation(entity);
-    }    
     
     protected int getBlockLightLevel(SeaHagEntity entity, BlockPos pos) {
         return 8;

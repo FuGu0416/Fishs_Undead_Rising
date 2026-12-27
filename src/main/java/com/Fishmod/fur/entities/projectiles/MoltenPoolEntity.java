@@ -2,14 +2,18 @@ package com.Fishmod.fur.entities.projectiles;
 
 import java.util.List;
 
+import com.Fishmod.fur.core.SpawnUtil;
 import com.Fishmod.fur.init.FUREntityRegistry;
 import com.Fishmod.fur.init.FURParticleRegistry;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.AreaEffectCloud;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -109,9 +113,11 @@ public class MoltenPoolEntity extends AreaEffectCloud {
 	private void burnEntitiesInside() {
 		float radius = this.getRadius();
 		LivingEntity owner = this.getOwner();
+		// Credited to the Salamander, so kills drop XP/loot and victims know who to fight back.
+		DamageSource damageSource = new DamageSource(this.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DamageTypes.ON_FIRE), this, owner);
 		List<LivingEntity> list = this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox());
 		for (LivingEntity target : list) {
-			if (target == owner || !target.isAlive()) {
+			if (!target.isAlive() || SpawnUtil.isFriendlyTo(owner, target)) {
 				continue;
 			}
 			double dx = target.getX() - this.getX();
@@ -119,7 +125,7 @@ public class MoltenPoolEntity extends AreaEffectCloud {
 			if (dx * dx + dz * dz <= radius * radius) {
 				// Fire-typed damage: fire-immune mobs (nether dwellers) shrug it off, like real lava.
 				target.setSecondsOnFire(FIRE_SECONDS);
-				target.hurt(this.damageSources().onFire(), DAMAGE);
+				target.hurt(damageSource, DAMAGE);
 			}
 		}
 	}

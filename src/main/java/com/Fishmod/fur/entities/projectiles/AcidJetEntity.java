@@ -52,7 +52,7 @@ public class AcidJetEntity extends EnchantableFireBallEntity {
             this.setDamage((float) shooter.getAttributeValue(Attributes.ATTACK_DAMAGE));
 
             if (victim.hurt(this.damageSources().indirectMagic(this, shooter), this.getDamage())) {
-                int local_difficulty = (int) this.level().getCurrentDifficultyAt(this.blockPosition()).getEffectiveDifficulty();
+                int local_difficulty = Math.max(1, (int) this.level().getCurrentDifficultyAt(this.blockPosition()).getEffectiveDifficulty());
                 victim.addEffect(new MobEffectInstance(MobEffects.POISON, 2 * 20 * local_difficulty, 0));
                 victim.addEffect(new MobEffectInstance(FUREffectRegistry.CORRODED.get(), 2 * 20 * local_difficulty, 3));
                 this.doEnchantDamageEffects(shooter, victim);

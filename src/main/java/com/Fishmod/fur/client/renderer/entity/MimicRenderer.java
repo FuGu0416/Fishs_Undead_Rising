@@ -6,7 +6,6 @@ import com.Fishmod.fur.client.layer.LayerMimicChest;
 import com.Fishmod.fur.client.model.MimicModel;
 
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
@@ -19,11 +18,6 @@ public class MimicRenderer extends GeoEntityRenderer<MimicEntity> {
     	this.addRenderLayer(new LayerMimicChest<>(this));
         this.shadowRadius = 0.5F;
     }
-    
-    @Override
-    public ResourceLocation getTextureLocation(MimicEntity entity) {
-    	return super.getTextureLocation(entity);
-    }    
     
     @Override
     protected void applyRotations(MimicEntity entity, PoseStack poseStack, float ageInTicks, float rotationYaw, float partialTicks) {

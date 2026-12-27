@@ -3,6 +3,7 @@ package com.Fishmod.fur.entities.flying;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.EnumSet;
+import java.util.UUID;
 import javax.annotation.Nullable;
 
 import com.Fishmod.fur.config.FURConfig;
@@ -10,10 +11,13 @@ import com.Fishmod.fur.core.SpawnUtil;
 import com.Fishmod.fur.entities.ai.FURMeleeAttackGoal;
 import com.Fishmod.fur.entities.tameable.FURTameableEntity;
 
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
@@ -46,7 +50,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 public class FlyingMobEntity extends FURTameableEntity {
-	private int hoverTimer;
+	
 	private int landTimer;
 
 	// ── Banked-turn visual roll ──────────────────────────────────────────────
@@ -66,6 +70,15 @@ public class FlyingMobEntity extends FURTameableEntity {
 	public float getBankAngle() {
 		return this.bankAngle;
 	}
+
+	/** Doubles the damage of a hit against {@link #getPreyTag()}; only on the attribute for the duration of that hit. */
+	private static final AttributeModifier PREY_BONUS = new AttributeModifier(UUID.fromString("7e1d5a52-3b0c-4a8e-8f6d-91c4b2e0a637"), "Prey damage bonus", 1.0D, AttributeModifier.Operation.MULTIPLY_TOTAL);
+
+	// onGround() below runs a collision query and is asked several times per tick; reuse the answer
+	// for as long as neither the tick nor the position has changed.
+	private int groundCheckTick = -1;
+	private Vec3 groundCheckPos;
+	private boolean groundCheckResult;
 
 	public FlyingMobEntity(EntityType<? extends FlyingMobEntity> entityType, Level worldIn) {
 		super(entityType, worldIn);
@@ -90,7 +103,7 @@ public class FlyingMobEntity extends FURTameableEntity {
 	
     public static boolean checkFlyerSpawnRules(EntityType<? extends FlyingMobEntity> entityType, ServerLevelAccessor level, MobSpawnType spawnType, BlockPos pos, RandomSource random) {
     	return FURTameableEntity.checkMonsterSpawnRules(entityType, level, spawnType, pos, random)
-        		&& (level.canSeeSky(pos) || ((Level) level).dimension() != Level.OVERWORLD);
+        		&& (level.canSeeSky(pos) || level.getLevel().dimension() != Level.OVERWORLD);
     }
     
     public static boolean checkFlyerSpawnRulesNoSky(EntityType<? extends FlyingMobEntity> entityType, ServerLevelAccessor level, MobSpawnType spawnType, BlockPos pos, RandomSource random) {
@@ -169,14 +182,6 @@ public class FlyingMobEntity extends FURTameableEntity {
 		}
     }
 
-	public int getHoverTimer() {
-		return this.hoverTimer;
-	}
-    
-	public void setHoverTimer(int i) {
-		this.hoverTimer = i;
-	}
-
 	public int getLandTimer() {
 		return this.landTimer;
 	}
@@ -194,7 +199,50 @@ public class FlyingMobEntity extends FURTameableEntity {
 		// without it, onGround() flips back to false the instant the rider leaves, snapping the
 		// animation back to "fly" and re-hovering a mount that had already landed. Free flyers
 		// cruise at >= groundY+2, so this only registers when they are actually touching down.
-		return !this.level().noCollision(this, this.getBoundingBox().move(0.0, -0.2, 0.0));
+		if (this.tickCount != this.groundCheckTick || this.position() != this.groundCheckPos) {
+			this.groundCheckTick = this.tickCount;
+			this.groundCheckPos = this.position();
+			this.groundCheckResult = !this.level().noCollision(this, this.getBoundingBox().move(0.0, -0.2, 0.0));
+		}
+		return this.groundCheckResult;
+	}
+
+	/** Entity types this flyer deals double damage to, if any. */
+	@Nullable
+	protected TagKey<EntityType<?>> getPreyTag() {
+		return null;
+	}
+
+	@Override
+	public boolean doHurtTarget(Entity target) {
+		TagKey<EntityType<?>> prey = this.getPreyTag();
+		if (prey == null || !target.getType().is(prey)) {
+			return super.doHurtTarget(target);
+		}
+
+		AttributeInstance attack = this.getAttribute(Attributes.ATTACK_DAMAGE);
+		attack.removeModifier(PREY_BONUS);
+		attack.addTransientModifier(PREY_BONUS);
+		try {
+			return super.doHurtTarget(target);
+		} finally {
+			attack.removeModifier(PREY_BONUS);
+		}
+	}
+
+	/** Earlier versions wrote the doubled damage into the base value, where it was saved until the next hit. */
+	protected void repairDoubledAttack(double configuredAttack) {
+		AttributeInstance attack = this.getAttribute(Attributes.ATTACK_DAMAGE);
+		if (attack.getBaseValue() == configuredAttack * 2.0D) {
+			attack.setBaseValue(configuredAttack);
+		}
+	}
+
+	/** Changes base max health keeping the current health <i>fraction</i>, so repeating it (e.g. on every load) changes nothing. */
+	protected void rescaleMaxHealth(double newBase) {
+		float ratio = this.getHealth() / this.getMaxHealth();
+		this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(newBase);
+		this.setHealth(this.getMaxHealth() * ratio);
 	}
     
     /**

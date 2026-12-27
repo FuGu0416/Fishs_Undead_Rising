@@ -8,7 +8,6 @@ import com.mojang.math.Axis;
 
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.monster.AbstractIllager;
 import net.minecraft.world.entity.monster.AbstractSkeleton;
 import net.minecraft.world.entity.monster.Zombie;
@@ -24,11 +23,6 @@ public class ParasiteRenderer extends GeoEntityRenderer<ParasiteEntity> {
     public ParasiteRenderer(EntityRendererProvider.Context rendermanagerIn) {
         super(rendermanagerIn, new ParasiteModel());
         this.shadowRadius = 0.3F;
-    }
-    
-    @Override
-	public ResourceLocation getTextureLocation(ParasiteEntity entity) {
-    	return super.getTextureLocation(entity);
     }
     
     @Override

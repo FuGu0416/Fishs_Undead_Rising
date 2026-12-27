@@ -2,7 +2,6 @@ package com.Fishmod.fur.client.layer;
 
 import java.util.Calendar;
 
-import com.Fishmod.fur.client.model.MimicModel;
 import com.Fishmod.fur.entities.tameable.MimicEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -44,7 +43,7 @@ public class LayerMimicChest<T extends MimicEntity> extends GeoRenderLayer<T> {
             return;
         }
 
-        if (animatable.getSkin() == MimicModel.getVoidSkin()) {
+        if (animatable.getSkin() == MimicEntity.VOID_SKIN) {
             this.textureLocation = TEXTURE_CHEST_ENDER;
         } else if (this.xmasTextures) {
         	this.textureLocation = TEXTURE_CHEST_XMAS;
@@ -54,9 +53,9 @@ public class LayerMimicChest<T extends MimicEntity> extends GeoRenderLayer<T> {
             // In the event that compatibility is no longer enabled (or the mod was removed), we reset the chest texture.
             if (!MimicEntity.TEXTURE_POOL.contains(chestTexture)) {
             	this.textureLocation = TEXTURE_CHEST;
+            } else {
+            	this.textureLocation = new ResourceLocation(chestTexture);
             }
-
-            this.textureLocation = new ResourceLocation(chestTexture);
         }
 
         RenderType RenderType = net.minecraft.client.renderer.RenderType.entityCutoutNoCull(this.textureLocation);        

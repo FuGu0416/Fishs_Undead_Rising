@@ -162,7 +162,8 @@ public class OsvermisEntity extends Monster implements GeoEntity, RangedAttackMo
      *  starts from the real current value instead of 0. See the class doc. */
     private static final EntityDataAccessor<Float>   LOCATION_FIX = SynchedEntityData.defineId(OsvermisEntity.class, EntityDataSerializers.FLOAT);
 
-    public final int[] attackTimer  = {0, 0};   // [0] spit wind-up
+    /** Spit wind-up. */
+    private int attackTimer;
     public final int[] diggingTimer = {0, 0};
     private int stillTicks;
 
@@ -306,10 +307,11 @@ public class OsvermisEntity extends Monster implements GeoEntity, RangedAttackMo
 
     @Override
     public void tick() {
+        if (this.attackTimer > 0) {
+            --this.attackTimer;
+        }
+
         for (int i = 0; i < 2; i++) {
-            if (this.attackTimer[i] > 0) {
-                --this.attackTimer[i];
-            }
 
             if (this.diggingTimer[i] > 0) {
                 --this.diggingTimer[i];
@@ -322,7 +324,7 @@ public class OsvermisEntity extends Monster implements GeoEntity, RangedAttackMo
         // shot's launch also ran client-side, producing a second, purely-local, server-unauthoritative
         // "ghost" projectile alongside the real one, plus a doubled launch sound.
         if (!this.level().isClientSide() && this.getTarget() != null && this.getSensing().hasLineOfSight(this.getTarget())
-                && this.attackTimer[0] == 7 && this.deathTime <= 0 && this.getLocationFix() == 0) {
+                && this.attackTimer == 7 && this.deathTime <= 0 && this.getLocationFix() == 0) {
             this.spit(this.getTarget());
         }
 
@@ -419,7 +421,7 @@ public class OsvermisEntity extends Monster implements GeoEntity, RangedAttackMo
 
     @Override
     public void performRangedAttack(LivingEntity target, float distanceFactor) {
-        this.attackTimer[0] = SPIT_DELAY + 7;   // tick() spits when this reaches 7
+        this.attackTimer = SPIT_DELAY + 7;   // tick() spits when this reaches 7
         this.level().broadcastEntityEvent(this, (byte) 4);
     }
 
@@ -452,10 +454,6 @@ public class OsvermisEntity extends Monster implements GeoEntity, RangedAttackMo
         this.entityData.set(SKIN_TYPE, skin);
     }
 
-    public int getAttackTimer(int i) {
-        return this.attackTimer[i];
-    }
-
     public boolean isUnderGround() {
         return this.entityData.get(UNDERGROUND);
     }
@@ -473,7 +471,7 @@ public class OsvermisEntity extends Monster implements GeoEntity, RangedAttackMo
     @OnlyIn(Dist.CLIENT)
     public void handleEntityEvent(byte id) {
         if (id == 4) {
-            this.attackTimer[0] = SPIT_DELAY + 7;
+            this.attackTimer = SPIT_DELAY + 7;
             this.triggerAnim("trigger_controller", "attack_range");
         } else if (id == 5) {
             this.triggerAnim("trigger_controller", "attack_melee");
@@ -587,7 +585,7 @@ public class OsvermisEntity extends Monster implements GeoEntity, RangedAttackMo
         @Override
         public void start() {
             super.start();
-            OsvermisEntity.this.attackTimer[0] = 0;   // drop a half-wound spit
+            OsvermisEntity.this.attackTimer = 0;   // drop a half-wound spit
         }
 
         @Override

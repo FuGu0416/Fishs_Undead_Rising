@@ -532,7 +532,7 @@ public class SkeletonKingEntity extends Monster implements GeoEntity {
                 return false;
             if (SkeletonKingEntity.this.getTarget() == null || SkeletonKingEntity.this.getAttackTimer() > 0)
                 return false;
-            else if ((SkeletonKingEntity.this.isSpellcasting() || !SkeletonKingEntity.this.hasLineOfSight(SkeletonKingEntity.this.getTarget())) && SkeletonKingEntity.this.distanceTo(SkeletonKingEntity.this.getTarget()) > 16.0D)
+            else if (SkeletonKingEntity.this.isSpellcasting() || (!SkeletonKingEntity.this.hasLineOfSight(SkeletonKingEntity.this.getTarget()) && SkeletonKingEntity.this.distanceTo(SkeletonKingEntity.this.getTarget()) > 16.0D))
                 return false;
 
             return SkeletonKingEntity.this.tickCount >= this.spellCooldown;
@@ -679,7 +679,7 @@ public class SkeletonKingEntity extends Monster implements GeoEntity {
                 return false;
             if (SkeletonKingEntity.this.getTarget() == null || SkeletonKingEntity.this.getHealth() > SkeletonKingEntity.this.getMaxHealth() * 0.5F || SkeletonKingEntity.this.getAttackTimer() > 0)
                 return false;
-            else if ((SkeletonKingEntity.this.isSpellcasting() || !SkeletonKingEntity.this.hasLineOfSight(SkeletonKingEntity.this.getTarget())) && SkeletonKingEntity.this.distanceTo(SkeletonKingEntity.this.getTarget()) > 16.0D)
+            else if (SkeletonKingEntity.this.isSpellcasting() || (!SkeletonKingEntity.this.hasLineOfSight(SkeletonKingEntity.this.getTarget()) && SkeletonKingEntity.this.distanceTo(SkeletonKingEntity.this.getTarget()) > 16.0D))
                 return false;
 
             return SkeletonKingEntity.this.tickCount >= this.spellCooldown;

@@ -176,53 +176,69 @@ public class WraithEntity extends FloatingMobEntity implements GeoEntity {
     }
     
     public class AIUseSpell extends Goal {
+        /** How long to wait before looking for a host again after finding none. */
+        private static final int RETRY_INTERVAL = 40;
+
         protected int spellCooldown;
+        /** Give up on reaching the host at this tick. */
+        private int castDeadline;
+        /** Longest a possession attempt may take. */
+        private static final int CAST_TIMEOUT = 100;
         protected LivingEntity target;
         
         /**
          * Returns whether the EntityAIBase should begin execution.
          */
         public boolean canUse() {
-            if (WraithEntity.this.isSpellcasting() || WraithEntity.this.isOnFire()) {
+            if (WraithEntity.this.isSpellcasting() || WraithEntity.this.isOnFire()
+            		|| WraithEntity.this.tickCount < this.spellCooldown
+            		|| WraithEntity.this.getHealth() >= WraithEntity.this.getMaxHealth() * 0.5F) {
                 return false;
-            } else {
-            	return WraithEntity.this.tickCount >= this.spellCooldown 
-            			&& WraithEntity.this.getHealth() < WraithEntity.this.getMaxHealth() * 0.5F;
             }
+
+            this.target = this.findHost();
+            if (this.target == null) {
+            	this.spellCooldown = WraithEntity.this.tickCount + RETRY_INTERVAL;
+            }
+
+            return this.target != null;
+        }
+
+        @Nullable
+        private LivingEntity findHost() {
+            for (Monster monster : WraithEntity.this.level().getEntitiesOfClass(Monster.class, WraithEntity.this.getBoundingBox().inflate(8.0D))) {
+                if (!(monster instanceof ICharging) && monster.isAlive() && !monster.hasEffect(FUREffectRegistry.POSSESSED.get())) {
+                	return monster;
+                }
+            }
+
+            return null;
         }
 
         /**
          * Returns whether an in-progress EntityAIBase should continue executing
          */
         public boolean canContinueToUse() {
-            return WraithEntity.this.tickCount >= this.getCastingInterval() && WraithEntity.this.getMoveControl().hasWanted() && this.target != null && this.target.isAlive();
+            return this.target != null && this.target.isAlive() && WraithEntity.this.tickCount < this.castDeadline;
         }
 
         /**
          * Execute a one shot task or start executing a continuous task
          */
         public void start() {
-            SoundEvent soundevent = this.getSpellPrepareSound();
-
-            for (Monster entitylivingbase : WraithEntity.this.level().getEntitiesOfClass(Monster.class, WraithEntity.this.getBoundingBox().inflate(8.0D))) {
-                if (!(entitylivingbase instanceof ICharging) && !entitylivingbase.hasEffect(FUREffectRegistry.POSSESSED.get())) {
-                	this.target = entitylivingbase;
-                	break;
-                }             
-            }
-            
-            if (this.target != null) {
-            	WraithEntity.this.spellTicks = this.getCastingTime();
-            	WraithEntity.this.level().broadcastEntityEvent(WraithEntity.this, (byte)10);
-            	this.spellCooldown = WraithEntity.this.tickCount + this.getCastingInterval();
-            }
-            
-            if (soundevent != null) {
-                WraithEntity.this.playSound(soundevent, 1.0F, 1.0F);
-            }            
+            this.spellCooldown = WraithEntity.this.tickCount + this.getCastingInterval();
+            this.castDeadline = WraithEntity.this.tickCount + CAST_TIMEOUT;
+            WraithEntity.this.spellTicks = this.getCastingTime();
+            WraithEntity.this.level().broadcastEntityEvent(WraithEntity.this, (byte)10);
+            // Dissolves on the way to the host; stop() brings it back if the host dies or gets away.
+            WraithEntity.this.setFading(true);
         }
 
-        /**
+        public void stop() {
+            this.target = null;
+            WraithEntity.this.setFading(false);
+        }
+/**
          * Keep ticking a continuous task that has already been started
          */
         public void tick() {
@@ -230,16 +246,10 @@ public class WraithEntity extends FloatingMobEntity implements GeoEntity {
 
         	Vec3 aim = this.target.position().add(0.0D, target.getBbHeight() * 0.5D, 0.0D);
         	WraithEntity.this.getMoveControl().setWantedPosition(aim.x(), aim.y(), aim.z(), 1.0D);
-        	
-            if (WraithEntity.this.distanceTo(this.target) < this.target.getBbWidth()) {
-            	WraithEntity.this.doHurtTarget(this.target);
-            	WraithEntity.this.setDeltaMovement(WraithEntity.this.getDeltaMovement().scale(0.2D));
-            }
-            
+
             if (WraithEntity.this.distanceTo(this.target) < 2.0D) {
-                this.castSpell();
-                WraithEntity.this.setFading(true);
-                WraithEntity.this.playSound(WraithEntity.this.getSpellSound(), 4.0F, 1.2F);                        
+                WraithEntity.this.playSound(WraithEntity.this.getSpellSound(), 4.0F, 1.2F);
+                this.castSpell();                        
             }
         }
 
@@ -270,10 +280,7 @@ public class WraithEntity extends FloatingMobEntity implements GeoEntity {
             return 320;
         }
 
-        @Nullable
-        protected SoundEvent getSpellPrepareSound() {
-            return null;
-        }
+        
     }
     
     @Override

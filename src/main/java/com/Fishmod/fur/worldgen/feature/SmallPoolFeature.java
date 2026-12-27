@@ -1,11 +1,16 @@
 package com.Fishmod.fur.worldgen.feature;
 
+import java.util.function.Predicate;
+
 import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SeaPickleBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
@@ -24,7 +29,7 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  *
  * The d² bowl curve means:
  *   centre (d=0): only a mud bottom, full water column.
- *   edge   (d=1): all mud, no open water — forms a smooth mud bank.
+ *   edge   (d=1): mud bank; ground outside the outline is walled up to the waterline.
  *   between: gradual shallowing so different-height terrain produces a
  *            natural slope rather than abrupt vertical walls.
  *
@@ -58,28 +63,13 @@ public class SmallPoolFeature extends Feature<NoneFeatureConfiguration> {
         int depth  = random.nextInt(2) + 1;  // 1 or 2 blocks of water
         int side   = 2 * radius + 1;
 
-        // Organic boundary: 8 angular sectors, each with a randomly perturbed
-        // effective radius. Adjacent sectors are linearly interpolated per cell.
-        float[] sectorR = new float[8];
-        for (int i = 0; i < 8; i++) {
-            sectorR[i] = radius + (random.nextFloat() - 0.5f) * 2.0f; // radius ± 1.0
-        }
-
-        // Precompute pool mask and per-cell effective radius (reused in pass 2 for d).
-        // Math.atan2(0,0) == 0.0 in Java so the centre cell (dx=dz=0) is safe.
+        // Organic boundary (radius +- 1). The radii are reused in pass 2 for d.
+        float[][]   cellEffR = OrganicPatchShape.effectiveRadii(random, radius, 2.0f);
         boolean[][] inPool   = new boolean[side][side];
-        float[][]   cellEffR = new float[side][side];
         for (int dx = -radius; dx <= radius; dx++) {
             for (int dz = -radius; dz <= radius; dz++) {
-                double angle     = Math.atan2(dz, dx);
-                double normAngle = (angle / Math.PI + 1.0) * 4.0;   // 0 … 8
-                int    s0        = (int) normAngle & 7;
-                int    s1        = (s0 + 1) & 7;
-                double t         = normAngle - Math.floor(normAngle);
-                float  effR      = (float) (sectorR[s0] * (1.0 - t) + sectorR[s1] * t);
-                cellEffR[dx + radius][dz + radius] = effR;
-                float  dist      = (float) Math.sqrt(dx * dx + dz * dz);
-                inPool  [dx + radius][dz + radius] = (dist <= effR); // dist==0 ≤ effR always
+                inPool[dx + radius][dz + radius] =
+                        (float) Math.sqrt(dx * dx + dz * dz) <= cellEffR[dx + radius][dz + radius];
             }
         }
 
@@ -102,6 +92,9 @@ public class SmallPoolFeature extends Feature<NoneFeatureConfiguration> {
         }
         if (waterY == Integer.MAX_VALUE) return false;
 
+        // Never overwrite chests, spawners etc. of an already decorated neighbouring chunk.
+        Predicate<BlockState> replaceable = isReplaceable(BlockTags.FEATURES_CANNOT_REPLACE);
+
         // Pass 2: fill each cell column using the mud-bowl formula.
         boolean placed = false;
         for (int dx = -radius; dx <= radius; dx++) {
@@ -120,7 +113,7 @@ public class SmallPoolFeature extends Feature<NoneFeatureConfiguration> {
                     for (int y = waterY - depth; y <= waterY; y++) {
                         BlockPos wall = new BlockPos(floor.getX() + dx, y, floor.getZ() + dz);
                         if (!level.getBlockState(wall).isSolid()) {
-                            level.setBlock(wall, Blocks.MUD.defaultBlockState(), 3);
+                            safeSetBlock(level, wall, Blocks.MUD.defaultBlockState(), replaceable);
                         }
                     }
                     continue;
@@ -142,18 +135,35 @@ public class SmallPoolFeature extends Feature<NoneFeatureConfiguration> {
                     BlockPos pos = localFloor.atY(y);
                     if (y > waterY) {
                         // Above waterline: mud bank if within mudTop, else clear to air.
-                        level.setBlock(pos,
+                        safeSetBlock(level, pos,
                             y <= mudTop ? Blocks.MUD.defaultBlockState()
                                         : Blocks.AIR.defaultBlockState(),
-                            3);
+                            replaceable);
                     } else if (y <= mudTop) {
                         // At/below waterline but within mudTop: pool wall / bottom mud.
-                        level.setBlock(pos, Blocks.MUD.defaultBlockState(), 3);
+                        safeSetBlock(level, pos, Blocks.MUD.defaultBlockState(), replaceable);
                     } else {
                         // Above mudTop, at/below waterline: open water.
                         if (level.getBlockState(pos).getFluidState().isEmpty()) {
-                            level.setBlock(pos, Blocks.WATER.defaultBlockState(), 3);
+                            safeSetBlock(level, pos, Blocks.WATER.defaultBlockState(), replaceable);
                             placed = true;
+                        }
+                    }
+                }
+
+                // The bowl can leave open water right at the outline, so wall off lower ground (or air)
+                // just outside it - otherwise the pool has an exposed, unsupported water face there.
+                if (mudTop < waterY) {
+                    for (Direction dir : Direction.Plane.HORIZONTAL) {
+                        int nx = dx + dir.getStepX();
+                        int nz = dz + dir.getStepZ();
+                        if (Math.abs(nx) <= radius && Math.abs(nz) <= radius && inPool[nx + radius][nz + radius]) continue;
+                        for (int y = waterY - depth; y <= waterY; y++) {
+                            BlockPos wall = new BlockPos(floor.getX() + nx, y, floor.getZ() + nz);
+                            BlockState state = level.getBlockState(wall);
+                            if (!state.isSolid() && !state.is(Blocks.WATER)) {
+                                safeSetBlock(level, wall, Blocks.MUD.defaultBlockState(), replaceable);
+                            }
                         }
                     }
                 }
@@ -161,7 +171,7 @@ public class SmallPoolFeature extends Feature<NoneFeatureConfiguration> {
                 // Sparse sea pickle directly above the mud bottom (~15 % per water-zone cell).
                 if (mudTop < waterY && random.nextFloat() < 0.15f) {
                     BlockPos seaPicklePos = localFloor.atY(mudTop + 1);
-                    if (level.getBlockState(seaPicklePos.below()).is(Blocks.MUD)) {
+                    if (level.getBlockState(seaPicklePos).is(Blocks.WATER) && level.getBlockState(seaPicklePos.below()).is(Blocks.MUD)) {
                         level.setBlock(seaPicklePos,
                             Blocks.SEA_PICKLE.defaultBlockState()
                                 .setValue(SeaPickleBlock.PICKLES, 1 + random.nextInt(3))

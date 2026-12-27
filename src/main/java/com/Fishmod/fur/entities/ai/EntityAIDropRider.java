@@ -1,5 +1,8 @@
 package com.Fishmod.fur.entities.ai;
 
+import java.util.EnumSet;
+
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
@@ -25,6 +28,8 @@ public class EntityAIDropRider extends Goal {
     public EntityAIDropRider(PathfinderMob creature) {
         super();
         this.attacker = creature;
+        // Shares MOVE with the melee goal, which would otherwise keep steering back down to the target.
+        this.setFlags(EnumSet.of(Goal.Flag.MOVE));
     }
 
     /**
@@ -34,10 +39,9 @@ public class EntityAIDropRider extends Goal {
     public boolean canUse() {
         LivingEntity target = this.attacker.getTarget();
 
-        if (target == null)
-            return false;
-
-        return !this.attacker.getPassengers().isEmpty();
+        return target != null
+                && this.attacker.level().getDifficulty() == Difficulty.HARD
+                && this.attacker.getFirstPassenger() instanceof LivingEntity;
     }
 
     /**
@@ -74,12 +78,12 @@ public class EntityAIDropRider extends Goal {
     public void tick() {
         LivingEntity target = this.attacker.getTarget();
 
-        if (target == null || this.attacker.getPassengers().isEmpty())
+        if (target == null || !(this.attacker.getFirstPassenger() instanceof LivingEntity passenger))
             return;
 
         if (this.isOnTop(this.attacker, target)) {
             // Apply Slow Falling to prevent the rider from dying on impact
-            LivingEntity passenger = (LivingEntity) this.attacker.getPassengers().get(0);
+            
             passenger.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 5 * 20, 0));
 
             if (passenger instanceof Monster monsterPassenger) {

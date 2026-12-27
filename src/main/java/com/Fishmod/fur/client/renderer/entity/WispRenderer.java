@@ -8,7 +8,6 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
@@ -20,11 +19,6 @@ public class WispRenderer extends GeoEntityRenderer<WispEntity> {
     public WispRenderer(EntityRendererProvider.Context rendermanagerIn) {
         super(rendermanagerIn, new WispModel());
         this.shadowRadius = 0.0F;
-    }
-    
-    @Override
-    public ResourceLocation getTextureLocation(WispEntity entity) {
-    	return super.getTextureLocation(entity);
     }
     
 	@Override

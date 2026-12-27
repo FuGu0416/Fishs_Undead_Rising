@@ -49,9 +49,6 @@ public final class FURConfig {
 	
 	public static final ForgeConfigSpec.ConfigValue<Double> ShroomLord_Health;
 	public static final ForgeConfigSpec.ConfigValue<Double> ShroomLord_Attack;
-	public static final ForgeConfigSpec.ConfigValue<Integer> ShroomLord_Ability_Num;
-	public static final ForgeConfigSpec.ConfigValue<Integer> ShroomLord_Ability_Max;
-	public static final ForgeConfigSpec.ConfigValue<Integer> ShroomLord_Ability_Cooldown;
 	
 	public static final ForgeConfigSpec.ConfigValue<Double> Raven_Health;
 	public static final ForgeConfigSpec.ConfigValue<Boolean> Raven_Perch;
@@ -282,9 +279,6 @@ public final class FURConfig {
 		BUILDER.push("Shroomlord");
 		ShroomLord_Health = BUILDER.comment("Maximum Shroomlord health [1-1000]").defineInRange("shroomlord health", 70.0D, 1.0D, 1000.0D);
 		ShroomLord_Attack = BUILDER.comment("Shroomlord strength [1-1000]").defineInRange("shroomlord attack", 5.0D, 1.0D, 1000.0D);
-		ShroomLord_Ability_Num = BUILDER.comment("Set the number of Lil'Sludge summoned per cast [0-100]").defineInRange("shroomlord summon number", 3, 0, 100);
-		ShroomLord_Ability_Max = BUILDER.comment("Set the max number of Lil'Sludge summoned [0-100]").defineInRange("shroomlord summon max", 8, 0, 100);
-		ShroomLord_Ability_Cooldown = BUILDER.comment("Set the cooldown of summoning Lil'Sludge [0-100]").defineInRange("shroomlord summon cooldown", 17, 0, 100);
 		BUILDER.pop();
 		
 		BUILDER.push("Shroomling");
@@ -493,12 +487,12 @@ public final class FURConfig {
 		SoulFireHammer_Cooldown = BUILDER.comment("Ability cooldown of Soulforged Hammer [1-10000]").defineInRange("soulforged hammer cooldown", 4, 0, 10000);
 		Fission_ModEntity = BUILDER.comment("Allow Potion of Fission to be used on entities from other mods [false/true]").define("fission potion works on entities from other mods", false);
 		GoldenHeart_dur = BUILDER.comment("Set the chance of Golden Heart dropping 1 durability per tick, 0 = Infinite [0-100]").defineInRange("golden heart durability", 100, 0, 100);
-		GoldenHeart_bl = BUILDER.comment("Ban list for items that Golden Heart are unable to mend. Ex. \\\"minecraft:shears\\\" or \\\"fur:molten_hammer\\\"").defineList("banlisted items from golden heart",
+		GoldenHeart_bl = BUILDER.comment("Ban list for items that Golden Heart are unable to mend. Ex. \"minecraft:shears\" or \"fur:molten_hammer\"").defineList("banlisted items from golden heart",
 				Lists.newArrayList(), o -> o instanceof String);		
 		GoldenHeart_GrantsRegeneration = BUILDER.comment("Enables the Regeneration effect of the Golden Heart. [false/true]").define("golden heart grants regeneration", true);
 		GoldenHeart_RepairsEquipment = BUILDER.comment("Allow the Golden Heart to repair worn equipment. [false/true]").define("golden heart repairs equipment", true);	
 		BoneSword_Damage = BUILDER.comment("Set the bonus damage of Bone Sword to X% [0-100]").defineInRange("bonesword bonus damage", 5, 0, 100);		
-		SludgeWand_Cooldown = BUILDER.comment("Ability cooldown of \\\"Pestilence\\\" [1-10000]").defineInRange("pestilence cooldown", 60, 0, 10000);
+		SludgeWand_Cooldown = BUILDER.comment("Ability cooldown of Sporecaller [1-10000]").defineInRange("sporecaller cooldown", 60, 0, 10000);
 		Undertaker_Shovel_Cooldown = BUILDER.comment("Ability cooldown of Undertaker's Shovel [1-10000]").defineInRange("undertaker shovel cooldown", 60, 0, 10000);
 		BoneSword_DamageCap = BUILDER.comment("Set the bonus damage cap of Bone Sword [0-10000]").defineInRange("bonesword bonus damage cap", 10000, 0, 10000);		
 		Pestilence_Cooldown = BUILDER.comment("Ability cooldown of Pestilence [1-10000]").defineInRange("pestilence cooldown", 60, 0, 10000);
@@ -514,7 +508,7 @@ public final class FURConfig {
 		Dreamcatcher_ChargeRadius = BUILDER.comment("Horizontal/vertical radius (blocks) around a sleeping player in which dreamcatchers gain charge [1-64]").defineInRange("dreamcatcher charge radius", 16, 1, 64);
 		Dreamcatcher_SpawnRingMin = BUILDER.comment("Minimum horizontal distance (blocks) from the block that nightmare mobs spawn [1-64]").defineInRange("dreamcatcher spawn ring min", 8, 1, 64);
 		Dreamcatcher_SpawnRingMax = BUILDER.comment("Maximum horizontal distance (blocks) from the block that nightmare mobs spawn [1-64]").defineInRange("dreamcatcher spawn ring max", 16, 1, 64);
-		Dreamcatcher_Blacklist = BUILDER.comment("Entity ids excluded from the dreamcatcher spawn pool (in addition to the forge:bosses tag). Ex. \\\"minecraft:warden\\\"").defineList("dreamcatcher entity blacklist",
+		Dreamcatcher_Blacklist = BUILDER.comment("Entity ids excluded from the dreamcatcher spawn pool (in addition to the forge:bosses tag). Ex. \"minecraft:warden\"").defineList("dreamcatcher entity blacklist",
 				Lists.newArrayList(), o -> o instanceof String);
 		BUILDER.pop();
 

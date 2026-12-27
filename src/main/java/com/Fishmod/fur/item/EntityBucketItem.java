@@ -26,6 +26,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 
 public class EntityBucketItem extends Item {
 	private final Supplier<EntityType<?>> typeSupplier;
@@ -49,7 +50,7 @@ public class EntityBucketItem extends Item {
     }
 
     private void spawn(ServerLevel level, ItemStack stack, BlockPos pos) {
-        Entity entity = this.typeSupplier.get().spawn(level, stack, null, pos, MobSpawnType.BUCKET, true, false);
+        Entity entity = this.typeSupplier.get().spawn(level, stack, null, pos, MobSpawnType.BUCKET, false, false);
         
 		if (entity != null && entity.getType() == FUREntityRegistry.CACTOID.get()) {
 			CompoundTag compoundnbt = stack.getOrCreateTag();
@@ -69,17 +70,28 @@ public class EntityBucketItem extends Item {
 	public InteractionResultHolder<ItemStack> use(Level worldIn, Player player, InteractionHand hand) {
 		ItemStack itemstack = player.getItemInHand(hand);
 		BlockHitResult raytraceresult = getPlayerPOVHitResult(worldIn, player, ClipContext.Fluid.SOURCE_ONLY);
+        if (raytraceresult.getType() != HitResult.Type.BLOCK) {
+        	return InteractionResultHolder.pass(itemstack);
+        }
+
         BlockPos blockpos = raytraceresult.getBlockPos();
-        
+        if (!worldIn.mayInteract(player, blockpos) || !player.mayUseItemAt(blockpos, raytraceresult.getDirection(), itemstack)) {
+        	return InteractionResultHolder.fail(itemstack);
+        }
+
+        // Release it next to a solid block rather than inside it.
+        if (!worldIn.getBlockState(blockpos).getCollisionShape(worldIn, blockpos).isEmpty()) {
+        	blockpos = blockpos.relative(raytraceresult.getDirection());
+        }
+
         if (!worldIn.isClientSide) {
-            if (player == null || !player.isCreative()) {
+            this.checkExtraContent(player, worldIn, itemstack, blockpos);
+            this.playEmptySound(null, worldIn, blockpos);
+            if (!player.isCreative()) {
             	itemstack.shrink(1);
             }
-            
-            this.checkExtraContent(player, worldIn, itemstack, blockpos);
-            this.playEmptySound(player, worldIn, blockpos);                  
         }
-        
+
         return InteractionResultHolder.sidedSuccess(this.getEmptySuccessItem(itemstack, player), worldIn.isClientSide());
 	}
 	

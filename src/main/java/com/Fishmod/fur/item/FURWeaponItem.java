@@ -22,12 +22,10 @@ import com.google.common.collect.ImmutableMultimap.Builder;
 import com.google.common.collect.Multimap;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -35,7 +33,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -45,11 +42,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.context.UseOnContext;
-import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.MobSpawnSettings.SpawnerData;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
@@ -98,43 +91,6 @@ public class FURWeaponItem extends SwordItem {
         return this.Damage;
     }
 	   
-	@Override
-	public boolean isEnchantable(ItemStack stack) {
-		return super.isEnchantable(stack);
-	}
-
-    @Override
-    public boolean canApplyAtEnchantingTable(ItemStack stack, Enchantment enchantment) {
-        return super.canApplyAtEnchantingTable(stack, enchantment);
-    }
-
-	/**
-	* Called when this item is used when targeting a Block
-	*/
-	@Override
-	public InteractionResult useOn(UseOnContext context) {
-		if (!context.getLevel().isClientSide()) {
-			Holder<Biome> biome = context.getLevel().getBiome(context.getClickedPos());
-			for (SpawnerData E: biome.get().getMobSettings().getMobs(MobCategory.MONSTER).unwrap()) {
-				System.out.println(biome.get().toString() + ": " + E.type.toString() + " " + E.getWeight());
-			}
-			for (SpawnerData E: biome.get().getMobSettings().getMobs(MobCategory.CREATURE).unwrap()) {
-				System.out.println(biome.get().toString() + ": " + E.type.toString() + " " + E.getWeight());
-			}
-			for (SpawnerData E: biome.get().getMobSettings().getMobs(MobCategory.AMBIENT).unwrap()) {
-				System.out.println(biome.get().toString() + ": " + E.type.toString() + " " + E.getWeight());
-			}
-			for (SpawnerData E: biome.get().getMobSettings().getMobs(MobCategory.WATER_AMBIENT).unwrap()) {
-				System.out.println(biome.get().toString() + ": " + E.type.toString() + " " + E.getWeight());
-			}
-			for (SpawnerData E: biome.get().getMobSettings().getMobs(MobCategory.WATER_CREATURE).unwrap()) {
-				System.out.println(biome.get().toString() + ": " + E.type.toString() + " " + E.getWeight());
-			}
-		}
-		
-		return super.useOn(context);
-	}
-	
     @NotNull
     @Override
     public AABB getSweepHitBox(@NotNull ItemStack stack, @NotNull Player player, @NotNull Entity target) {
@@ -172,6 +128,20 @@ public class FURWeaponItem extends SwordItem {
 		player.getCooldowns().addCooldown(FURItemRegistry.SERE_SHOVEL.get(), ticks);
 		player.getCooldowns().addCooldown(FURItemRegistry.VIRULENT_SHOVEL.get(), ticks);
 		player.getCooldowns().addCooldown(FURItemRegistry.FRORE_SHOVEL.get(), ticks);
+	}
+
+	/** Raises a pack of the given unburied around the player; lifespan and cooldown are in seconds. */
+	private static InteractionResultHolder<ItemStack> raiseUnburied(Level level, Player player, ItemStack stack, EntityType<? extends FURTameableEntity> type, int lifespan, int cooldown) {
+		int dominion = stack.getEnchantmentLevel(FUREnchantmentRegistry.DOMINION.get());
+		for (int i = 0; i < 4 + dominion; ++i) {
+			BlockPos blockpos = player.blockPosition().offset(-6 + player.getRandom().nextInt(12), 0, -6 + player.getRandom().nextInt(12));
+			SummonMinion(player, stack, level, blockpos, type, lifespan * 20);
+		}
+
+		stack.hurtAndBreak(63, player, (entity) -> entity.broadcastBreakEvent(EquipmentSlot.MAINHAND));
+		applyShovelCooldown(player, cooldown * 20);
+
+		return InteractionResultHolder.pass(stack);
 	}
 
 	/**
@@ -232,25 +202,14 @@ public class FURWeaponItem extends SwordItem {
 		}
 
         if (stack.getItem() == FURItemRegistry.UNDERTAKER_SHOVEL.get() && level instanceof ServerLevel) {
-            int dominion = stack.getEnchantmentLevel(FUREnchantmentRegistry.DOMINION.get());
-            for (int i = 0; i < 4 + dominion; ++i) {
-                BlockPos blockpos = player.blockPosition().offset(-6 + player.getRandom().nextInt(12), 0, -6 + player.getRandom().nextInt(12));
-                FURWeaponItem.SummonMinion(player, stack, level, blockpos, FUREntityRegistry.UNBURIED.get(), FURConfig.Unburied_Lifespan.get() * 20);
-            }
-
-            stack.hurtAndBreak(63, player, (entity) -> {
-                entity.broadcastBreakEvent(EquipmentSlot.MAINHAND);
-            });
-            FURWeaponItem.applyShovelCooldown(player, FURConfig.Undertaker_Shovel_Cooldown.get() * 20);
-
-            return InteractionResultHolder.pass(stack);
+            return raiseUnburied(level, player, stack, FUREntityRegistry.UNBURIED.get(), FURConfig.Unburied_Lifespan.get(), FURConfig.Undertaker_Shovel_Cooldown.get());
         }
 
         if (stack.getItem() == FURItemRegistry.PESTILENCE.get() && level instanceof ServerLevel) {
             int dominion = stack.getEnchantmentLevel(FUREnchantmentRegistry.DOMINION.get());
             Vec3 lookVec = player.getLookAngle();
             for (int i = 0; i < 4 + dominion; ++i) {
-                BlockPos blockpos = player.blockPosition().offset((int)(lookVec.x * 3.0D + (player.getRandom().nextDouble() * 4.0D - 2.0D)), 0, (int)(lookVec.z * 3.0D + (player.getRandom().nextDouble() * 4.0D - 2.0D)));
+                BlockPos blockpos = BlockPos.containing(player.position().add(lookVec.x * 3.0D + (player.getRandom().nextDouble() * 4.0D - 2.0D), 0.0D, lookVec.z * 3.0D + (player.getRandom().nextDouble() * 4.0D - 2.0D)));
                 FURWeaponItem.SummonMinion(player, stack, level, blockpos, FUREntityRegistry.SCARAB.get(), FURConfig.Scarab_Lifespan.get() * 20);
             }
 
@@ -263,48 +222,15 @@ public class FURWeaponItem extends SwordItem {
         }
 
         if (stack.getItem() == FURItemRegistry.SERE_SHOVEL.get() && level instanceof ServerLevel) {
-            int dominion = stack.getEnchantmentLevel(FUREnchantmentRegistry.DOMINION.get());
-            for (int i = 0; i < 4 + dominion; ++i) {
-                BlockPos blockpos = player.blockPosition().offset(-6 + player.getRandom().nextInt(12), 0, -6 + player.getRandom().nextInt(12));
-                FURWeaponItem.SummonMinion(player, stack, level, blockpos, FUREntityRegistry.MUMMY.get(), FURConfig.Mummy_Lifespan.get() * 20);
-            }
-
-            stack.hurtAndBreak(63, player, (entity) -> {
-                entity.broadcastBreakEvent(EquipmentSlot.MAINHAND);
-            });
-            FURWeaponItem.applyShovelCooldown(player, FURConfig.Sere_Shovel_Cooldown.get() * 20);
-
-            return InteractionResultHolder.pass(stack);
+            return raiseUnburied(level, player, stack, FUREntityRegistry.MUMMY.get(), FURConfig.Mummy_Lifespan.get(), FURConfig.Sere_Shovel_Cooldown.get());
         }
 
         if (stack.getItem() == FURItemRegistry.VIRULENT_SHOVEL.get() && level instanceof ServerLevel) {
-            int dominion = stack.getEnchantmentLevel(FUREnchantmentRegistry.DOMINION.get());
-            for (int i = 0; i < 4 + dominion; ++i) {
-                BlockPos blockpos = player.blockPosition().offset(-6 + player.getRandom().nextInt(12), 0, -6 + player.getRandom().nextInt(12));
-                FURWeaponItem.SummonMinion(player, stack, level, blockpos, FUREntityRegistry.MYCOSIS.get(), FURConfig.Mycosis_Lifespan.get() * 20);
-            }
-
-            stack.hurtAndBreak(63, player, (entity) -> {
-                entity.broadcastBreakEvent(EquipmentSlot.MAINHAND);
-            });
-            FURWeaponItem.applyShovelCooldown(player, FURConfig.Virulent_Shovel_Cooldown.get() * 20);
-
-            return InteractionResultHolder.pass(stack);
+            return raiseUnburied(level, player, stack, FUREntityRegistry.MYCOSIS.get(), FURConfig.Mycosis_Lifespan.get(), FURConfig.Virulent_Shovel_Cooldown.get());
         }
 
         if (stack.getItem() == FURItemRegistry.FRORE_SHOVEL.get() && level instanceof ServerLevel) {
-            int dominion = stack.getEnchantmentLevel(FUREnchantmentRegistry.DOMINION.get());
-            for (int i = 0; i < 4 + dominion; ++i) {
-                BlockPos blockpos = player.blockPosition().offset(-6 + player.getRandom().nextInt(12), 0, -6 + player.getRandom().nextInt(12));
-                FURWeaponItem.SummonMinion(player, stack, level, blockpos, FUREntityRegistry.FRIGID.get(), FURConfig.Frigid_Lifespan.get() * 20);
-            }
-
-            stack.hurtAndBreak(63, player, (entity) -> {
-                entity.broadcastBreakEvent(EquipmentSlot.MAINHAND);
-            });
-            FURWeaponItem.applyShovelCooldown(player, FURConfig.Frore_Shovel_Cooldown.get() * 20);
-
-            return InteractionResultHolder.pass(stack);
+            return raiseUnburied(level, player, stack, FUREntityRegistry.FRIGID.get(), FURConfig.Frigid_Lifespan.get(), FURConfig.Frore_Shovel_Cooldown.get());
         }
 
     	return super.use(level, player, hand);

@@ -288,13 +288,8 @@ public class ShroomLordEntity extends Monster implements GeoEntity {
                 this.mob.playSound(state.getSoundType(this.mob.level(), below, this.mob).getBreakSound(), 1.0F, 0.5F);
 
                 if (this.mob.level() instanceof ServerLevel server) {
-                    for (int i = 0; i < 64; i++) {
-                        server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state).setPos(below),
-                                d0 + (this.mob.getRandom().nextFloat() * this.mob.getBbWidth() * 2.0F) - this.mob.getBbWidth(),
-                                d1 + (this.mob.getRandom().nextFloat() * this.mob.getBbWidth() * 2.0F) - this.mob.getBbWidth(),
-                                d2 + (this.mob.getRandom().nextFloat() * this.mob.getBbWidth() * 2.0F) - this.mob.getBbWidth(),
-                                15, this.mob.getRandom().nextGaussian() * 0.02D, this.mob.getRandom().nextGaussian() * 0.02D, this.mob.getRandom().nextGaussian() * 0.02D, 0.15D);
-                    }
+                    double spread = this.mob.getBbWidth() * 0.5D;
+                    server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state).setPos(below), d0, d1, d2, 256, spread, spread, spread, 0.15D);
                 }
             }
 

@@ -36,8 +36,9 @@ public class FURLuminousGrottoCarver extends WorldCarver<CaveCarverConfiguration
         double cx = chunkPos.getMiddleBlockX();
         double cz = chunkPos.getMiddleBlockZ();
 
-        if (!biomeAccessor.apply(new BlockPos((int) cx, floorY, (int) cz))
-                          .is(FURBiomesRegistry.LUMINOUS_UNDERGROVE)) {
+        // Shared by both cave biomes.
+        Holder<Biome> biome = biomeAccessor.apply(new BlockPos((int) cx, floorY, (int) cz));
+        if (!biome.is(FURBiomesRegistry.LUMINOUS_UNDERGROVE) && !biome.is(FURBiomesRegistry.CARRION_HOLLOW)) {
             return false;
         }
 

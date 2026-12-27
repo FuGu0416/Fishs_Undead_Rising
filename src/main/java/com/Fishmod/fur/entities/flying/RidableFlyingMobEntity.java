@@ -38,6 +38,8 @@ public class RidableFlyingMobEntity extends FlyingMobEntity implements Saddleabl
 	private static final EntityDataAccessor<Byte> CONTROL_STATE = SynchedEntityData.defineId(RidableFlyingMobEntity.class, EntityDataSerializers.BYTE); // BIT(0): up, BIT(1): down, BIT(2): ability 
 	public int abilityCooldown;
 	protected int spellTicks;
+	/** Client only: whether the local player was riding this mount last tick. */
+	private boolean wasRiddenByLocalPlayer;
 	
 	public RidableFlyingMobEntity(EntityType<? extends FlyingMobEntity> entityType, Level worldIn) {
 		super(entityType, worldIn);
@@ -183,22 +185,37 @@ public class RidableFlyingMobEntity extends FlyingMobEntity implements Saddleabl
     protected void ClientControl() {
     	Minecraft game = Minecraft.getInstance();
     	
-		// consumeClick() must run every tick regardless of the other conditions below so a press
+		if (!this.isRidingPlayer(game.player)) {
+			if (this.wasRiddenByLocalPlayer) {
+				// Dismounted with a key still held: don't leave the mount rising/sinking on its own.
+				this.wasRiddenByLocalPlayer = false;
+				this.setControlState(0, false);
+				this.setControlState(1, false);
+			}
+			return;
+		}
+
+		if (!this.wasRiddenByLocalPlayer) {
+			this.wasRiddenByLocalPlayer = true;
+			while (FURKeybindRegistry.MOUNT_SPECIAL.consumeClick()) {
+				// Drop presses queued up before mounting.
+			}
+		}
+    	
+		// consumeClick() must run every ridden tick regardless of the other conditions below so a press
 		// during cooldown/landing is actually consumed rather than left queued to fire the instant
 		// those conditions clear.
 		boolean abilityKeyTriggered = this.abilityRequiresFreshPress()
 				? FURKeybindRegistry.MOUNT_SPECIAL.consumeClick()
 				: FURKeybindRegistry.MOUNT_SPECIAL.isDown();
 
-		if (this.abilityCooldown == 0 && abilityKeyTriggered && this.isRidingPlayer(game.player) && this.getLandTimer() <= 10) {
+		if (this.abilityCooldown == 0 && abilityKeyTriggered && this.getLandTimer() <= 10) {
 			this.abilityCooldown = this.abilityCooldown();
-			mod_LavaCow.NETWORK.sendToServer(new MessageMountSpecial(this.getId(), this.getX(), this.getY(), this.getZ(), this.getDeltaMovement().x, this.getDeltaMovement().y, this.getDeltaMovement().z));
+			mod_LavaCow.NETWORK.sendToServer(new MessageMountSpecial(this.getId(), this.getDeltaMovement()));
 		}
     	
-    	if (this.isRidingPlayer(game.player)) {
-        	this.setControlState(0, game.options.keyJump.isDown());
-        	this.setControlState(1, FURKeybindRegistry.MOUNT_DOWN.isDown());
-    	}	
+		this.setControlState(0, game.options.keyJump.isDown());
+		this.setControlState(1, FURKeybindRegistry.MOUNT_DOWN.isDown());
     }
     
     /**

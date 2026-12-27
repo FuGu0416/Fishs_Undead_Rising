@@ -149,7 +149,6 @@ public class CactoidEntity extends FURTameableEntity implements GeoEntity {
     
     public void setGrowingStage(int i) {
         this.getEntityData().set(GROWING_STAGE, i);
-        this.refreshDimensions();
     }
     
     public int getSkin() {
@@ -179,7 +178,12 @@ public class CactoidEntity extends FURTameableEntity implements GeoEntity {
     protected boolean isSunBurnTick() {
         if (this.level().isDay() && !this.level().isClientSide) {
            float f = this.getLightLevelDependentMagicValue();
-           BlockPos blockpos = this.getVehicle() instanceof Boat ? (new BlockPos((int)this.getX(), (int)Math.round(this.getY()), (int)this.getZ())).above() : new BlockPos((int)this.getX(), (int)Math.round(this.getY()), (int)this.getZ());
+           BlockPos blockpos = BlockPos.containing(this.getX(), Math.round(this.getY()), this.getZ());
+
+           if (this.getVehicle() instanceof Boat) {
+        	   blockpos = blockpos.above();
+           }
+
            return (f > 0.5F && this.level().canSeeSky(blockpos));
         }
         return this.level().dimensionType().ultraWarm();
@@ -193,7 +197,10 @@ public class CactoidEntity extends FURTameableEntity implements GeoEntity {
     public void tick() {   
     	if (!this.level().isClientSide && !this.isTame()) {
     		if (this.isSunBurnTick() && !this.isAggressive() && this.getLastHurtByMob() == null) {
-    			this.doSitCommand(null);
+    			// guarded so the whole goal switch doesn't rerun every tick while asleep
+    			if (this.state != FURTameableEntity.State.SITTING) {
+    				this.doSitCommand(null);
+    			}
     		} else if (this.state != FURTameableEntity.State.WANDERING) {
     			this.doWanderCommand(null);
     		}
@@ -240,9 +247,11 @@ public class CactoidEntity extends FURTameableEntity implements GeoEntity {
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
     	ItemStack itemstack = player.getItemInHand(hand);
     	
-        if (itemstack.getItem() == Items.FLOWER_POT && this.isAlive()) {
+        if (itemstack.getItem() == Items.FLOWER_POT && this.isAlive() && (!this.isTame() || this.isOwnedBy(player))) {
             this.playSound(SoundEvents.BUCKET_FILL_FISH, 1.0F, 1.0F);
-            itemstack.shrink(1);
+            if (!player.getAbilities().instabuild) {
+            	itemstack.shrink(1);
+            }
             ItemStack itemstack1 = this.getFishBucket();
             if (!this.level().isClientSide) {
                 CriteriaTriggers.FILLED_BUCKET.trigger((ServerPlayer) player, itemstack1);
@@ -256,7 +265,7 @@ public class CactoidEntity extends FURTameableEntity implements GeoEntity {
 
             this.discard();            
             return InteractionResult.sidedSuccess(this.level().isClientSide);
-        } else if (this.isTame() && this.getGrowingStage() == 2 && !(itemstack.getItem() instanceof BeastcallHornItem)) {
+        } else if (this.isTame() && this.isOwnedBy(player) && this.getGrowingStage() == 2 && !(itemstack.getItem() instanceof BeastcallHornItem)) {
     		this.playSound(SoundEvents.ITEM_PICKUP, 1.0F, 1.0F);
     		this.spawnAtLocation(new ItemStack(FURItemRegistry.CACTUS_FRUIT.get(), (this.getSkin() == 3) ? 2 : 1), 0.0F);    	    		
     		this.setGrowingStage(0);
@@ -270,18 +279,33 @@ public class CactoidEntity extends FURTameableEntity implements GeoEntity {
     
     @Override
 	public void doSitCommand(Player playerIn) {
-        this.goalSelector.removeGoal(this.watch);
-        this.goalSelector.removeGoal(this.look);
-        this.setSilent(true);
+    	this.setIdleGoalsActive(false);
     	super.doSitCommand(playerIn);
     }
     
     @Override
 	public void doFollowCommand(Player playerIn) {
-        this.goalSelector.addGoal(10, this.watch);
-        this.goalSelector.addGoal(10, this.look);
-		this.setSilent(false);
+    	this.setIdleGoalsActive(true);
         super.doFollowCommand(playerIn);
+    }
+    
+    @Override
+	public void doWanderCommand(Player playerIn) {
+    	this.setIdleGoalsActive(true);
+        super.doWanderCommand(playerIn);
+    }
+
+    /** A sitting Cactoid poses as a plant: silent and not looking around. Removed first so repeated commands can't stack copies. */
+    private void setIdleGoalsActive(boolean active) {
+        this.goalSelector.removeGoal(this.watch);
+        this.goalSelector.removeGoal(this.look);
+        
+        if (active) {
+	        this.goalSelector.addGoal(10, this.watch);
+	        this.goalSelector.addGoal(10, this.look);
+        }
+        
+        this.setSilent(!active);
     }
 
 	@Override
@@ -442,21 +466,19 @@ public class CactoidEntity extends FURTameableEntity implements GeoEntity {
         compound.putInt("GrowingStage", this.getGrowingStage());
     }
 	
-    /**
-     * Called when the mob's health reaches 0.
-     */
     @Override
-    public void die(DamageSource cause) {
-       super.die(cause);
+    protected void dropCustomDeathLoot(DamageSource source, int looting, boolean recentlyHit) {
+       super.dropCustomDeathLoot(source, looting, recentlyHit);
 
-       if(!this.level().isClientSide() && this.shouldDropLoot() && this.getGrowingStage() == 2) {
+       if (this.getGrowingStage() == 2) {
 			this.spawnAtLocation(new ItemStack(FURItemRegistry.CACTUS_FRUIT.get()), 0.0F);
        }
     }
     
+    /** Its age only tracks the fruit, so unlike other "babies" it always drops loot. */
     @Override
     public boolean shouldDropLoot() {
-    	return this.isTame() || !(this.getOwner() instanceof Player);
+    	return true;
     }
 
     private <E extends GeoAnimatable> PlayState predicate(AnimationState<E> state) {

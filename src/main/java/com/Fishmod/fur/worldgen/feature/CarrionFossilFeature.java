@@ -110,7 +110,7 @@ public class CarrionFossilFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     // Loose clump of the three carrion shrooms around the fossil — same "air above, sturdy face
-    // below" floor check GLOWSHROOM_INNER uses, just done procedurally instead of through a
+    // below" check as ShroomColonyFeature, done procedurally instead of through a
     // placed-feature predicate chain, since this only ever runs right after a fossil placement.
     private static void scatterShrooms(WorldGenLevel level, RandomSource random, BlockPos fossilFloor) {
         for (int i = 0; i < SHROOM_TRIES; i++) {

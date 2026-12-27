@@ -4,12 +4,10 @@ import java.util.Optional;
 
 import com.Fishmod.fur.init.FURStructureTypeRegistry;
 import com.mojang.serialization.Codec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
@@ -18,18 +16,16 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.levelgen.WorldGenerationContext;
 import net.minecraft.world.level.levelgen.heightproviders.HeightProvider;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
-import net.minecraft.world.level.levelgen.structure.pools.JigsawPlacement;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 
 /**
  * Drop-in replacement for {@code minecraft:jigsaw} used only by {@code royal_tomb} - identical
- * JSON schema and placement behaviour (delegates straight to {@link JigsawPlacement#addPieces}),
+ * JSON schema and placement behaviour (see {@link FURJigsawStructure}),
  * but adds an {@link #afterPlace} pass that vanilla jigsaw structures don't have.
  *
  * <p>{@code terrain_adaptation} (beard_thin/beard_box/bury) only ever *adds* terrain to stop a
@@ -42,18 +38,8 @@ import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
  * natural terrain a few blocks out - so re-editing/re-exporting the build never requires
  * re-tuning this class.
  */
-public final class FURRoyalTombStructure extends Structure {
-	public static final Codec<FURRoyalTombStructure> CODEC = ExtraCodecs.validate(RecordCodecBuilder.mapCodec((instance) -> {
-		return instance.group(settingsCodec(instance),
-				StructureTemplatePool.CODEC.fieldOf("start_pool").forGetter((s) -> s.startPool),
-				ResourceLocation.CODEC.optionalFieldOf("start_jigsaw_name").forGetter((s) -> s.startJigsawName),
-				Codec.intRange(0, 7).fieldOf("size").forGetter((s) -> s.maxDepth),
-				HeightProvider.CODEC.fieldOf("start_height").forGetter((s) -> s.startHeight),
-				Codec.BOOL.fieldOf("use_expansion_hack").forGetter((s) -> s.useExpansionHack),
-				Heightmap.Types.CODEC.optionalFieldOf("project_start_to_heightmap").forGetter((s) -> s.projectStartToHeightmap),
-				Codec.intRange(1, 128).fieldOf("max_distance_from_center").forGetter((s) -> s.maxDistanceFromCenter))
-				.apply(instance, FURRoyalTombStructure::new);
-	}), FURRoyalTombStructure::verifyRange).codec();
+public final class FURRoyalTombStructure extends FURJigsawStructure {
+	public static final Codec<FURRoyalTombStructure> CODEC = jigsawCodec(FURRoyalTombStructure::new);
 
 	/** How far outside the structure's own footprint the carved slope extends. Must stay well
 	 *  under 12 - {@link Structure#adjustBoundingBox} only inflates the chunk-coverage box (and
@@ -61,31 +47,9 @@ public final class FURRoyalTombStructure extends Structure {
 	 *  adaptation is enabled. */
 	private static final int SLOPE_RADIUS = 6;
 
-	private final Holder<StructureTemplatePool> startPool;
-	private final Optional<ResourceLocation> startJigsawName;
-	private final int maxDepth;
-	private final HeightProvider startHeight;
-	private final boolean useExpansionHack;
-	private final Optional<Heightmap.Types> projectStartToHeightmap;
-	private final int maxDistanceFromCenter;
-
 	public FURRoyalTombStructure(Structure.StructureSettings settings, Holder<StructureTemplatePool> startPool, Optional<ResourceLocation> startJigsawName,
 			int maxDepth, HeightProvider startHeight, boolean useExpansionHack, Optional<Heightmap.Types> projectStartToHeightmap, int maxDistanceFromCenter) {
-		super(settings);
-		this.startPool = startPool;
-		this.startJigsawName = startJigsawName;
-		this.maxDepth = maxDepth;
-		this.startHeight = startHeight;
-		this.useExpansionHack = useExpansionHack;
-		this.projectStartToHeightmap = projectStartToHeightmap;
-		this.maxDistanceFromCenter = maxDistanceFromCenter;
-	}
-
-	public Optional<Structure.GenerationStub> findGenerationPoint(Structure.GenerationContext context) {
-		ChunkPos chunkPos = context.chunkPos();
-		int y = this.startHeight.sample(context.random(), new WorldGenerationContext(context.chunkGenerator(), context.heightAccessor()));
-		BlockPos blockPos = new BlockPos(chunkPos.getMinBlockX(), y, chunkPos.getMinBlockZ());
-		return JigsawPlacement.addPieces(context, this.startPool, this.startJigsawName, this.maxDepth, blockPos, this.useExpansionHack, this.projectStartToHeightmap, this.maxDistanceFromCenter);
+		super(settings, startPool, startJigsawName, maxDepth, startHeight, useExpansionHack, projectStartToHeightmap, maxDistanceFromCenter);
 	}
 
 	@Override
@@ -93,10 +57,15 @@ public final class FURRoyalTombStructure extends Structure {
 		BoundingBox structureBox = pieces.calculateBoundingBox();
 		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
 
-		for (int x = box.minX(); x <= box.maxX(); x++) {
-			for (int z = box.minZ(); z <= box.maxZ(); z++) {
+		// Each ring column is handled by the chunk holding its anchor column, because only that chunk is sure
+		// to have its part of the tomb built. The ring may reach into the neighbouring chunk.
+		for (int x = box.minX() - SLOPE_RADIUS; x <= box.maxX() + SLOPE_RADIUS; x++) {
+			for (int z = box.minZ() - SLOPE_RADIUS; z <= box.maxZ() + SLOPE_RADIUS; z++) {
 				int clampedX = Mth.clamp(x, structureBox.minX(), structureBox.maxX());
 				int clampedZ = Mth.clamp(z, structureBox.minZ(), structureBox.maxZ());
+				if (clampedX < box.minX() || clampedX > box.maxX() || clampedZ < box.minZ() || clampedZ > box.maxZ()) {
+					continue;
+				}
 				int dx = x - clampedX;
 				int dz = z - clampedZ;
 				double dist = Math.sqrt((double) (dx * dx + dz * dz));
@@ -106,8 +75,9 @@ public final class FURRoyalTombStructure extends Structure {
 
 				// The anchor column sits on/in the structure's own footprint, so its height
 				// already reflects the real built geometry (courtyard floor, wall top, ...).
-				int anchorTop = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, clampedX, clampedZ) - 1;
-				int naturalTop = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) - 1;
+				// (Not WORLD_SURFACE_WG: that one is frozen before the features stage and misses the structure.)
+				int anchorTop = level.getHeight(Heightmap.Types.WORLD_SURFACE, clampedX, clampedZ) - 1;
+				int naturalTop = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
 				if (naturalTop <= anchorTop) {
 					continue; // nothing here is taller than the structure's own edge - no cliff to hide
 				}
@@ -118,9 +88,6 @@ public final class FURRoyalTombStructure extends Structure {
 
 				for (int y = naturalTop; y > targetTop; y--) {
 					cursor.set(x, y, z);
-					if (!box.isInside(cursor)) {
-						continue;
-					}
 					if (!level.getFluidState(cursor).isEmpty()) {
 						break; // don't drain an oasis into the carved slope
 					}
@@ -132,25 +99,5 @@ public final class FURRoyalTombStructure extends Structure {
 
 	public StructureType<?> type() {
 		return FURStructureTypeRegistry.ROYAL_TOMB.get();
-	}
-
-	private static com.mojang.serialization.DataResult<FURRoyalTombStructure> verifyRange(FURRoyalTombStructure structure) {
-		byte inflation;
-		switch (structure.terrainAdaptation()) {
-			case NONE:
-				inflation = 0;
-				break;
-			case BURY:
-			case BEARD_THIN:
-			case BEARD_BOX:
-				inflation = 12;
-				break;
-			default:
-				throw new IncompatibleClassChangeError();
-		}
-
-		return structure.maxDistanceFromCenter + inflation > 128
-				? com.mojang.serialization.DataResult.error(() -> "Structure size including terrain adaptation must not exceed 128")
-				: com.mojang.serialization.DataResult.success(structure);
 	}
 }

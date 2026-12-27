@@ -1,5 +1,6 @@
 package com.Fishmod.fur.client.layer;
 
+import com.Fishmod.fur.core.SpawnUtil;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
@@ -25,7 +26,8 @@ public class LayerGenericGlowing<T extends Entity, M extends EntityModel<T>> ext
     
     @Override
     public void render(PoseStack poseStack, MultiBufferSource buffer, int packedLight, T entity, float limbSwing, float limbSwingAmount, float partialTicks, float ageInTicks, float netHeadYaw, float headPitch) {
-        if (entity.level().isDay() || entity.level().dimensionType().hasCeiling() || !entity.level().canSeeSky(entity.blockPosition())) {
+        // Level#isDay() is only right on the server; the client never updates the brightness behind it.
+        if (!SpawnUtil.isDay(entity.level()) || entity.level().dimensionType().hasCeiling() || !entity.level().canSeeSky(entity.blockPosition())) {
         	VertexConsumer ivertexbuilder = buffer.getBuffer(this.renderType());
 	        this.getParentModel().renderToBuffer(poseStack, ivertexbuilder, 15728640, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
         }

@@ -26,6 +26,7 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.MobType;
@@ -175,19 +176,22 @@ public class SeaHagEntity extends FloatingMobEntity implements GeoEntity {
          * Returns whether the EntityAIBase should begin execution.
          */
         public boolean canUse() {
-        	if (SeaHagEntity.this.isSpellcasting()) {
-                return false;
-            } else {
-                int i = SeaHagEntity.this.level().getEntitiesOfClass(Pufferfish.class, SeaHagEntity.this.getBoundingBox().inflate(16.0D)).size();
-            	return SeaHagEntity.this.tickCount >= this.spellCooldown
-            			&& ((SeaHagEntity.this.getTarget() != null
-            			&& Math.abs(SeaHagEntity.this.getY() - SeaHagEntity.this.getTarget().getY()) < 4.0D))
-            			&& SeaHagEntity.this.tickCount - SeaHagEntity.this.combatStartTick >= OPENING_MELEE_GRACE_TICKS
-            			&& i < FURConfig.SeaHag_Ability_Max.get();
-            }
-        }
+        	LivingEntity target = SeaHagEntity.this.getTarget();
 
-        /**
+        	if (SeaHagEntity.this.isSpellcasting() || target == null
+        			|| SeaHagEntity.this.tickCount < this.spellCooldown
+        			|| SeaHagEntity.this.tickCount - SeaHagEntity.this.combatStartTick < OPENING_MELEE_GRACE_TICKS
+        			|| Math.abs(SeaHagEntity.this.getY() - target.getY()) >= 4.0D) {
+                return false;
+            }
+
+        	// castSpell() summons Swarmers in water and Pufferfish on land - the cap has to cover both.
+        	int summons = SeaHagEntity.this.level().getEntitiesOfClass(Mob.class, SeaHagEntity.this.getBoundingBox().inflate(16.0D),
+        			mob -> mob instanceof Pufferfish || (mob instanceof SwarmerEntity swarmer && swarmer.getSkin() == 5)).size();
+
+        	return summons < FURConfig.SeaHag_Ability_Max.get();
+        }
+/**
          * Returns whether an in-progress EntityAIBase should continue executing
          */
         public boolean canContinueToUse() {
@@ -224,7 +228,7 @@ public class SeaHagEntity extends FloatingMobEntity implements GeoEntity {
         protected void castSpell() {
             for (int i = 0; i < FURConfig.SeaHag_Ability_Num.get(); ++i) {
             	if (SeaHagEntity.this.level() instanceof ServerLevel) {
-	                BlockPos blockpos = SeaHagEntity.this.blockPosition().offset(-2 + SeaHagEntity.this.getRandom().nextInt(3), 1, -2 + SeaHagEntity.this.getRandom().nextInt(3));
+	                BlockPos blockpos = SeaHagEntity.this.blockPosition().offset(-2 + SeaHagEntity.this.getRandom().nextInt(5), 1, -2 + SeaHagEntity.this.getRandom().nextInt(5));
 	                Mob entity;
 	                
 	                if (SeaHagEntity.this.isInWaterOrBubble()) {

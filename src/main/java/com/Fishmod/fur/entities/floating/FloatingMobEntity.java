@@ -39,8 +39,6 @@ import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
 
 public class FloatingMobEntity extends Monster implements ICharging {
 	protected static final EntityDataAccessor<Byte> DATA_FLAGS_ID = SynchedEntityData.defineId(FloatingMobEntity.class, EntityDataSerializers.BYTE);
@@ -133,12 +131,7 @@ public class FloatingMobEntity extends Monster implements ICharging {
     public boolean isSpellcasting() {
     	 return this.getFloaterFlag(2);
     }
-    
-    @OnlyIn(Dist.CLIENT)
-    public boolean isSpellcastingC() {
-    	 return this.getFloaterFlag(2);
-    }
-    
+
     public void setIsCasting(boolean bool) {
     	this.setFloaterFlag(2, bool);
     }

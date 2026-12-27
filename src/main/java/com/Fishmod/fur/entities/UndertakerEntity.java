@@ -115,7 +115,7 @@ public class UndertakerEntity extends Monster implements GeoEntity {
     }
 
     protected void applyEntityAI() {
-    	this.goalSelector.addGoal(6, new MoveThroughVillageGoal(this, 1.0D, true, 4, this::canBreakDoors));
+    	this.goalSelector.addGoal(6, new MoveThroughVillageGoal(this, 1.0D, true, 4, () -> false));
     	this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
     	this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
         this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, AbstractVillager.class, false));
@@ -151,10 +151,6 @@ public class UndertakerEntity extends Monster implements GeoEntity {
     public int getSpellTicks() {
         return this.spellTicks;
     }
-    
-    public boolean canBreakDoors() {
-        return false;
-	}
     
     @Override
     public double getMyRidingOffset() {
@@ -298,6 +294,13 @@ public class UndertakerEntity extends Monster implements GeoEntity {
     public class AIUseSpell extends Goal {
         protected int spellWarmup;
         protected int spellCooldown;
+
+        /** Keeps the warmup in real ticks (goals otherwise only tick every other game tick). */
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
 
         /**
          * Returns whether the EntityAIBase should begin execution.

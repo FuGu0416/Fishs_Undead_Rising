@@ -247,7 +247,9 @@ public class FURTameableEntity extends TamableAnimal {
 	            		   player.spawnAtLocation(new ItemStack(Items.BOWL));
 	                   }
 	               } else if (itemstack.hasCraftingRemainingItem()) {
-	            	   player.spawnAtLocation(itemstack.getCraftingRemainingItem());
+	            	   ItemStack remainder = itemstack.getCraftingRemainingItem();
+	            	   itemstack.shrink(1);
+	            	   player.spawnAtLocation(remainder);
 	               } else {
 	            	   itemstack.shrink(1);
 	               }
@@ -298,15 +300,38 @@ public class FURTameableEntity extends TamableAnimal {
     }
     
     /**
+     * Hands a pet over to its next life stage. Works from the UUID, so the animal isn't turned wild when it
+     * metamorphoses while its owner is offline or in another dimension. Does nothing for {@code null}.
+     */
+    public void inheritOwner(@Nullable UUID ownerUUID) {
+    	if (ownerUUID == null) {
+    		return;
+    	}
+
+    	Player owner = this.level().getPlayerByUUID(ownerUUID);
+    	if (owner != null) {
+    		this.tame(owner);
+    	} else {
+    		this.setTame(true);
+    		this.setOwnerUUID(ownerUUID);
+    		this.setPersistenceRequired();
+    		this.doFollowCommand(null);
+    	}
+    }
+
+    /**
      * Called to update the entity's position/logic.
      */
     @Override
     public void tick() {
         super.tick();
 
-        if (!this.level().isClientSide && FURConfig.Suicidal_Minion.get() && (this.getOwner() != null && (!(this.getOwner() instanceof Player) && !this.getOwner().isAlive()))) {
-        	this.addTag("FUR_noLoot");
-        	this.kill();
+        if (!this.level().isClientSide && FURConfig.Suicidal_Minion.get()) {
+        	LivingEntity owner = this.getOwner();
+        	if (owner != null && !(owner instanceof Player) && !owner.isAlive()) {
+	        	this.addTag("FUR_noLoot");
+	        	this.kill();
+        	}
         }
     }
 
