@@ -18,6 +18,8 @@ public class EntityAIDropRider extends EntityAIBase {
 	public EntityAIDropRider(EntityCreature creature) {
 		super();
 		this.attacker = creature;
+		// Shares the movement bit with the melee task, which would otherwise keep steering back down to the target.
+		this.setMutexBits(1);
 	}
 	
     /**
@@ -29,7 +31,7 @@ public class EntityAIDropRider extends EntityAIBase {
     	if(entitylivingbase == null) {
     		return false;
     	}
-    	else if (!attacker.getPassengers().isEmpty()) {
+    	else if (!attacker.getPassengers().isEmpty() && attacker.getPassengers().get(0) instanceof EntityLiving) {
     		this.path = this.attacker.getNavigator().getPathToEntityLiving((Entity)entitylivingbase);
     		
     		return true;
@@ -64,7 +66,7 @@ public class EntityAIDropRider extends EntityAIBase {
     public void updateTask() {
     	EntityLivingBase entitylivingbase = this.attacker.getAttackTarget();
     	
-    	if (entitylivingbase != null && !attacker.getPassengers().isEmpty()) {
+    	if (entitylivingbase != null && !attacker.getPassengers().isEmpty() && attacker.getPassengers().get(0) instanceof EntityLiving) {
     		if (this.isOnTop(attacker, entitylivingbase)) {
 	    		((EntityLiving) attacker.getPassengers().get(0)).setAttackTarget(entitylivingbase);
 	    		((EntityLivingBase)attacker.getPassengers().get(0)).addPotionEffect(new PotionEffect(MobEffects.RESISTANCE, 3 * 20, 4));

@@ -51,7 +51,7 @@ public class EntityZombieFrozen extends EntitySummonedZombie implements IAggress
             if (par1Entity instanceof EntityLivingBase) {
                 float local_difficulty = this.world.getDifficultyForLocation(new BlockPos(this)).getAdditionalDifficulty();
 
-                ((EntityLivingBase) par1Entity).addPotionEffect(new PotionEffect(MobEffects.SLOWNESS, 2 * 20 * (int) local_difficulty, 4));
+                ((EntityLivingBase) par1Entity).addPotionEffect(new PotionEffect(MobEffects.SLOWNESS, 2 * 20 * Math.max(1, (int) local_difficulty), 4));
             }
 
             return true;
@@ -87,13 +87,14 @@ public class EntityZombieFrozen extends EntitySummonedZombie implements IAggress
     @Nullable
     @Override
     public IEntityLivingData onInitialSpawn(DifficultyInstance difficulty, @Nullable IEntityLivingData livingdata) {
+        // The parent sets the Unburied's stats (and rolls the equipment), so it has to go first.
+        livingdata = super.onInitialSpawn(difficulty, livingdata);
+
         this.getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH).setBaseValue(Modconfig.ZombieFrozen_Health);
         this.getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).setBaseValue(Modconfig.ZombieFrozen_Attack);
         this.setHealth(this.getMaxHealth());
 
-        this.setEquipmentBasedOnDifficulty(difficulty);
-
-        return super.onInitialSpawn(difficulty, livingdata);
+        return livingdata;
     }
 
     /**

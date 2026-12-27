@@ -41,8 +41,7 @@ public class EntityBanshee extends EntityFloatingMob implements IAggressive {
         this.tasks.addTask(0, new EntityAISwimming(this));
         this.tasks.addTask(2, new EntityBanshee.AIUseSpell());
         this.tasks.addTask(3, new EntityFloatingMob.AIChargeAttack());
-        this.applyEntityAI();
-    }
+        }
 
     protected void applyEntityAI() {
         this.targetTasks.addTask(1, new EntityAIHurtByTarget(this, false));
@@ -148,7 +147,7 @@ public class EntityBanshee extends EntityFloatingMob implements IAggressive {
                     if (((EntityLivingBase) entity1).getCreatureAttribute() != EnumCreatureAttribute.UNDEAD) {
                         if (((EntityLivingBase) entity1).attackEntityFrom(DamageSource.causeMobDamage(EntityBanshee.this).setMagicDamage(), (float) EntityBanshee.this.getAttributeMap().getAttributeInstance(SharedMonsterAttributes.ATTACK_DAMAGE).getAttributeValue() * 1.0F)) {
                             float local_difficulty = EntityBanshee.this.world.getDifficultyForLocation(new BlockPos(EntityBanshee.this)).getAdditionalDifficulty();
-                            ((EntityLivingBase) entity1).addPotionEffect(ModMobEffects.fear(7 * 20 * (int) local_difficulty, 2));
+                            ((EntityLivingBase) entity1).addPotionEffect(ModMobEffects.fear(7 * 20 * Math.max(1, (int) local_difficulty), 2));
                         }
                     }
                 }

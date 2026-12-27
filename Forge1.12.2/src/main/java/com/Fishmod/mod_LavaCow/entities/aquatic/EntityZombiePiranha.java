@@ -22,7 +22,6 @@ import net.minecraft.entity.ai.EntityAIHurtByTarget;
 import net.minecraft.entity.ai.EntityAIMoveTowardsRestriction;
 import net.minecraft.entity.ai.EntityAINearestAttackableTarget;
 import net.minecraft.entity.ai.EntityAIWander;
-import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.monster.EntityCreeper;
 import net.minecraft.entity.monster.EntityMob;
 import net.minecraft.entity.passive.EntitySquid;
@@ -92,7 +91,7 @@ public class EntityZombiePiranha extends EntityAquaMob {
                 return !(p_apply_1_ instanceof EntityZombiePiranha || p_apply_1_ instanceof EntityCreeper) && ((EntityMob)p_apply_1_).getHealth() < ((EntityMob)p_apply_1_).getMaxHealth();
             }
         }));
-    	this.targetTasks.addTask(5, new EntityAIPickupMeat<>(this, EntityItem.class, true));
+    	this.targetTasks.addTask(5, new EntityAIPickupMeat(this, true));
     }
 
     protected void applyEntityAttributes()
@@ -215,14 +214,7 @@ public class EntityZombiePiranha extends EntityAquaMob {
     {
     	return this.isAggressive;
     }
-    
-    /**
-     * Called when the entity is attacked.
-     */
-    public boolean attackEntityFrom(DamageSource source, float amount) {
-       return super.attackEntityFrom(source, amount);
-    }
-    
+
     /**
      * Called only once on an entity when first time spawned, via egg, mob spawner, natural spawning etc, but not called
      * when entity is reloaded from nbt. Mainly used for initializing attributes and inventory

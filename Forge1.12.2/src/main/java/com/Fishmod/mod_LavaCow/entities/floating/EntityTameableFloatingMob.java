@@ -44,7 +44,6 @@ public class EntityTameableFloatingMob extends EntityFishTameable implements IAg
 	
     protected void initEntityAI() {
     	super.initEntityAI();
-        this.tasks.addTask(7, this.wanderGoal());
         this.tasks.addTask(8, new EntityAIWatchClosest(this, EntityPlayer.class, 8.0F));
         this.tasks.addTask(8, new EntityAILookIdle(this));
         this.applyEntityAI();
@@ -241,20 +240,24 @@ public class EntityTameableFloatingMob extends EntityFishTameable implements IAg
          */
         public void updateTask() {
             EntityLivingBase entitylivingbase = EntityTameableFloatingMob.this.getAttackTarget();
-            
-                if (EntityTameableFloatingMob.this.getEntityBoundingBox().intersects(entitylivingbase.getEntityBoundingBox())) {
-                    EntityTameableFloatingMob.this.attackEntityAsMob(entitylivingbase);
-                	EntityTameableFloatingMob.this.setIsCharging(false);
-                }
-                else {
-                    double d0 = EntityTameableFloatingMob.this.getDistanceSq(entitylivingbase);
 
-                    if (d0 < 9.0D) {
-                        Vec3d vec3d = entitylivingbase.getPositionEyes(1.0F);
-                        EntityTameableFloatingMob.this.moveHelper.setMoveTo(vec3d.x, vec3d.y, vec3d.z, 1.0D);
-                        if (EntityTameableFloatingMob.this.attackTimer == 0) {
-                        	EntityTameableFloatingMob.this.attackTimer = 5;
-                        	EntityTameableFloatingMob.this.world.setEntityState(EntityTameableFloatingMob.this, (byte)4);
+            if (entitylivingbase == null) {
+                return;
+            }
+
+            if (EntityTameableFloatingMob.this.getEntityBoundingBox().intersects(entitylivingbase.getEntityBoundingBox())) {
+                EntityTameableFloatingMob.this.attackEntityAsMob(entitylivingbase);
+                EntityTameableFloatingMob.this.setIsCharging(false);
+            }
+            else {
+                double d0 = EntityTameableFloatingMob.this.getDistanceSq(entitylivingbase);
+
+                if (d0 < 9.0D) {
+                    Vec3d vec3d = entitylivingbase.getPositionEyes(1.0F);
+                    EntityTameableFloatingMob.this.moveHelper.setMoveTo(vec3d.x, vec3d.y, vec3d.z, 1.0D);
+                    if (EntityTameableFloatingMob.this.attackTimer == 0) {
+                        EntityTameableFloatingMob.this.attackTimer = 5;
+                        EntityTameableFloatingMob.this.world.setEntityState(EntityTameableFloatingMob.this, (byte)4);
                     }
                 }
             }

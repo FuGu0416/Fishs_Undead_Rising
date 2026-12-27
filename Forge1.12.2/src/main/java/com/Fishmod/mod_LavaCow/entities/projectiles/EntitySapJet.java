@@ -61,6 +61,12 @@ public class EntitySapJet extends EntityFireball {
     @Override
     protected void onImpact(RayTraceResult result) {
         if (!this.world.isRemote && result != null && result.typeOfHit != RayTraceResult.Type.MISS) {
+            // The shooter isn't saved with the projectile, so it's gone after a reload.
+            if (this.shootingEntity == null) {
+                this.setDead();
+                return;
+            }
+
             Vec3d pos = result.hitVec;
             EntityScarab entity = new EntityScarab(this.world);
             EntityLivingBase target = (this.shootingEntity instanceof EntityLiving) ? ((EntityLiving) this.shootingEntity).getAttackTarget() : null;

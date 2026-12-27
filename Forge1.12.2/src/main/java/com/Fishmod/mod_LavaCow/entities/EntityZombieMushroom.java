@@ -77,7 +77,7 @@ public class EntityZombieMushroom extends EntitySummonedZombie implements IAggre
                         for (Entity entity1 : list) {
                             if (entity1 instanceof EntityLivingBase && !this.isOnSameTeam(entity1)) {
                                 float local_difficulty = this.world.getDifficultyForLocation(new BlockPos(this)).getAdditionalDifficulty();
-                                ((EntityLivingBase) entity1).addPotionEffect(new PotionEffect(MobEffects.POISON, 2 * 20 * (int) local_difficulty, 0));
+                                ((EntityLivingBase) entity1).addPotionEffect(new PotionEffect(MobEffects.POISON, 2 * 20 * Math.max(1, (int) local_difficulty), 0));
                             }
                         }
                     }
@@ -107,6 +107,9 @@ public class EntityZombieMushroom extends EntitySummonedZombie implements IAggre
      */
     @Override
     public IEntityLivingData onInitialSpawn(DifficultyInstance difficulty, @Nullable IEntityLivingData entityLivingData) {
+        // The parent sets the Unburied's stats (and rolls the equipment), so it has to go first.
+        entityLivingData = super.onInitialSpawn(difficulty, entityLivingData);
+
         this.getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH).setBaseValue(Modconfig.ZombieMushroom_Health);
         this.getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).setBaseValue(Modconfig.ZombieMushroom_Attack);
         this.setHealth(this.getMaxHealth());
@@ -127,9 +130,7 @@ public class EntityZombieMushroom extends EntitySummonedZombie implements IAggre
         if (is_near_shroom || (this.posY < 50.0D && !this.world.canSeeSky(new BlockPos(this.posX, (double) Math.round(this.posY), this.posZ))))
             this.setSkin(1);
 
-        this.setEquipmentBasedOnDifficulty(difficulty);
-
-        return super.onInitialSpawn(difficulty, entityLivingData);
+        return entityLivingData;
     }
 
     /**
@@ -172,7 +173,7 @@ public class EntityZombieMushroom extends EntitySummonedZombie implements IAggre
         entityareaeffectcloud.setWaitTime(10);
         entityareaeffectcloud.setRadiusPerTick(-entityareaeffectcloud.getRadius() / (float) entityareaeffectcloud.getDuration());
         entityareaeffectcloud.setPotion(PotionTypes.POISON);
-        entityareaeffectcloud.addEffect(new PotionEffect(MobEffects.POISON, 2 * 20 * (int) local_difficulty, 0));
+        entityareaeffectcloud.addEffect(new PotionEffect(MobEffects.POISON, 2 * 20 * Math.max(1, (int) local_difficulty), 0));
         entityareaeffectcloud.setColor(5149489);
 
         EntityIn.world.spawnEntity(entityareaeffectcloud);

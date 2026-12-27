@@ -40,50 +40,60 @@ public class ItemWetaHoe extends ItemHoe {
      */
     @Override
     public EnumActionResult onItemUse(EntityPlayer player, World worldIn, BlockPos pos, EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ) {
-        Block block = worldIn.getBlockState(pos).getBlock();
-        boolean flag = false;
+        if (!isHarvestable(worldIn, pos) || !player.canPlayerEdit(pos.offset(facing), facing, player.getHeldItem(hand))) {
+            return super.onItemUse(player, worldIn, pos, hand, facing, hitX, hitY, hitZ);
+        }
 
-        if (block instanceof BlockCrops || block instanceof BlockNetherWart || block instanceof BlockBush) {
-            for (int x = -1; x <= 1; x++) {
-                for (int y = -1; y <= 1; y++) {
-                    for (int z = -1; z <= 1; z++) {
-                        BlockPos pos_crop = pos.add(x, y, z);
-                        IBlockState iblockstate_crop = worldIn.getBlockState(pos_crop);
-                        if (iblockstate_crop.getBlock() instanceof BlockCrops) {
-                            if (((BlockCrops) iblockstate_crop.getBlock()).isMaxAge(iblockstate_crop)) {
-                                worldIn.destroyBlock(pos_crop, true);
-                                worldIn.setBlockState(pos_crop, iblockstate_crop.getBlock().getDefaultState(), 3);
-
-                                if (!flag) {
-                                    flag = true;
-                                }
-                            }
-                        } else if (iblockstate_crop.getBlock() instanceof BlockNetherWart) {
-                            if (iblockstate_crop.getValue(BlockNetherWart.AGE) >= 3) {
-                                worldIn.destroyBlock(pos_crop, true);
-                                worldIn.setBlockState(pos_crop, iblockstate_crop.getBlock().getDefaultState(), 3);
-
-                                if (!flag) {
-                                    flag = true;
-                                }
-                            }
-                        } else if (iblockstate_crop.getBlock() instanceof BlockBush) {
-                            worldIn.destroyBlock(pos_crop, true);
-
-                            if (!flag) {
-                                flag = true;
-                            }
-                        }
-                    }
-                }
+        boolean harvested = false;
+        for (BlockPos target : BlockPos.getAllInBox(pos.add(-1, -1, -1), pos.add(1, 1, 1))) {
+            if (!isRipe(worldIn, target)) {
+                continue;
             }
 
-            if (!worldIn.isRemote && flag) {
-                player.getHeldItem(hand).damageItem(1, player);
+            harvested = true;
+            if (!worldIn.isRemote) {
+                Block block = worldIn.getBlockState(target).getBlock();
+                boolean grass = isWildGrass(worldIn, target);
+                worldIn.destroyBlock(target, true);
+                if (!grass) {
+                    worldIn.setBlockState(target, block.getDefaultState(), 3);
+                }
             }
         }
 
-        return super.onItemUse(player, worldIn, pos, hand, facing, hitZ, hitZ, hitZ);
+        if (!harvested) {
+            return super.onItemUse(player, worldIn, pos, hand, facing, hitX, hitY, hitZ);
+        }
+
+        if (!worldIn.isRemote) {
+            player.getHeldItem(hand).damageItem(1, player);
+        }
+
+        return EnumActionResult.SUCCESS;
+    }
+
+    private static boolean isHarvestable(World world, BlockPos pos) {
+        Block block = world.getBlockState(pos).getBlock();
+        return block instanceof BlockCrops || block instanceof BlockNetherWart || isWildGrass(world, pos);
+    }
+
+    private static boolean isRipe(World world, BlockPos pos) {
+        IBlockState state = world.getBlockState(pos);
+        if (state.getBlock() instanceof BlockCrops) {
+            return ((BlockCrops) state.getBlock()).isMaxAge(state);
+        }
+
+        if (state.getBlock() instanceof BlockNetherWart) {
+            return state.getValue(BlockNetherWart.AGE) >= 3;
+        }
+
+        return isWildGrass(world, pos);
+    }
+
+    /** Grass, ferns and the like. Flowers, saplings, mushrooms and stems are plants too, but not ones to mow. */
+    private static boolean isWildGrass(World world, BlockPos pos) {
+        Block block = world.getBlockState(pos).getBlock();
+        return block instanceof BlockBush && block.isReplaceable(world, pos);
     }
 
     @Override

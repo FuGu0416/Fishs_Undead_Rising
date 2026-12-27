@@ -1,7 +1,5 @@
 package com.Fishmod.mod_LavaCow.entities.misc;
 
-import com.Fishmod.mod_LavaCow.mod_LavaCow;
-import com.Fishmod.mod_LavaCow.client.Modconfig;
 import com.Fishmod.mod_LavaCow.entities.tameable.EntityFishTameable;
 import com.Fishmod.mod_LavaCow.init.FishItems;
 import com.Fishmod.mod_LavaCow.init.ModMobEffects;
@@ -21,7 +19,6 @@ import net.minecraft.entity.ai.EntityAIOwnerHurtTarget;
 import net.minecraft.entity.ai.EntityAISwimming;
 import net.minecraft.entity.ai.EntityAITarget;
 import net.minecraft.entity.ai.EntityAIWanderAvoidWater;
-import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.MobEffects;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.nbt.NBTTagCompound;
@@ -31,7 +28,7 @@ import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.SoundEvent;
 import net.minecraft.util.datafix.DataFixer;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.EnumDifficulty;
+import com.Fishmod.mod_LavaCow.core.SpawnUtil;
 import net.minecraft.world.World;
 
 // Copycat of Vespa parasites, meant for the Brood Mother trait
@@ -84,13 +81,13 @@ public class EntityVespaBrood extends EntityFishTameable {
      */
     @Override
     public void onUpdate() {
-        if (this.isTamed() && this.limitedLifeTicks >= 0 && this.ticksExisted >= this.limitedLifeTicks || this.limitedLifeTicks >= 0 && this.world.getDifficulty() == EnumDifficulty.PEACEFUL && this.isTamed() && !(this.getOwner() instanceof EntityPlayer) || this.isTamed() && this.getOwner() == null && Modconfig.Suicidal_Minion) {
+        if (SpawnUtil.isMinionExpired(this, this.limitedLifeTicks)) {
             if (this.world instanceof World) {
                 for (int j = 0; j < 24; ++j) {
                     double d0 = this.posX + (double) (this.world.rand.nextFloat() * this.width * 2.0F) - (double) this.width;
                     double d1 = this.posY + (double) (this.world.rand.nextFloat() * this.height);
                     double d2 = this.posZ + (double) (this.world.rand.nextFloat() * this.width * 2.0F) - (double) this.width;
-                    mod_LavaCow.NETWORK_WRAPPER.sendToAll(new PacketParticle(EnumParticleTypes.SMOKE_NORMAL, d0, d1, d2));
+                    PacketParticle.sendNear(EntityVespaBrood.this, EnumParticleTypes.SMOKE_NORMAL, d0, d1, d2);
                 }
             }
 

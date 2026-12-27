@@ -9,9 +9,12 @@ import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.IEntityOwnable;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.text.TextComponentTranslation;
+import net.minecraft.world.EnumDifficulty;
 import net.minecraft.world.World;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.gen.ChunkProviderServer;
@@ -19,7 +22,7 @@ import net.minecraft.world.gen.ChunkProviderServer;
 public class SpawnUtil {
 	
 	public static boolean isDay(World worldIn) {
-		return worldIn.getWorldTime() <= 12000;
+		return worldIn.getWorldTime() % 24000L <= 12000L;
 	}
 	
 	public static boolean isAllowedDimension(int dimensionIn) {
@@ -72,6 +75,29 @@ public class SpawnUtil {
     	return false;
     }
     
+    /**
+     * Whether a summoned minion has to vanish: its time is up, its summoner is gone (config), or a mob's minion is left on
+     * peaceful. Checks the owner's UUID rather than isTamed(), which mobs never set on the minions they summon. Server only:
+     * on the client an owner outside of the tracking range looks just like a dead one.
+     */
+    public static <T extends EntityLivingBase & IEntityOwnable> boolean isMinionExpired(T minion, int limitedLifeTicks) {
+        if (minion.world.isRemote) {
+            return false;
+        } else if (limitedLifeTicks >= 0 && minion.ticksExisted >= limitedLifeTicks) {
+            return true;
+        } else if (minion.getOwnerId() == null) {
+            return false;
+        }
+
+        Entity owner = minion.getOwner();
+
+        if (owner == null && Modconfig.Suicidal_Minion) {
+            return true;
+        }
+
+        return limitedLifeTicks >= 0 && minion.world.getDifficulty() == EnumDifficulty.PEACEFUL && !(owner instanceof EntityPlayer);
+    }
+
     public static EntityLivingBase getEntityByUniqueId(UUID uniqueId, World worldIn){
         
     	for(Entity E : worldIn.loadedEntityList) {

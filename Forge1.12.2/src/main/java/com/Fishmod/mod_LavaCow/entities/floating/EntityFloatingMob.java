@@ -317,20 +317,24 @@ public class EntityFloatingMob extends EntityMob implements IAggressive {
          */
         public void updateTask() {
             EntityLivingBase entitylivingbase = EntityFloatingMob.this.getAttackTarget();
-            
-                if (EntityFloatingMob.this.getEntityBoundingBox().intersects(entitylivingbase.getEntityBoundingBox())) {
-                    EntityFloatingMob.this.attackEntityAsMob(entitylivingbase);
-                	EntityFloatingMob.this.setIsCharging(false);
-                }
-                else {
-                    double d0 = EntityFloatingMob.this.getDistanceSq(entitylivingbase);
 
-                    if (d0 < 9.0D) {
-                        Vec3d vec3d = entitylivingbase.getPositionEyes(1.0F);
-                        EntityFloatingMob.this.moveHelper.setMoveTo(vec3d.x, vec3d.y, vec3d.z, 1.0D);
-                        if (EntityFloatingMob.this.attackTimer == 0) {
-                        	EntityFloatingMob.this.attackTimer = 20;
-                        	EntityFloatingMob.this.world.setEntityState(EntityFloatingMob.this, (byte)4);
+            if (entitylivingbase == null) {
+                return;
+            }
+
+            if (EntityFloatingMob.this.getEntityBoundingBox().intersects(entitylivingbase.getEntityBoundingBox())) {
+                EntityFloatingMob.this.attackEntityAsMob(entitylivingbase);
+                EntityFloatingMob.this.setIsCharging(false);
+            }
+            else {
+                double d0 = EntityFloatingMob.this.getDistanceSq(entitylivingbase);
+
+                if (d0 < 9.0D) {
+                    Vec3d vec3d = entitylivingbase.getPositionEyes(1.0F);
+                    EntityFloatingMob.this.moveHelper.setMoveTo(vec3d.x, vec3d.y, vec3d.z, 1.0D);
+                    if (EntityFloatingMob.this.attackTimer == 0) {
+                        EntityFloatingMob.this.attackTimer = 20;
+                        EntityFloatingMob.this.world.setEntityState(EntityFloatingMob.this, (byte)4);
                     }
                 }
             }

@@ -67,9 +67,7 @@ public class EntityEnigmoth extends EntityRideableFlyingMob {
 	@Override
 	protected void initEntityAI() { 
 		super.initEntityAI();
-		this.wander = this.wanderGoal();
-        this.follow = this.followGoal();
-		
+
 		this.tasks.addTask(2, new EntityAIMate(this, 1.0D));
 		this.tasks.addTask(3, new EntityFishAITempt(this, 1.25D, false, Sets.newHashSet(Items.CHORUS_FRUIT, Items.CHORUS_FRUIT_POPPED, new ItemStack(Blocks.END_ROD).getItem())));
 		this.tasks.addTask(4, new EntityEnigmoth.AIUseSpell());  	
@@ -126,14 +124,8 @@ public class EntityEnigmoth extends EntityRideableFlyingMob {
     @Override
     public void setTamed(boolean tamed) {
     	super.setTamed(tamed);
-    	
-        if (tamed) {
-        	this.getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH).setBaseValue(Modconfig.Enigmoth_Health * 2.0D);
-        	this.setHealth(this.getHealth() * 2.0F);
-        } else {
-        	this.getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH).setBaseValue(Modconfig.Enigmoth_Health);
-        	this.setHealth(this.getHealth());
-        }
+    	// Called on every load too, not just when tamed.
+    	this.rescaleMaxHealth(Modconfig.Enigmoth_Health * (tamed ? 2.0D : 1.0D));
     }
     
     @Override
@@ -213,7 +205,7 @@ public class EntityEnigmoth extends EntityRideableFlyingMob {
     
     @Override
     public boolean isBreedingItem(ItemStack stack) {
-    	return this.isTamed() && stack.getItem().equals(Items.CHORUS_FRUIT) || stack.getItem().equals(Items.CHORUS_FRUIT_POPPED);
+    	return this.isTamed() && (stack.getItem().equals(Items.CHORUS_FRUIT) || stack.getItem().equals(Items.CHORUS_FRUIT_POPPED));
     }
     
     @Override

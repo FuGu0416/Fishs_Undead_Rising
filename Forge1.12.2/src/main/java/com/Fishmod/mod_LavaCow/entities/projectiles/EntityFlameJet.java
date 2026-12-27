@@ -71,7 +71,7 @@ public class EntityFlameJet extends EntityThrowable {
                 boolean flag1 = true;
 
                 if (this.thrower != null && this.thrower instanceof EntityLiving) {
-                    ForgeEventFactory.getMobGriefingEvent(this.world, this.thrower);
+                    flag1 = ForgeEventFactory.getMobGriefingEvent(this.world, this.thrower);
                 }
 
                 if (flag1) {

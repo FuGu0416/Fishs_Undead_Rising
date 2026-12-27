@@ -9,7 +9,6 @@ import com.Fishmod.mod_LavaCow.init.ModMobEffects;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EnumCreatureAttribute;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.datasync.DataParameter;
@@ -60,40 +59,29 @@ public class EntityVespaCocoon extends EntityFishTameable {
     @Override
     public void onUpdate() {
         super.onUpdate();
-        if (this.ticksExisted >= Lifespan) {
-            this.playSound(SoundEvents.ENTITY_SLIME_SQUISH, 1.0F, 1.0F);
-
-            if (!this.world.isRemote) {
-                // Vespa
-                if (this.getSkin() == 0) {
-                    EntityVespa adult = new EntityVespa(this.world);
-                    adult.setLocationAndAngles(this.posX, this.posY, this.posZ, this.rotationYaw, this.rotationPitch);
-                    adult.setSkin(0);
-                    this.world.spawnEntity(adult);
-                    adult.addVelocity(0.0D, 0.2D, 0.0D);
-                    if (this.isTamed() && this.getOwner() instanceof EntityPlayer) {
-                        adult.setTamedBy((EntityPlayer) this.getOwner());
-                        adult.setCustomNameTag(this.getCustomNameTag());
-                    }
-
-                    // Enigmoth
-                } else if (this.getSkin() == 1) {               
-                    EntityEnigmoth adult = new EntityEnigmoth(this.world);
-                    adult.setLocationAndAngles(this.posX, this.posY, this.posZ, this.rotationYaw, this.rotationPitch);
-                    this.world.spawnEntity(adult);
-                    adult.addVelocity(0.0D, 0.2D, 0.0D);
-                    if (this.isTamed() && this.getOwner() instanceof EntityPlayer) {
-                        adult.setTamedBy((EntityPlayer) this.getOwner());
-                        adult.setCustomNameTag(this.getCustomNameTag());
-                    }
-
-                    if (this.serializeNBT().hasKey("EnigmothData")) {
-                        adult.writeToNBT(this.serializeNBT().getCompoundTag("EnigmothData"));
-                    }
-                }
-            }
-            this.setDead();
+        // Counted down rather than compared with ticksExisted, which restarts at 0 on every load.
+        if (!this.world.isRemote && this.isEntityAlive() && --this.Lifespan <= 0) {
+            this.hatch();
         }
+    }
+
+    private void hatch() {
+        EntityFishTameable adult;
+
+        if (this.getSkin() == 1) {
+            adult = new EntityEnigmoth(this.world);
+        } else {
+            adult = new EntityVespa(this.world);
+        }
+
+        adult.setLocationAndAngles(this.posX, this.posY, this.posZ, this.rotationYaw, this.rotationPitch);
+        adult.setCustomNameTag(this.getCustomNameTag());
+        adult.inheritOwner(this.getOwnerId());
+        this.world.spawnEntity(adult);
+        adult.addVelocity(0.0D, 0.2D, 0.0D);
+
+        this.playSound(SoundEvents.ENTITY_SLIME_SQUISH, 1.0F, 1.0F);
+        this.setDead();
     }
 
     @Override
@@ -109,7 +97,6 @@ public class EntityVespaCocoon extends EntityFishTameable {
     public void onLivingUpdate() {
         super.onLivingUpdate();
         this.motionX = 0.0D;
-        //this.motionY = 0.0D;
         this.motionZ = 0.0D;
     }
 
@@ -143,7 +130,9 @@ public class EntityVespaCocoon extends EntityFishTameable {
     @Override
     public void readEntityFromNBT(NBTTagCompound nbt) {
         super.readEntityFromNBT(nbt);
-        Lifespan = nbt.getInteger("lifespan");
+        if (nbt.hasKey("lifespan", 99)) {
+            Lifespan = nbt.getInteger("lifespan");
+        }
         setSkin(nbt.getInteger("Variant"));
     }
 

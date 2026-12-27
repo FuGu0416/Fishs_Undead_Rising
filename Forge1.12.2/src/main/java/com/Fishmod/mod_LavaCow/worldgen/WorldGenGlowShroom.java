@@ -41,7 +41,7 @@ public class WorldGenGlowShroom extends WorldGenerator {
             if (!worldIn.isAirBlock(blockpos) || !glowshroom.canBlockStay(worldIn, blockpos, glowshroom.getDefaultState())) {
                 continue;
             }
-            // Read stored chunk light directly — World.getLight() goes through
+            // Read stored chunk light directly - World.getLight() goes through
             // Chunk.getLightSubtracted which forces the lighting engine to flush
             // pending updates synchronously, stalling chunk population.
             Chunk chunk = worldIn.getChunk(blockpos);

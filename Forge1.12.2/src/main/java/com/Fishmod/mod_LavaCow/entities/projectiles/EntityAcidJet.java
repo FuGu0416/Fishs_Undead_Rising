@@ -49,6 +49,11 @@ public class EntityAcidJet extends EntityThrowable {
      * Called when this EntityFireball hits a block or entity.
      */
     protected void onImpact(RayTraceResult result) {
+        if (!this.world.isRemote && result != null && result.typeOfHit == RayTraceResult.Type.BLOCK) {
+            this.setDead();
+            return;
+        }
+
         if (!this.world.isRemote && result != null && result.typeOfHit == RayTraceResult.Type.ENTITY) {
             Entity target = result.entityHit;
 

@@ -18,7 +18,7 @@ import net.minecraft.world.World;
 public class EntityAIDestroyCrops extends EntityAIBase {
 
 	protected final EntityTameable entity;
-	public int destroyTicks;
+	private int destroyTicks;
     private final double movementSpeed;
     /** Controls task execution delay */
     protected int runDelay;
@@ -110,14 +110,28 @@ public class EntityAIDestroyCrops extends EntityAIBase {
             	
             	if(this.entity.isTamed()) {
             		world.setBlockState(blockpos, block.getDefaultState(), 3);
-            		world.sendBlockBreakProgress(entity.getEntityId(), blockpos, 0);
             	}
+
+            	// Start over for the next crop, otherwise it would be destroyed on contact.
+            	this.resetDestroyProgress();
             }
             else if (this.destroyTicks % 10 == 0)
             	world.sendBlockBreakProgress(entity.getEntityId(), blockpos, this.destroyTicks / 10);	
         }
     }
     
+    @Override
+    public void resetTask() {
+    	this.resetDestroyProgress();
+    }
+
+    private void resetDestroyProgress() {
+    	if (this.destroyTicks > 0) {
+    		this.entity.world.sendBlockBreakProgress(this.entity.getEntityId(), this.destinationBlock.up(), -1);
+    		this.destroyTicks = 0;
+    	}
+    }
+
     protected boolean getIsAboveDestination() {
         return this.isAboveDestination;
     }

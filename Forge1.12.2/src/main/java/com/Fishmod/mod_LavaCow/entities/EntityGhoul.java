@@ -27,7 +27,6 @@ import net.minecraft.entity.ai.EntityAINearestAttackableTarget;
 import net.minecraft.entity.ai.EntityAISwimming;
 import net.minecraft.entity.ai.EntityAIWanderAvoidWater;
 import net.minecraft.entity.ai.EntityAIWatchClosest;
-import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.monster.EntityCreeper;
 import net.minecraft.entity.monster.EntityIronGolem;
 import net.minecraft.entity.monster.EntityMob;
@@ -89,7 +88,7 @@ public class EntityGhoul extends EntityMob implements IAggressive {
         }));
         this.targetTasks.addTask(3, new EntityAINearestAttackableTarget<>(this, EntityVillager.class, true));
         this.targetTasks.addTask(3, new EntityAINearestAttackableTarget<>(this, EntityIronGolem.class, true));
-        this.targetTasks.addTask(4, new EntityAIPickupMeat<>(this, EntityItem.class, true));
+        this.targetTasks.addTask(4, new EntityAIPickupMeat(this, true));
     }
 
     protected void applyEntityAttributes() {
@@ -204,10 +203,10 @@ public class EntityGhoul extends EntityMob implements IAggressive {
 
         if (BiomeDictionary.hasType(this.getEntityWorld().getBiome(this.getPosition()), Type.COLD))
             // Variant 2, 4
-            this.setSkin(2 + this.getRNG().nextInt(1) * 2);
+            this.setSkin(2 + this.getRNG().nextInt(2) * 2);
         else if (BiomeDictionary.hasType(this.getEntityWorld().getBiome(this.getPosition()), Type.DENSE))
             // Variant 1, 3
-            this.setSkin(1 + this.getRNG().nextInt(1) * 2);
+            this.setSkin(1 + this.getRNG().nextInt(2) * 2);
         else {
             // Variant 0, 1
             this.setSkin(this.getRNG().nextInt(2));

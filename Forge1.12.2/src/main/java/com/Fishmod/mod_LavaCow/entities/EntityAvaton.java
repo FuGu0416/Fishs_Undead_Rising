@@ -2,7 +2,6 @@ package com.Fishmod.mod_LavaCow.entities;
 
 import javax.annotation.Nullable;
 
-import com.Fishmod.mod_LavaCow.mod_LavaCow;
 import com.Fishmod.mod_LavaCow.client.Modconfig;
 import com.Fishmod.mod_LavaCow.entities.floating.EntityFloatingMob;
 import com.Fishmod.mod_LavaCow.entities.tameable.EntityWeta;
@@ -82,21 +81,29 @@ public class EntityAvaton extends EntityFloatingMob implements IAggressive {
          * Returns whether the EntityAIBase should begin execution.
          */
         public boolean shouldExecute() {
-        	if (EntityAvaton.this.isSpellcasting() || !EntityAvaton.this.isNotColliding()) {
-                return false;
-            }
-            else {
-                int i = EntityAvaton.this.world.getEntitiesWithinAABB(EntityWeta.class, EntityAvaton.this.getEntityBoundingBox().grow(16.0D)).size();
-                boolean farmlandnearby = false;
-                for(int x = -2; x <= 2; x++)
-                	for(int y = -3; y <= 3; y++)
-                		for(int z = -2; z <= 2; z++) {
-                			if (EntityAvaton.this.world.getBlockState(new BlockPos(EntityAvaton.this.posX + x, EntityAvaton.this.posY + y, EntityAvaton.this.posZ + z)).getBlock() == Blocks.FARMLAND && EntityAvaton.this.isNotColliding())
-                				farmlandnearby = true;
-                		}              
-                
-            	return EntityAvaton.this.ticksExisted >= this.spellCooldown && ((EntityAvaton.this.getAttackTarget() != null && Math.abs(EntityAvaton.this.posY - EntityAvaton.this.getAttackTarget().posY) < 4.0D) || farmlandnearby) && i < Modconfig.Avaton_Ability_Max;
-            }
+        	if (EntityAvaton.this.isSpellcasting() || EntityAvaton.this.ticksExisted < this.spellCooldown || !EntityAvaton.this.isNotColliding()) {
+        		return false;
+        	}
+
+        	boolean targetInReach = EntityAvaton.this.getAttackTarget() != null && Math.abs(EntityAvaton.this.posY - EntityAvaton.this.getAttackTarget().posY) < 4.0D;
+
+        	if (!targetInReach && !this.isFarmlandNearby()) {
+        		return false;
+        	}
+
+        	return EntityAvaton.this.world.getEntitiesWithinAABB(EntityWeta.class, EntityAvaton.this.getEntityBoundingBox().grow(16.0D)).size() < Modconfig.Avaton_Ability_Max;
+        }
+
+        private boolean isFarmlandNearby() {
+        	BlockPos center = new BlockPos(EntityAvaton.this);
+
+        	for (BlockPos pos : BlockPos.getAllInBoxMutable(center.add(-2, -3, -2), center.add(2, 3, 2))) {
+        		if (EntityAvaton.this.world.getBlockState(pos).getBlock() == Blocks.FARMLAND) {
+        			return true;
+        		}
+        	}
+
+        	return false;
         }
 
         /**
@@ -155,7 +162,7 @@ public class EntityAvaton extends EntityFloatingMob implements IAggressive {
                 		double d0 = entity.posX + (double)(entity.world.rand.nextFloat() * entity.width * 2.0F) - (double)entity.width;
                 		double d1 = entity.posY + (double)(entity.world.rand.nextFloat() * entity.height);
                 		double d2 = entity.posZ + (double)(entity.world.rand.nextFloat() * entity.width * 2.0F) - (double)entity.width;
-                		mod_LavaCow.NETWORK_WRAPPER.sendToAll(new PacketParticle(EnumParticleTypes.SMOKE_LARGE, d0, d1, d2));
+                		PacketParticle.sendNear(EntityAvaton.this, EnumParticleTypes.SMOKE_LARGE, d0, d1, d2);
                 	}
                 }
             }

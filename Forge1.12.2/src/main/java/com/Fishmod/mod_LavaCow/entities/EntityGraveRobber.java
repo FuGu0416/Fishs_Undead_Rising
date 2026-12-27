@@ -2,6 +2,7 @@ package com.Fishmod.mod_LavaCow.entities;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.Random;
 
 import javax.annotation.Nullable;
@@ -19,6 +20,7 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.EnumCreatureAttribute;
 import net.minecraft.entity.IEntityLivingData;
 import net.minecraft.entity.SharedMonsterAttributes;
+import net.minecraft.entity.ai.attributes.AttributeModifier;
 import net.minecraft.entity.ai.EntityAIAttackMelee;
 import net.minecraft.entity.ai.EntityAIAvoidEntity;
 import net.minecraft.entity.ai.EntityAIBase;
@@ -54,6 +56,8 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
 public class EntityGraveRobber extends AbstractIllager {
+    private static final double BASE_MOVEMENT_SPEED = 0.4D;
+
     public int tradeTimer = 0;
     private EntityAIAvoidEntity<EntityPlayer> avoid;
     private boolean isAvoiding;
@@ -93,15 +97,15 @@ public class EntityGraveRobber extends AbstractIllager {
 
     protected void applyEntityAttributes() {
         super.applyEntityAttributes();
-        this.getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED).setBaseValue(0.4D);
+        this.getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED).setBaseValue(BASE_MOVEMENT_SPEED);
         this.getEntityAttribute(SharedMonsterAttributes.FOLLOW_RANGE).setBaseValue(12.0D);
         this.getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH).setBaseValue(Modconfig.Grave_Robber_Health);
         this.getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).setBaseValue(Modconfig.Grave_Robber_Attack);
     }
 
-    @SideOnly(Side.CLIENT)
+    /** Reads the flag itself: trading checks it on the server, where vanilla's isAggressive(int) doesn't exist. */
     public boolean isAggressive() {
-        return this.isAggressive(1);
+        return (this.dataManager.get(AGGRESSIVE) & 1) != 0;
     }
 
     public void setAggressive(boolean p_190636_1_) {
@@ -125,7 +129,8 @@ public class EntityGraveRobber extends AbstractIllager {
     @Override
     public void readEntityFromNBT(NBTTagCompound compound) {
         super.readEntityFromNBT(compound);
-        this.tradeTimer = (compound.getInteger("TradeTimer"));
+        // Earlier versions left a different base speed behind after every trade.
+        this.getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED).setBaseValue(BASE_MOVEMENT_SPEED);
         this.setCanPickUpLoot(true);
     }
 
@@ -135,7 +140,6 @@ public class EntityGraveRobber extends AbstractIllager {
     @Override
     public void writeEntityToNBT(NBTTagCompound compound) {
         super.writeEntityToNBT(compound);
-        compound.setInteger("TradeTimer", this.tradeTimer);
     }
 
     /**
@@ -240,6 +244,9 @@ public class EntityGraveRobber extends AbstractIllager {
     }
 
     static class EntityAITrade extends EntityAIBase {
+        /** Slows the robber down while it appraises the emerald. Not saved, so it can't outlive an unload mid-trade. */
+        private static final AttributeModifier TRADE_SLOWDOWN = new AttributeModifier(UUID.fromString("c2a1d9b4-0e58-4f0b-8a4d-6b7e90f3d512"), "Trading slowdown", 0.15D / BASE_MOVEMENT_SPEED - 1.0D, 2).setSaved(false);
+
         private final EntityGraveRobber mob;
 
         public EntityAITrade(EntityGraveRobber entity) {
@@ -267,7 +274,7 @@ public class EntityGraveRobber extends AbstractIllager {
          */
         @Override
         public boolean shouldExecute() {
-            return this.mob.tradeTimer <= 0 && !this.mob.getHeldItemOffhand().isEmpty() && !this.mob.isAggressive();
+            return !this.mob.getHeldItemOffhand().isEmpty() && !this.mob.isAggressive();
         }
 
         /**
@@ -282,7 +289,8 @@ public class EntityGraveRobber extends AbstractIllager {
         public void startExecuting() {
             this.mob.tradeTimer = 60;
             this.mob.world.setEntityState(this.mob, (byte) 4);
-            this.mob.getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED).setBaseValue(0.15F);
+            this.mob.getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED).removeModifier(TRADE_SLOWDOWN);
+            this.mob.getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED).applyModifier(TRADE_SLOWDOWN);
         }
 
         /**
@@ -297,27 +305,33 @@ public class EntityGraveRobber extends AbstractIllager {
 
         @Override
         public void resetTask() {
-            this.mob.getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED).setBaseValue(0.35F);
+            this.mob.getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED).removeModifier(TRADE_SLOWDOWN);
+
+            boolean finished = this.mob.tradeTimer <= 0;
             this.mob.tradeTimer = 0;
 
-            if (!this.mob.isAggressive()) {
-                List<ItemStack> lootList = getItemStacks(this.mob);
-                if (lootList.size() > 0) {
-                    ItemStack loot = lootList.remove(0).copy();
+            ItemStack offered = this.mob.getHeldItemOffhand();
 
-                    if (!this.mob.world.isRemote) {
-                        this.mob.entityDropItem(loot, 1.5F);
-                    }
-                }
-            } else {
-                if (!this.mob.world.isRemote) {
-                    this.mob.entityDropItem(this.mob.getHeldItemOffhand().copy(), 1.5F);
-                }
+            if (offered.isEmpty()) {
+                return;
             }
 
-            ItemStack stack = this.mob.getHeldItemOffhand().copy();
-            stack.setCount(stack.getCount() - 1);
-            this.mob.setHeldItem(EnumHand.OFF_HAND, stack);
+            if (this.mob.isAggressive()) {
+                // Attacked mid-trade: hand everything back.
+                this.mob.setHeldItem(EnumHand.OFF_HAND, ItemStack.EMPTY);
+                this.mob.entityDropItem(offered, 1.5F);
+            } else if (finished) {
+                List<ItemStack> lootList = getItemStacks(this.mob);
+
+                if (!lootList.isEmpty()) {
+                    this.mob.entityDropItem(lootList.get(0).copy(), 1.5F);
+                }
+
+                ItemStack remaining = offered.copy();
+                remaining.shrink(1);
+                this.mob.setHeldItem(EnumHand.OFF_HAND, remaining);
+            }
+            // Otherwise a higher-priority task interrupted it; the trade starts over later.
         }
     }
 
@@ -352,16 +366,13 @@ public class EntityGraveRobber extends AbstractIllager {
         if (this.world.rand.nextDouble() <= Modconfig.Grave_Robber_Ghost_Chance && !this.world.isRemote) {
             EntityGraveRobberGhost entity = new EntityGraveRobberGhost(this.world);
 
-            entity.setAttackTarget((EntityLivingBase) cause.getTrueSource());
             entity.setLocationAndAngles(this.posX, this.posY, this.posZ, this.rotationYaw, this.rotationPitch);
             this.playSound(SoundEvents.ENTITY_ZOMBIE_VILLAGER_CONVERTED, 1.0F, 1.0F);
 
             this.world.spawnEntity(entity);
 
-            if (entity != null && cause.getTrueSource() != null && cause.getTrueSource() instanceof EntityLivingBase) {
-                if (!(cause.getTrueSource() instanceof EntityPlayer)) {
-                    entity.setAttackTarget((EntityLivingBase) cause.getTrueSource());
-                }
+            if (cause.getTrueSource() instanceof EntityLivingBase) {
+                entity.setAttackTarget((EntityLivingBase) cause.getTrueSource());
             }
         }
     }

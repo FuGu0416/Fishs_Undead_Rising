@@ -1,9 +1,7 @@
 package com.Fishmod.mod_LavaCow.item;
 
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
-import java.util.WeakHashMap;
 import java.util.stream.Collectors;
 
 import javax.annotation.Nullable;
@@ -61,11 +59,18 @@ import baubles.api.IBauble;
 @Optional.Interface(iface = "baubles.api.IBauble", modid = "baubles", striprefs = true)
 public class ItemSkeletonKingCrown extends ItemArmor implements IBauble {
     /**
-     * Vanilla target tasks stripped from a governed skeleton, keyed by the skeleton itself so they
-     * can be restored verbatim (same instances, same priorities) on release. WeakHashMap so entries
-     * for skeletons that die/unload while governed are reclaimed by the GC instead of leaking.
+     * The follow task of a governed skeleton. It carries the vanilla target tasks stripped from the
+     * skeleton, so they can be restored verbatim (same instances, same priorities) on release and
+     * are gone together with the skeleton if it dies or unloads while governed.
      */
-    private static final Map<EntityCreature, List<EntityAITasks.EntityAITaskEntry>> SUPPRESSED_TARGET_TASKS = new WeakHashMap<>();
+    private static final class FollowWearerTask extends EntityAIFollowEntity {
+        private final List<EntityAITasks.EntityAITaskEntry> suppressedTargetTasks;
+
+        private FollowWearerTask(EntityCreature skeleton, UUID ownerId, List<EntityAITasks.EntityAITaskEntry> suppressedTargetTasks) {
+            super(skeleton, ownerId, 1.0D, 10.0F, 2.0F);
+            this.suppressedTargetTasks = suppressedTargetTasks;
+        }
+    }
 
     private ModelCrown modelCrown;
 
@@ -156,7 +161,6 @@ public class ItemSkeletonKingCrown extends ItemArmor implements IBauble {
                 .filter(entry -> entry.action instanceof EntityAINearestAttackableTarget)
                 .collect(Collectors.toList());
         stripped.forEach(entry -> skeleton.targetTasks.removeTask(entry.action));
-        SUPPRESSED_TARGET_TASKS.put(skeleton, stripped);
 
         skeleton.playSound(SoundEvents.EVOCATION_ILLAGER_CAST_SPELL, 1.0F, 1.0F);
         // Broadcast via the WorldServer overload -- govern() only runs server side, where the
@@ -165,7 +169,7 @@ public class ItemSkeletonKingCrown extends ItemArmor implements IBauble {
             ((WorldServer) skeleton.world).spawnParticle(EnumParticleTypes.SPELL_MOB, skeleton.posX, skeleton.posY + (double) (skeleton.height * 0.5F), skeleton.posZ, 16, (double) (skeleton.width * 0.5F), (double) (skeleton.height * 0.5F), (double) (skeleton.width * 0.5F), 0.02D);
         }
 
-        skeleton.tasks.addTask(6, new EntityAIFollowEntity(skeleton, owner.getUniqueID(), 1.0D, 10.0F, 2.0F));
+        skeleton.tasks.addTask(6, new FollowWearerTask(skeleton, owner.getUniqueID(), stripped));
         skeleton.targetTasks.addTask(1, new EntityAIGuardingEntity(skeleton, owner.getUniqueID()));
     }
 
@@ -186,10 +190,11 @@ public class ItemSkeletonKingCrown extends ItemArmor implements IBauble {
                 .collect(Collectors.toList());
         ownTargetTasks.forEach(skeleton.targetTasks::removeTask);
 
-        List<EntityAITasks.EntityAITaskEntry> restored = SUPPRESSED_TARGET_TASKS.remove(skeleton);
-        if (restored != null) {
-            for (EntityAITasks.EntityAITaskEntry entry : restored) {
-                skeleton.targetTasks.addTask(entry.priority, entry.action);
+        for (EntityAIBase task : ownTasks) {
+            if (task instanceof FollowWearerTask) {
+                for (EntityAITasks.EntityAITaskEntry entry : ((FollowWearerTask) task).suppressedTargetTasks) {
+                    skeleton.targetTasks.addTask(entry.priority, entry.action);
+                }
             }
         }
     }

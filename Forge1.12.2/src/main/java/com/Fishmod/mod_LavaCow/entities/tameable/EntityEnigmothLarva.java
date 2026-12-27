@@ -29,7 +29,6 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.MobEffects;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.datasync.DataParameter;
 import net.minecraft.network.datasync.DataSerializers;
 import net.minecraft.network.datasync.EntityDataManager;
@@ -150,13 +149,11 @@ public class EntityEnigmothLarva extends EntityFishTameable {
             if (!this.world.isRemote) {
                 this.playSound(FishItems.ENTITY_PARASITE_WEAVE, 1.0F, 1.0F);
 
-                NBTTagCompound compoundnbt = new NBTTagCompound();
-                this.writeToNBT(compoundnbt);
-
                 EntityVespaCocoon pupa = new EntityVespaCocoon(this.world);
-                pupa.serializeNBT().setTag("EnigmothData", compoundnbt);
                 pupa.setLocationAndAngles(this.posX, this.posY, this.posZ, this.rotationYaw, this.rotationPitch);
                 pupa.setSkin(1);
+                pupa.setCustomNameTag(this.getCustomNameTag());
+                pupa.inheritOwner(this.getOwnerId());
                 this.world.spawnEntity(pupa);
             }
 

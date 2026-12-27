@@ -51,7 +51,6 @@ import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.EnumActionResult;
-import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.math.BlockPos;
@@ -131,26 +130,6 @@ public class ItemFishCustomWeapon extends ItemSword {
             result.setItemDamage(itemStack.getItemDamage() + 8);
             return result;
         } else return ItemStack.EMPTY;
-    }
-
-    /**
-     * Called when this item is used when targetting a Block
-     */
-    @Override
-    public EnumActionResult onItemUse(EntityPlayer player, World worldIn, BlockPos pos, EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ) {
-		
-		/*Biome biome = worldIn.getBiomeForCoordsBody(pos);
-		for(SpawnListEntry E: biome.getSpawnableList(EnumCreatureType.MONSTER)) {
-			System.out.println(biome.getBiomeName() + ": " + E.entityClass.getName() + " " + E.itemWeight);
-		}
-		for(SpawnListEntry E: biome.getSpawnableList(EnumCreatureType.CREATURE)) {
-			System.out.println(biome.getBiomeName() + ": " + E.entityClass.getName() + " " + E.itemWeight);
-		}
-		for(SpawnListEntry E: biome.getSpawnableList(EnumCreatureType.WATER_CREATURE)) {
-			System.out.println(biome.getBiomeName() + ": " + E.entityClass.getName() + " " + E.itemWeight);
-		}*/
-
-        return super.onItemUse(player, worldIn, pos, hand, facing, hitZ, hitZ, hitZ);
     }
 
     /**
@@ -290,7 +269,7 @@ public class ItemFishCustomWeapon extends ItemSword {
                         double d0 = entity.posX + (double) (entity.world.rand.nextFloat() * entity.width * 2.0F) - (double) entity.width;
                         double d1 = entity.posY + (double) (entity.world.rand.nextFloat() * entity.height);
                         double d2 = entity.posZ + (double) (entity.world.rand.nextFloat() * entity.width * 2.0F) - (double) entity.width;
-                        mod_LavaCow.NETWORK_WRAPPER.sendToAll(new PacketParticle(fire_aspect > 0 ? EnumParticleTypes.FLAME : EnumParticleTypes.WATER_SPLASH, d0, d1, d2));
+                        PacketParticle.sendNear(entity, fire_aspect > 0 ? EnumParticleTypes.FLAME : EnumParticleTypes.WATER_SPLASH, d0, d1, d2);
                     }
                 }
 
@@ -337,7 +316,7 @@ public class ItemFishCustomWeapon extends ItemSword {
                         double d0 = entity.posX + (double) (entity.world.rand.nextFloat() * entity.width * 2.0F) - (double) entity.width;
                         double d1 = entity.posY + (double) (entity.world.rand.nextFloat() * entity.height);
                         double d2 = entity.posZ + (double) (entity.world.rand.nextFloat() * entity.width * 2.0F) - (double) entity.width;
-                        mod_LavaCow.NETWORK_WRAPPER.sendToAll(new PacketParticle(fire_aspect > 0 ? EnumParticleTypes.FLAME : EnumParticleTypes.SMOKE_NORMAL, d0, d1, d2));
+                        PacketParticle.sendNear(entity, fire_aspect > 0 ? EnumParticleTypes.FLAME : EnumParticleTypes.SMOKE_NORMAL, d0, d1, d2);
                     }
                 }
 
@@ -387,7 +366,7 @@ public class ItemFishCustomWeapon extends ItemSword {
             playerIn.getHeldItem(handIn).damageItem(8, playerIn);
             playerIn.swingArm(handIn);
             playerIn.playSound(FishItems.ENTITY_SALAMANDER_SHOOT, 1.5F, 0.75F);
-            playerIn.getCooldownTracker().setCooldown(this, 80);
+            playerIn.getCooldownTracker().setCooldown(this, Modconfig.MoltenHammer_Cooldown * 20);
 
             return new ActionResult<ItemStack>(EnumActionResult.SUCCESS, playerIn.getHeldItem(handIn));
         }
@@ -400,7 +379,7 @@ public class ItemFishCustomWeapon extends ItemSword {
                 if ((entity1 instanceof EntityLiving && !(entity1 instanceof EntityTameable)) || (entity1 instanceof EntityTameable && !((EntityTameable) entity1).isOwner(playerIn)) || (entity1 instanceof EntityPlayer && Modconfig.MoltenHammer_PVP)) {
                     entity1.setFire(5 + 5 * fire_aspect);
                     ((EntityLivingBase) entity1).addPotionEffect(new PotionEffect(MobEffects.WITHER, 100 + 100 * fire_aspect, 2));
-                    entity1.attackEntityFrom(DamageSource.causeMobDamage(playerIn), 10.0F + (float) sharpness
+                    entity1.attackEntityFrom(DamageSource.causeMobDamage(playerIn), (float) Modconfig.SoulFireHammer_Damage + (float) sharpness
                             + (((EntityLivingBase) entity1).getCreatureAttribute().equals(EnumCreatureAttribute.ARTHROPOD) ? (float) bane_of_arthropods : 0)
                             + (((EntityLivingBase) entity1).getCreatureAttribute().equals(EnumCreatureAttribute.UNDEAD) ? (float) smite : 0));
 
@@ -424,7 +403,7 @@ public class ItemFishCustomWeapon extends ItemSword {
             playerIn.swingArm(handIn);
             playerIn.playSound(FishItems.ENTITY_SALAMANDER_SHOOT, 1.5F, 0.75F);
             playerIn.playSound(FishItems.ENTITY_BANSHEE_HURT, 1.5F, 0.75F);
-            playerIn.getCooldownTracker().setCooldown(this, 80);
+            playerIn.getCooldownTracker().setCooldown(this, Modconfig.SoulFireHammer_Cooldown * 20);
             playerIn.getHeldItem(handIn).setAnimationsToGo(5);
 
             return new ActionResult<ItemStack>(EnumActionResult.SUCCESS, playerIn.getHeldItem(handIn));
@@ -474,7 +453,7 @@ public class ItemFishCustomWeapon extends ItemSword {
                         double d0 = entity.posX + (double) (entity.world.rand.nextFloat() * entity.width * 2.0F) - (double) entity.width;
                         double d1 = entity.posY + (double) (entity.world.rand.nextFloat() * entity.height);
                         double d2 = entity.posZ + (double) (entity.world.rand.nextFloat() * entity.width * 2.0F) - (double) entity.width;
-                        mod_LavaCow.NETWORK_WRAPPER.sendToAll(new PacketParticle(fire_aspect > 0 ? EnumParticleTypes.FLAME : EnumParticleTypes.SMOKE_LARGE, d0, d1, d2));
+                        PacketParticle.sendNear(entity, fire_aspect > 0 ? EnumParticleTypes.FLAME : EnumParticleTypes.SMOKE_LARGE, d0, d1, d2);
                     }
                 }
 
@@ -524,7 +503,7 @@ public class ItemFishCustomWeapon extends ItemSword {
                         double d0 = entity.posX + (double) (entity.world.rand.nextFloat() * entity.width * 2.0F) - (double) entity.width;
                         double d1 = entity.posY + (double) (entity.world.rand.nextFloat() * entity.height);
                         double d2 = entity.posZ + (double) (entity.world.rand.nextFloat() * entity.width * 2.0F) - (double) entity.width;
-                        mod_LavaCow.NETWORK_WRAPPER.sendToAll(new PacketParticle(fire_aspect > 0 ? EnumParticleTypes.FLAME : EnumParticleTypes.END_ROD, d0, d1, d2));
+                        PacketParticle.sendNear(entity, fire_aspect > 0 ? EnumParticleTypes.FLAME : EnumParticleTypes.END_ROD, d0, d1, d2);
                     }
                 }
 
@@ -573,7 +552,7 @@ public class ItemFishCustomWeapon extends ItemSword {
                         double d0 = entity.posX + (double) (entity.world.rand.nextFloat() * entity.width * 2.0F) - (double) entity.width;
                         double d1 = entity.posY + (double) (entity.world.rand.nextFloat() * entity.height);
                         double d2 = entity.posZ + (double) (entity.world.rand.nextFloat() * entity.width * 2.0F) - (double) entity.width;
-                        mod_LavaCow.NETWORK_WRAPPER.sendToAll(new PacketParticle(fire_aspect > 0 ? EnumParticleTypes.FLAME : EnumParticleTypes.TOWN_AURA, d0, d1, d2));
+                        PacketParticle.sendNear(entity, fire_aspect > 0 ? EnumParticleTypes.FLAME : EnumParticleTypes.TOWN_AURA, d0, d1, d2);
                     }
                 }
 
@@ -622,7 +601,7 @@ public class ItemFishCustomWeapon extends ItemSword {
                         double d0 = entity.posX + (double) (entity.world.rand.nextFloat() * entity.width * 2.0F) - (double) entity.width;
                         double d1 = entity.posY + (double) (entity.world.rand.nextFloat() * entity.height);
                         double d2 = entity.posZ + (double) (entity.world.rand.nextFloat() * entity.width * 2.0F) - (double) entity.width;
-                        mod_LavaCow.NETWORK_WRAPPER.sendToAll(new PacketParticle(fire_aspect > 0 ? EnumParticleTypes.FLAME : EnumParticleTypes.CLOUD, d0, d1, d2));
+                        PacketParticle.sendNear(entity, fire_aspect > 0 ? EnumParticleTypes.FLAME : EnumParticleTypes.CLOUD, d0, d1, d2);
                     }
                 }
 

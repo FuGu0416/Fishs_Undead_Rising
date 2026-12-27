@@ -2,7 +2,9 @@ package com.Fishmod.mod_LavaCow.mobeffect;
 
 import net.minecraft.entity.EntityCreature;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.ai.RandomPositionGenerator;
+import net.minecraft.entity.ai.attributes.AbstractAttributeMap;
 import net.minecraft.util.math.Vec3d;
 
 public class MobEffectFear extends MobEffectMod {
@@ -32,5 +34,12 @@ public class MobEffectFear extends MobEffectMod {
         } else {
            return true;
         }
+    }
+
+    @Override
+    public void removeAttributesModifiersFromEntity(EntityLivingBase entity, AbstractAttributeMap attributes, int amplifier) {
+        super.removeAttributesModifiersFromEntity(entity, attributes, amplifier);
+        LegacyModifiers.remove(attributes, SharedMonsterAttributes.ATTACK_DAMAGE, LegacyModifiers.VANILLA_WEAKNESS, this);
+        LegacyModifiers.remove(attributes, SharedMonsterAttributes.MOVEMENT_SPEED, LegacyModifiers.VANILLA_SPEED, this);
     }
 }

@@ -1,5 +1,7 @@
 package com.Fishmod.mod_LavaCow.item;
 
+import java.util.Arrays;
+import java.util.List;
 import java.util.Random;
 
 import com.Fishmod.mod_LavaCow.mod_LavaCow;
@@ -25,6 +27,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Items;
 import net.minecraft.init.MobEffects;
+import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraft.item.EnumAction;
 import net.minecraft.item.EnumRarity;
 import net.minecraft.item.ItemStack;
@@ -44,6 +47,10 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
 public class ItemFissionPotion extends ItemFishCustom {
+
+    /** Save-data keys for items (and leads) an animal wears or carries, in vanilla and common horse-likes. */
+    private static final List<String> CARRIED = Arrays.asList("ArmorItem", "ChestedHorse", "DecorItem", "Inventory", "Items", "Leash", "Saddle", "Saddled", "SaddleItem");
+    private static final List<String> WORN = Arrays.asList("ArmorItems", "HandItems");
 
     private SoundEvent using_sound = null;
     private EnumParticleTypes using_particle = EnumParticleTypes.SMOKE_NORMAL;
@@ -69,60 +76,93 @@ public class ItemFissionPotion extends ItemFishCustom {
         return this.Rarity;
     }
 
+    /** Whether using this potion on the target does anything. Decided the same way on both sides. */
+    private static boolean canUseOn(ItemStack stack, EntityLivingBase target) {
+        if (stack.getItem().equals(FishItems.FISSIONPOTION)) {
+            return target instanceof EntityLiving && !target.isChild() && (Modconfig.Fission_ModEntity || LootTableHandler.FISSION_WHITELIST.contains(EntityList.getKey(target)));
+        }
+
+        if (stack.getItem().equals(FishItems.POTION_OF_MOOTEN_LAVA)) {
+            return target instanceof EntityCow && !(target instanceof EntityLavaCow);
+        }
+
+        if (stack.getItem().equals(FishItems.CHARMING_CATALYST)) {
+            return (target instanceof EntityParasite && ((EntityParasite) target).getSkin() == 2) || target instanceof EntityEnigmothLarva;
+        }
+
+        return false;
+    }
+
+    @Override
     public boolean itemInteractionForEntity(ItemStack stack, EntityPlayer playerIn, EntityLivingBase target, EnumHand hand) {
+        if (!target.isEntityAlive() || !canUseOn(stack, target)) {
+            return super.itemInteractionForEntity(stack, playerIn, target, hand);
+        }
+
+        // Another player's tamed larva is off limits; reported as handled so the potion is not drunk instead.
+        if (stack.getItem().equals(FishItems.CHARMING_CATALYST) && target instanceof EntityTameable
+                && ((EntityTameable) target).isTamed() && !playerIn.getUniqueID().equals(((EntityTameable) target).getOwnerId())) {
+            return true;
+        }
+
+        // Anything but a success here makes the client go on and drink the potion.
+        if (playerIn.world.isRemote) {
+            return true;
+        }
+
         double dx = target.posX;
         double dy = target.posY;
         double dz = target.posZ;
         boolean flag = false;
  		
         // Potion of Fission
-        if (((!Modconfig.Fission_ModEntity && LootTableHandler.FISSION_WHITELIST.contains(EntityList.getKey(target))) || Modconfig.Fission_ModEntity && target instanceof EntityLiving) && !target.isChild()) {
-            if (!playerIn.world.isRemote) {
-                if (stack.getItem().equals(FishItems.FISSIONPOTION)) {
+        if (stack.getItem().equals(FishItems.FISSIONPOTION)) {
+            // Because EntityRaven and EntityScarecrow both extend EntityFishTameable and do not have baby models or a way to age, it will result in strange behaviors so let's prevent that
+            if (target instanceof EntityAgeable && !(target instanceof EntityRaven) && !(target instanceof EntityScarecrow)) {
+                EntityAgeable parent = (EntityAgeable) target;
+                EntityAgeable child = parent.createChild(parent);
+                EntityAgeable entity = child != null ? child : (EntityAgeable) EntityRegistry.getEntry(target.getClass()).newInstance(parent.world);
+                NBTTagCompound compoundnbt = new NBTTagCompound();
 
-                    // Because EntityRaven and EntityScarecrow both extend EntityFishTameable and do not have baby models or a way to age, it will result in strange behaviors so let's prevent that
-                    if (target instanceof EntityAgeable && !(target instanceof EntityRaven) && !(target instanceof EntityScarecrow)) {
-                        EntityAgeable parent = (EntityAgeable) target;
-                        EntityAgeable entity = ((EntityAgeable) parent).createChild((EntityAgeable) parent) != null ? ((EntityAgeable) parent).createChild((EntityAgeable) parent) : (EntityAgeable) EntityRegistry.getEntry(target.getClass()).newInstance(parent.world);
-                        NBTTagCompound compoundnbt = new NBTTagCompound();
+                parent.writeEntityToNBT(compoundnbt);
 
-                        parent.writeEntityToNBT(compoundnbt);
+                // The twin gets the looks and traits of the parent, not a second copy of what it wears and carries.
+                CARRIED.forEach(compoundnbt::removeTag);
+                WORN.forEach(compoundnbt::removeTag);
 
-                        // There's probably a better way to do this?
-                        if (compoundnbt.getBoolean("Saddled")) compoundnbt.setBoolean("Saddled", false);
+                entity.readEntityFromNBT(compoundnbt);
+                entity.setGrowingAge(-24000);
+                entity.setLocationAndAngles(target.posX, target.posY + 0.2F, target.posZ, target.rotationYaw, target.rotationPitch);
+                parent.world.spawnEntity(entity);
+                if (entity.getClass() == parent.getClass()) parent.setGrowingAge(-24000);
 
-                        entity.readEntityFromNBT(compoundnbt);
-                        entity.setGrowingAge(-24000);
-                        entity.setLocationAndAngles(target.posX, target.posY + 0.2F, target.posZ, target.rotationYaw, target.rotationPitch);
-                        parent.world.spawnEntity(entity);
-                        if (entity.getClass() == parent.getClass()) parent.setGrowingAge(-24000);
-
-                        if (parent instanceof EntityTameable && ((EntityTameable) parent).isTamed() && entity instanceof EntityTameable && !((EntityTameable) entity).isTamed()) {
-                            ((EntityTameable) entity).setTamedBy(playerIn);
-                        }
-
-                        entity.playLivingSound();
-
-                        flag = true;
-                    } else {
-                        EntityLiving parent = (EntityLiving) target;
-                        EntityLiving entity = (EntityLiving) EntityRegistry.getEntry(target.getClass()).newInstance(parent.world);
-                        NBTTagCompound compoundnbt = new NBTTagCompound();
-
-                        parent.writeEntityToNBT(compoundnbt);
-                        entity.readEntityFromNBT(compoundnbt);
-                        entity.setLocationAndAngles(target.posX, target.posY + 0.2F, target.posZ, target.rotationYaw, target.rotationPitch);
-                        parent.world.spawnEntity(entity);
-
-                        if (parent instanceof EntityTameable && ((EntityTameable) parent).isTamed() && entity instanceof EntityTameable && !((EntityTameable) entity).isTamed()) {
-                            ((EntityTameable) entity).setTamedBy(playerIn);
-                        }
-
-                        entity.playLivingSound();
-
-                        flag = true;
-                    }
+                if (parent instanceof EntityTameable && ((EntityTameable) parent).isTamed() && entity instanceof EntityTameable && !((EntityTameable) entity).isTamed()) {
+                    ((EntityTameable) entity).setTamedBy(playerIn);
                 }
+
+                entity.playLivingSound();
+
+                flag = true;
+            } else {
+                EntityLiving parent = (EntityLiving) target;
+                EntityLiving entity = (EntityLiving) EntityRegistry.getEntry(target.getClass()).newInstance(parent.world);
+                NBTTagCompound compoundnbt = new NBTTagCompound();
+
+                parent.writeEntityToNBT(compoundnbt);
+                CARRIED.forEach(compoundnbt::removeTag);
+                entity.readEntityFromNBT(compoundnbt);
+                // A split monster keeps its weapon and armor to fight with, but they are not worth farming.
+                for (EntityEquipmentSlot slot : EntityEquipmentSlot.values()) entity.setDropChance(slot, 0.0F);
+                entity.setLocationAndAngles(target.posX, target.posY + 0.2F, target.posZ, target.rotationYaw, target.rotationPitch);
+                parent.world.spawnEntity(entity);
+
+                if (parent instanceof EntityTameable && ((EntityTameable) parent).isTamed() && entity instanceof EntityTameable && !((EntityTameable) entity).isTamed()) {
+                    ((EntityTameable) entity).setTamedBy(playerIn);
+                }
+
+                entity.playLivingSound();
+
+                flag = true;
             }
         }
 
@@ -151,10 +191,6 @@ public class ItemFissionPotion extends ItemFishCustom {
                 EntityVespaCocoon pupa = null;
 
                 switch (((EntityParasite) target).getSkin()) {
-                    // TODO: Beelzebub
-                    case 3:
-                        //pupa = FUREntityRegistry.BEELZEBUBPUPA.create(playerIn.world);
-                        break;
                     // Vespa
                     case 2:
                         pupa = new EntityVespaCocoon(playerIn.world);
@@ -168,6 +204,7 @@ public class ItemFissionPotion extends ItemFishCustom {
                     target.playSound(FishItems.ENTITY_PARASITE_WEAVE, 1.0F, 1.0F);
 
                     pupa.setLocationAndAngles(target.posX, target.posY, target.posZ, target.rotationYaw, target.rotationPitch);
+                    pupa.setCustomNameTag(target.getCustomNameTag());
                     pupa.setTamedBy(playerIn);
                     playerIn.world.spawnEntity(pupa);
                     target.setDead();
@@ -181,6 +218,7 @@ public class ItemFissionPotion extends ItemFishCustom {
                     target.playSound(FishItems.ENTITY_PARASITE_WEAVE, 1.0F, 1.0F);
 
                     pupa.setLocationAndAngles(target.posX, target.posY, target.posZ, target.rotationYaw, target.rotationPitch);
+                    pupa.setCustomNameTag(target.getCustomNameTag());
                     pupa.setTamedBy(playerIn);
                     pupa.setSkin(1);
                     playerIn.world.spawnEntity(pupa);
@@ -191,8 +229,13 @@ public class ItemFissionPotion extends ItemFishCustom {
             }
 
             if (!playerIn.isCreative() && flag) {
+                // Before the potion is gone: the game clears the hand slot of a used-up stack afterwards.
+                ItemStack bottle = new ItemStack(Items.GLASS_BOTTLE);
+                if (!playerIn.inventory.addItemStackToInventory(bottle)) {
+                    playerIn.dropItem(bottle, false);
+                }
+
                 stack.shrink(1);
-                playerIn.setHeldItem(hand, new ItemStack(Items.GLASS_BOTTLE));
             }
 
             if (playerIn.world instanceof WorldServer && flag) {
@@ -202,7 +245,7 @@ public class ItemFissionPotion extends ItemFishCustom {
                     double d0 = new Random().nextGaussian() * 0.02D;
                     double d1 = new Random().nextGaussian() * 0.02D;
                     double d2 = new Random().nextGaussian() * 0.02D;
-                    playerIn.world.spawnParticle(this.using_particle, dx + (double) (new Random().nextFloat() * playerIn.width * 2.0F) - (double) playerIn.width, dy + 1.0D + (double) (new Random().nextFloat() * playerIn.height), dz + (double) (new Random().nextFloat() * playerIn.width * 2.0F) - (double) playerIn.width, d0, d1, d2);
+                    ((WorldServer) playerIn.world).spawnParticle(this.using_particle, dx + (double) (new Random().nextFloat() * playerIn.width * 2.0F) - (double) playerIn.width, dy + 1.0D + (double) (new Random().nextFloat() * playerIn.height), dz + (double) (new Random().nextFloat() * playerIn.width * 2.0F) - (double) playerIn.width, 15, 0.0D, d0, d1, d2);
                 }
             }
         }

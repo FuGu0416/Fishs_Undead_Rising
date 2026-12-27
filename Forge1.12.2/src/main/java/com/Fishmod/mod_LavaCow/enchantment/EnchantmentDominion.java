@@ -53,7 +53,7 @@ public class EnchantmentDominion extends Enchantment {
      * @return
      */
     public boolean canApplyAtEnchantingTable(ItemStack stack) {
-        return Modconfig.Enchantment_Enable ? super.canApplyAtEnchantingTable(stack) : false;
+        return this.canApply(stack);
     }
 
     /**

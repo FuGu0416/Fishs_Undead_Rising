@@ -2,7 +2,6 @@ package com.Fishmod.mod_LavaCow.entities.tameable;
 
 import javax.annotation.Nullable;
 
-import com.Fishmod.mod_LavaCow.mod_LavaCow;
 import com.Fishmod.mod_LavaCow.client.Modconfig;
 import com.Fishmod.mod_LavaCow.core.SpawnUtil;
 import com.Fishmod.mod_LavaCow.entities.IAggressive;
@@ -49,7 +48,6 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundEvent;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.DifficultyInstance;
-import net.minecraft.world.EnumDifficulty;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -205,7 +203,7 @@ public class EntitySummonedZombie extends EntityFishTameable implements IAggress
             --this.risingTicks;
         }
 
-        if (this.isTamed() && this.limitedLifeTicks >= 0 && this.ticksExisted >= this.limitedLifeTicks || this.limitedLifeTicks >= 0 && this.world.getDifficulty() == EnumDifficulty.PEACEFUL && this.isTamed() && !(this.getOwner() instanceof EntityPlayer) || this.isTamed() && this.getOwner() == null && Modconfig.Suicidal_Minion) {
+        if (SpawnUtil.isMinionExpired(this, this.limitedLifeTicks)) {
             if (!this.world.isRemote && this.world.getGameRules().getBoolean("showDeathMessages") && this.getOwner() instanceof EntityPlayerMP) {
                 this.getOwner().sendMessage(SpawnUtil.TimeupDeathMessage(this));
             }
@@ -215,7 +213,7 @@ public class EntitySummonedZombie extends EntityFishTameable implements IAggress
                     double d0 = this.posX + (double) (this.world.rand.nextFloat() * this.width * 2.0F) - (double) this.width;
                     double d1 = this.posY + (double) (this.world.rand.nextFloat() * this.height);
                     double d2 = this.posZ + (double) (this.world.rand.nextFloat() * this.width * 2.0F) - (double) this.width;
-                    mod_LavaCow.NETWORK_WRAPPER.sendToAll(new PacketParticle(fire_aspect > 0 ? EnumParticleTypes.FLAME : EnumParticleTypes.SMOKE_LARGE, d0, d1, d2));
+                    PacketParticle.sendNear(EntitySummonedZombie.this, fire_aspect > 0 ? EnumParticleTypes.FLAME : EnumParticleTypes.SMOKE_LARGE, d0, d1, d2);
                 }
             }
 

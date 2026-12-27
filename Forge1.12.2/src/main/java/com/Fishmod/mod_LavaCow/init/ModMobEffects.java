@@ -21,10 +21,10 @@ import net.minecraftforge.common.util.Constants.AttributeModifierOperation;
 public class ModMobEffects {
 	public static final Potion CORRODED = new MobEffectCorroded();
 	public static final Potion SOILED = new MobEffectSoiled();
-	public static final Potion INFESTED = new MobEffectInfested().registerPotionAttributeModifier(SharedMonsterAttributes.MOVEMENT_SPEED, "7107DE5E-7CE8-4030-940E-514C1F160890", -0.1D, AttributeModifierOperation.MULTIPLY);
+	public static final Potion INFESTED = new MobEffectInfested().registerPotionAttributeModifier(SharedMonsterAttributes.MOVEMENT_SPEED, "1E1F7C3A-52C4-4B0D-9C6E-6A0D5B7F2E41", -0.1D, AttributeModifierOperation.MULTIPLY);
 	public static final Potion FRAGILE = new MobEffectFragile();
 	public static final Potion FRAGILE_KING = new MobEffectFragileKing().registerPotionAttributeModifier(SharedMonsterAttributes.ATTACK_DAMAGE, "2ED903A6-66A0-4C50-8A9F-E5C125A84A98", -0.1D, AttributeModifierOperation.MULTIPLY);
-	public static final Potion FEAR = new MobEffectFear().registerPotionAttributeModifier(SharedMonsterAttributes.ATTACK_DAMAGE, "22653B89-116E-49DC-9B6B-9971489B5BE5", -0.2D, AttributeModifierOperation.MULTIPLY).registerPotionAttributeModifier(SharedMonsterAttributes.MOVEMENT_SPEED, "91AEAA56-376B-4498-935B-2F7F68070635", -0.2D, AttributeModifierOperation.MULTIPLY);
+	public static final Potion FEAR = new MobEffectFear().registerPotionAttributeModifier(SharedMonsterAttributes.ATTACK_DAMAGE, "8B7D2F60-3A9E-4E57-8C15-2D94E0A6B713", -0.2D, AttributeModifierOperation.MULTIPLY).registerPotionAttributeModifier(SharedMonsterAttributes.MOVEMENT_SPEED, "C0F4A5D8-7E21-4C9B-A3D6-58B1F09E4C27", -0.2D, AttributeModifierOperation.MULTIPLY);
 	public static final Potion THORNED = new MobEffectThorned();
 	public static final Potion IMMOLATION = new MobEffectImmolation();
 	public static final Potion CHARMING_PHEROMONE = new MobEffectCharmingPheromone();

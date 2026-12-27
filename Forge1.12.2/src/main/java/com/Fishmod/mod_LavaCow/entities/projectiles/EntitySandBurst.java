@@ -72,7 +72,7 @@ public class EntitySandBurst extends Entity {
     protected void readEntityFromNBT(NBTTagCompound compound) {
         this.warmupDelayTicks = compound.getInteger("Warmup");
         
-        if (compound.hasKey("Owner")) {
+        if (compound.hasUniqueId("OwnerUUID")) {
         	this.casterUuid = compound.getUniqueId("OwnerUUID");
         }
     }
@@ -127,14 +127,6 @@ public class EntitySandBurst extends Entity {
             }
 
             if (--this.lifeTicks < 0) {
-                /*if(this.rand.nextFloat() < 0.3F) {
-                	EntityForsaken entityvex = new EntityForsaken(this.world);
-                    entityvex.moveToBlockPosAndAngles(this.getPosition(), 0.0F, 0.0F);
-                    entityvex.onInitialSpawn(this.world.getDifficultyForLocation(this.getPosition()), (IEntityLivingData)null);
-                    
-                    if(!this.world.isRemote)
-                    	this.world.spawnEntity(entityvex);  
-                }*/
                 this.setDead();
             }
         }

@@ -2,7 +2,6 @@ package com.Fishmod.mod_LavaCow.compat.tinkers;
 
 import javax.annotation.Nullable;
 
-import com.Fishmod.mod_LavaCow.mod_LavaCow;
 import com.Fishmod.mod_LavaCow.client.Modconfig;
 import com.Fishmod.mod_LavaCow.entities.misc.EntityVespaBrood;
 import com.Fishmod.mod_LavaCow.init.FishItems;
@@ -64,7 +63,7 @@ public class TraitBroodMother extends AbstractTrait {
                 double d0 = entity.posX + (double) (entity.world.rand.nextFloat() * entity.width * 2.0F) - (double) entity.width;
                 double d1 = entity.posY + (double) (entity.world.rand.nextFloat() * entity.height);
                 double d2 = entity.posZ + (double) (entity.world.rand.nextFloat() * entity.width * 2.0F) - (double) entity.width;
-                mod_LavaCow.NETWORK_WRAPPER.sendToAll(new PacketParticle(EnumParticleTypes.SMOKE_NORMAL, d0, d1, d2));
+                PacketParticle.sendNear(entity, EnumParticleTypes.SMOKE_NORMAL, d0, d1, d2);
             }
         }
     }

@@ -2,7 +2,6 @@ package com.Fishmod.mod_LavaCow.entities.floating;
 
 import javax.annotation.Nullable;
 
-import com.Fishmod.mod_LavaCow.mod_LavaCow;
 import com.Fishmod.mod_LavaCow.client.Modconfig;
 import com.Fishmod.mod_LavaCow.core.SpawnUtil;
 import com.Fishmod.mod_LavaCow.entities.IAggressive;
@@ -38,7 +37,6 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundEvent;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.DifficultyInstance;
-import net.minecraft.world.EnumDifficulty;
 import net.minecraft.world.World;
 
 public class EntityGhostSwarmer extends EntityTameableFloatingMob implements IAggressive {
@@ -65,7 +63,7 @@ public class EntityGhostSwarmer extends EntityTameableFloatingMob implements IAg
         this.targetTasks.addTask(3, new EntityAIHurtByTarget(this, true));
         this.targetTasks.addTask(4, new AICopyOwnerTarget(this));
         this.targetTasks.addTask(5, new EntityAINearestAttackableTarget<EntityPlayer>(this, EntityPlayer.class, 0, true, true, (p_210136_0_) -> {
-            return this.isTamed() && !(this.getOwner() instanceof EntityPlayer);
+            return this.getOwnerId() != null && !(this.getOwner() instanceof EntityPlayer);
         }));
     }
 
@@ -125,7 +123,7 @@ public class EntityGhostSwarmer extends EntityTameableFloatingMob implements IAg
      */
     @Override
     public void onLivingUpdate() {
-        if (this.isTamed() && this.limitedLifeTicks >= 0 && this.ticksExisted >= this.limitedLifeTicks || this.limitedLifeTicks >= 0 && this.world.getDifficulty() == EnumDifficulty.PEACEFUL && this.isTamed() && !(this.getOwner() instanceof EntityPlayer) || this.isTamed() && this.getOwner() == null && Modconfig.Suicidal_Minion) {
+        if (SpawnUtil.isMinionExpired(this, this.limitedLifeTicks)) {
             if (!this.world.isRemote && this.world.getGameRules().getBoolean("showDeathMessages") && this.getOwner() instanceof EntityPlayerMP) {
                 this.getOwner().sendMessage(SpawnUtil.TimeupDeathMessage(this));
             }
@@ -135,7 +133,7 @@ public class EntityGhostSwarmer extends EntityTameableFloatingMob implements IAg
                     double d0 = this.posX + (double) (this.world.rand.nextFloat() * this.width * 2.0F) - (double) this.width;
                     double d1 = this.posY + (double) (this.world.rand.nextFloat() * this.height);
                     double d2 = this.posZ + (double) (this.world.rand.nextFloat() * this.width * 2.0F) - (double) this.width;
-                    mod_LavaCow.NETWORK_WRAPPER.sendToAll(new PacketParticle(EnumParticleTypes.WATER_SPLASH, d0, d1, d2));
+                    PacketParticle.sendNear(EntityGhostSwarmer.this, EnumParticleTypes.WATER_SPLASH, d0, d1, d2);
                 }
             }
 
@@ -205,12 +203,14 @@ public class EntityGhostSwarmer extends EntityTameableFloatingMob implements IAg
     public void writeEntityToNBT(NBTTagCompound nbt) {
         super.writeEntityToNBT(nbt);
         nbt.setInteger("Variant", getSkin());
+        nbt.setInteger("LifeTicks", this.limitedLifeTicks - this.ticksExisted);
     }
 
     @Override
     public void readEntityFromNBT(NBTTagCompound nbt) {
         super.readEntityFromNBT(nbt);
         setSkin(nbt.getInteger("Variant"));
+        this.setLimitedLife(nbt.getInteger("LifeTicks"));
     }
 
     // Immune to Infested and Void Dust

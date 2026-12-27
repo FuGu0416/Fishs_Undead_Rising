@@ -40,12 +40,13 @@ public class EntityFlyingMob extends EntityFishTameable {
     private int attackTimer;
     private int hoverTimer;
     private int landTimer;
-    public static int heightLimit;
+    /** Highest it flies above the ground, 0 for no limit. */
+    private final int heightLimit;
 
     public EntityFlyingMob(World worldIn, int heightLimit) {
         super(worldIn);
 
-        EntityFlyingMob.heightLimit = heightLimit;
+        this.heightLimit = heightLimit;
         this.moveHelper = new EntityFlyingMob.FlyingMoveHelper(this);
         this.setPathPriority(PathNodeType.DANGER_FIRE, 16.0F);
         this.setPathPriority(PathNodeType.DAMAGE_FIRE, -1.0F);
@@ -253,14 +254,6 @@ public class EntityFlyingMob extends EntityFishTameable {
     }
 
     public void travel(float strafe, float vertical, float forward) {
-		/*if (this.isInWeb) {
-			this.getMoveHelper().setMoveTo(this.posX, this.posY - 1, this.posZ, 1.0D);
-		}
-		
-    	if (this.onGround) {
-			this.getMoveHelper().setMoveTo(this.posX, this.posY + 1, this.posZ, 1.0D);
-		}*/
-
         // If the lowest passenger is colliding with the ground, get them out!
         Entity lowestPassenger = this.getLowestPassenger();
 
@@ -450,8 +443,8 @@ public class EntityFlyingMob extends EntityFishTameable {
                 if (groundHeight > 0) {
                     if (this.parentEntity.isWet()) {
                         y = Math.min(groundHeight + 3, y);
-                    } else if (heightLimit != 0) {
-                        y = Math.min(groundHeight + heightLimit, y);
+                    } else if (this.parentEntity.heightLimit != 0) {
+                        y = Math.min(groundHeight + this.parentEntity.heightLimit, y);
                     }
                 }
             }

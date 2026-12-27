@@ -164,9 +164,9 @@ public class EntityScarecrow extends EntityFishTameable {
                 if (target instanceof EntityPlayer) ((EntityPlayer) target).disableShield(true);
                 if (target.attackEntityFrom(DamageSource.causeMobDamage(this), (float) this.getAttributeMap().getAttributeInstance(SharedMonsterAttributes.ATTACK_DAMAGE).getAttributeValue())) {
                     if (this.getSkin() != 2)
-                        target.addPotionEffect(new PotionEffect(ModMobEffects.CORRODED, 4 * 20 * (int) f, 1));
+                        target.addPotionEffect(new PotionEffect(ModMobEffects.CORRODED, 4 * 20 * Math.max(1, (int) f), 1));
                     else
-                        target.addPotionEffect(new PotionEffect(MobEffects.WITHER, 4 * 20 * (int) f, 1));
+                        target.addPotionEffect(new PotionEffect(MobEffects.WITHER, 4 * 20 * Math.max(1, (int) f), 1));
 
                     if (this.getHeldItemMainhand().isEmpty() && this.isBurning() && this.rand.nextFloat() < f * 0.3F) {
                         target.setFire(2 * (int) f);
@@ -181,12 +181,12 @@ public class EntityScarecrow extends EntityFishTameable {
                             entitylivingbase.knockBack(this, 0.4F, (double) MathHelper.sin(this.rotationYaw * 0.017453292F), (double) (-MathHelper.cos(this.rotationYaw * 0.017453292F)));
 
                             if (this.getSkin() != 2)
-                                target.addPotionEffect(new PotionEffect(ModMobEffects.CORRODED, 4 * 20 * (int) f, 1));
+                                entitylivingbase.addPotionEffect(new PotionEffect(ModMobEffects.CORRODED, 4 * 20 * Math.max(1, (int) f), 1));
                             else
-                                target.addPotionEffect(new PotionEffect(MobEffects.WITHER, 4 * 20 * (int) f, 1));
+                                entitylivingbase.addPotionEffect(new PotionEffect(MobEffects.WITHER, 4 * 20 * Math.max(1, (int) f), 1));
 
                             if (this.getHeldItemMainhand().isEmpty() && this.isBurning() && this.rand.nextFloat() < f * 0.3F) {
-                                target.setFire(2 * (int) f);
+                                entitylivingbase.setFire(2 * (int) f);
                             }
                         }
                     }

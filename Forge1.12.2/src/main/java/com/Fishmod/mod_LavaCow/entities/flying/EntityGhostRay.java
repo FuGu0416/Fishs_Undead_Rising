@@ -22,6 +22,7 @@ import net.minecraft.util.DamageSource;
 import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundCategory;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.SoundEvent;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.World;
@@ -35,7 +36,6 @@ public class EntityGhostRay extends EntityFlyingMob {
 
     public EntityGhostRay(World worldIn) {
         super(worldIn, Modconfig.GhostRay_FlyingHeight_limit);
-        //this.setSize(3.2F, 0.5F);
         this.isImmuneToFire = true;
         this.experienceValue = 1;
     }
@@ -86,7 +86,7 @@ public class EntityGhostRay extends EntityFlyingMob {
         super.entityInit();
         this.getDataManager().register(SKIN_TYPE, Integer.valueOf(0));
         this.getDataManager().register(SIZE_VARIANT, Integer.valueOf(this.rand.nextInt(EntityGhostRay.SIZE.length)));
-        this.setSize(1.6F * EntityGhostRay.SIZE[this.getSize()], 0.25F * EntityGhostRay.SIZE[this.getSize()]);
+        this.updateHitbox();
     }
 
     /**
@@ -163,12 +163,26 @@ public class EntityGhostRay extends EntityFlyingMob {
         this.dataManager.set(SKIN_TYPE, Integer.valueOf(skinType));
     }
 
+    @Override
+    public void notifyDataManagerChange(DataParameter<?> key) {
+        super.notifyDataManagerChange(key);
+
+        // The size picked in entityInit() is replaced when loading, and on the client by the server's.
+        if (SIZE_VARIANT.equals(key)) {
+            this.updateHitbox();
+        }
+    }
+
+    private void updateHitbox() {
+        this.setSize(1.6F * SIZE[this.getSize()], 0.25F * SIZE[this.getSize()]);
+    }
+
     public int getSize() {
         return ((Integer) this.dataManager.get(SIZE_VARIANT)).intValue();
     }
 
     public void setSize(int size) {
-        this.dataManager.set(SIZE_VARIANT, Integer.valueOf(size));
+        this.dataManager.set(SIZE_VARIANT, Integer.valueOf(MathHelper.clamp(size, 0, SIZE.length - 1)));
     }
 
     @Override

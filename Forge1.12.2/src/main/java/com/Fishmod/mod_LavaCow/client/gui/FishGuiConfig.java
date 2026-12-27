@@ -21,7 +21,6 @@ public class FishGuiConfig extends GuiConfig {
 	private static List<IConfigElement> getElements() {
 		List<IConfigElement> list = new ArrayList<IConfigElement>();
 		for (String category : Modconfig.INSTANCE.usedCategories) {
-			//System.out.println("loading config category " + category.toLowerCase());
 			list.add(new ConfigElement(Modconfig.config.getCategory(category.toLowerCase())));
 		}
 		return list;

@@ -7,6 +7,7 @@ import net.minecraft.entity.monster.EntityShulker;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.MathHelper;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.living.EnderTeleportEvent;
 
 public class MobEffectVoidDust extends MobEffectMod {
@@ -16,6 +17,10 @@ public class MobEffectVoidDust extends MobEffectMod {
 
     @Override
     public void performEffect(EntityLivingBase entity, int amplifier) {
+        if (entity.world.isRemote || entity.isDead || !entity.isNonBoss() || entity instanceof EntityEnderman || entity instanceof EntityEndermite || entity instanceof EntityShulker) {
+            return;
+        }
+
         double d0 = entity.posX;
         double d1 = entity.posY;
         double d2 = entity.posZ;
@@ -25,12 +30,12 @@ public class MobEffectVoidDust extends MobEffectMod {
             double d4 = MathHelper.clamp(entity.posY + (double) (entity.world.rand.nextInt(32) - 8), 0.0D, entity.world.getActualHeight() - 1);
             double d5 = entity.posZ + (entity.world.rand.nextDouble() - 0.5D) * 16.0D;
 
+            EnderTeleportEvent event = new EnderTeleportEvent(((EntityLivingBase) entity), d3, d4, d5, 0);
+            if (MinecraftForge.EVENT_BUS.post(event)) return;
+
             if (entity.isRiding()) {
                 entity.dismountRidingEntity();
             }
-
-            EnderTeleportEvent event = new EnderTeleportEvent(((EntityLivingBase) entity), d3, d4, d5, 0);
-            if (event.isCanceled() || entity.isDead || !entity.isNonBoss() || entity instanceof EntityEnderman || entity instanceof EntityEndermite || entity instanceof EntityShulker) return;
 
             if (((EntityLivingBase) entity).attemptTeleport(event.getTargetX(), event.getTargetY(), event.getTargetZ())) {
                 entity.world.playSound(null, d0, d1, d2, SoundEvents.ENTITY_ILLAGER_MIRROR_MOVE, SoundCategory.PLAYERS, 1.0F, 1.0F);

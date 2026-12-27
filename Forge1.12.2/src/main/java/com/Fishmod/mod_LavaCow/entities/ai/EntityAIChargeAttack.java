@@ -39,6 +39,8 @@ public class EntityAIChargeAttack extends EntityAIBase {
      */
     @Override
     public void resetTask() {
+        // isCharging() is derived from this counter, so it must not outlive the task.
+        this.attackStep = 0;
     }
 
     /**
@@ -58,18 +60,18 @@ public class EntityAIChargeAttack extends EntityAIBase {
                     this.charger.attackEntityAsMob(LivingEntity);
                     LivingEntity.knockBack(LivingEntity, 2.0F * 0.5F, (double) MathHelper.sin(this.charger.rotationYaw * ((float) Math.PI / 180F)), (double) (-MathHelper.cos(this.charger.rotationYaw * ((float) Math.PI / 180F))));
                 }
-            } else if (d0 < this.getFollowDistance() * this.getFollowDistance()) {
+            } else if (d0 < this.getFollowDistance()) {
                 double v = 4.0D;
                 double d1 = v * (LivingEntity.posX - this.charger.posX) / d0;
                 double d2 = v * (LivingEntity.posY - this.charger.posY) / d0;
                 double d3 = v * (LivingEntity.posZ - this.charger.posZ) / d0;
                 if (this.attackTime <= 0) {
                     ++this.attackStep;
-                    if (this.attackStep > 20) {
-                        this.charger.getMoveHelper().setMoveTo(this.charger.posX + d1, this.charger.posY + d2, this.charger.posZ + d3, 2.0D);
-                    } else if (this.attackStep > 100) {
+                    if (this.attackStep > 100) {
                         this.attackTime = 60;
                         this.attackStep = 0;
+                    } else if (this.attackStep > 20) {
+                        this.charger.getMoveHelper().setMoveTo(this.charger.posX + d1, this.charger.posY + d2, this.charger.posZ + d3, 2.0D);
                     }
                 }
                 this.charger.getLookHelper().setLookPositionWithEntity(LivingEntity, 100.0F, 100.0F);

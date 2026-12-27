@@ -54,6 +54,11 @@ public class EntitySludgeJet extends EntityFireball {
      * Called when this EntityFireball hits a block or entity.
      */
     protected void onImpact(RayTraceResult result) {
+        if (!this.world.isRemote && result != null && result.typeOfHit == RayTraceResult.Type.BLOCK) {
+            this.setDead();
+            return;
+        }
+
         if (!this.world.isRemote && result != null && result.typeOfHit == RayTraceResult.Type.ENTITY) {
             Entity target = result.entityHit;
             if (target != null && this.shootingEntity != null && target instanceof EntityLivingBase && target != this.shootingEntity && !target.isOnSameTeam(this.shootingEntity)) {

@@ -222,7 +222,7 @@ public class ModEventHandler {
                     double d0 = entity.posX + (double) (new Random().nextFloat() * entity.width * 2.0F) - (double) entity.width;
                     double d1 = entity.posY + (double) (new Random().nextFloat() * entity.height);
                     double d2 = entity.posZ + (double) (new Random().nextFloat() * entity.width * 2.0F) - (double) entity.width;
-                    mod_LavaCow.NETWORK_WRAPPER.sendToAll(new PacketParticle(EnumParticleTypes.TOTEM, d0, d1, d2));
+                    PacketParticle.sendNear(entity, EnumParticleTypes.TOTEM, d0, d1, d2);
                 }
                 entity.playSound(SoundEvents.ITEM_TOTEM_USE, 1.0F, 1.0F);
 

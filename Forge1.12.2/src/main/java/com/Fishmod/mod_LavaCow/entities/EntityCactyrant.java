@@ -39,7 +39,6 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.EnumDifficulty;
 import net.minecraft.world.World;
-import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
@@ -47,7 +46,8 @@ public class EntityCactyrant extends EntityMob implements IAggressive {
 	private static final DataParameter<Boolean> DATA_IS_CAMOUFLAGING = EntityDataManager.createKey(EntityCactyrant.class, DataSerializers.BOOLEAN);
 	private static final DataParameter<Integer> SKIN_TYPE = EntityDataManager.createKey(EntityCactyrant.class, DataSerializers.VARINT);
 	private static final DataParameter<Integer> GROWING_STAGE = EntityDataManager.createKey(EntityCactyrant.class, DataSerializers.VARINT);
-	private static final DataParameter<Integer> HUGGING_CD = EntityDataManager.createKey(EntityCactyrant.class, DataSerializers.VARINT);
+	/** Ticks until it may grab someone again. Server only. */
+	private int huggingCooldown;
 	private boolean isAggressive = false;
 	private int attackTimer;
 	protected int spellTicks;
@@ -81,8 +81,7 @@ public class EntityCactyrant extends EntityMob implements IAggressive {
         this.targetTasks.addTask(1, new EntityAIHurtByTarget(this, true));
         this.targetTasks.addTask(2, new EntityAINearestAttackableTarget<EntityPlayer>(this, EntityPlayer.class, true) {
             public boolean shouldExecute() {
-            	super.shouldExecute();
-				return !this.taskOwner.isSilent();
+            	return !EntityCactyrant.this.isCamouflaging() && super.shouldExecute();
             }
         });
     }
@@ -103,7 +102,6 @@ public class EntityCactyrant extends EntityMob implements IAggressive {
 		this.getDataManager().register(DATA_IS_CAMOUFLAGING, false);
 		this.getDataManager().register(SKIN_TYPE, Integer.valueOf(this.rand.nextInt(2)));
 		this.getDataManager().register(GROWING_STAGE, Integer.valueOf(0));
-		this.getDataManager().register(HUGGING_CD, Integer.valueOf(0));
     }
 	
     @Override
@@ -151,11 +149,11 @@ public class EntityCactyrant extends EntityMob implements IAggressive {
     }
     
     public int getHuggingCooldown() {
-        return this.dataManager.get(HUGGING_CD).intValue();
+        return this.huggingCooldown;
      }
      
      public void setHuggingCooldown(int i) {
-         this.dataManager.set(HUGGING_CD, i);
+         this.huggingCooldown = i;
      }
      
     public boolean isSpellcasting() {
@@ -326,6 +324,12 @@ public class EntityCactyrant extends EntityMob implements IAggressive {
     	this.spellTicks = (compound.getInteger("SpellTicks"));
     	this.setSkin(compound.getInteger("Variant"));
     	this.setGrowingStage(compound.getInteger("GrowingStage"));
+
+    	// Camouflage isn't restored - onUpdate() re-applies it - but vanilla does save the silence that came
+    	// with it, which would otherwise be left on for good.
+    	if (!compound.hasKey("Camouflaging") || compound.getBoolean("Camouflaging")) {
+    		this.setSilent(false);
+    	}
     }
 
     /**
@@ -337,6 +341,7 @@ public class EntityCactyrant extends EntityMob implements IAggressive {
         compound.setInteger("SpellTicks", this.spellTicks);
         compound.setInteger("Variant", getSkin());
         compound.setInteger("GrowingStage", this.getGrowingStage());
+        compound.setBoolean("Camouflaging", this.isCamouflaging());
     }
     
     /**
@@ -512,10 +517,15 @@ public class EntityCactyrant extends EntityMob implements IAggressive {
         }
 
         protected void castSpell() {
+        	EntityLivingBase target = EntityCactyrant.this.getAttackTarget();
+
+        	if (target == null) {
+        		return;
+        	}
+
         	double d0, d1, d2, d3, f;
         	for(int i = 0 ; i < 6 ; i++) {
 	        	EntityCactusThorn abstractarrowentity = new EntityCactusThorn(EntityCactyrant.this.world, EntityCactyrant.this);
-	        	EntityLivingBase target = EntityCactyrant.this.getAttackTarget();
 	            d0 = target.posX - EntityCactyrant.this.posX;
 	            d1 = target.posY + (height * 0.3333333333333333D) - abstractarrowentity.posY;
 	            d2 = target.posZ - EntityCactyrant.this.posZ;
@@ -572,14 +582,15 @@ public class EntityCactyrant extends EntityMob implements IAggressive {
     }
     
     @Override
-    public void onDeath(DamageSource cause) {
-       super.onDeath(cause);
-       
-       int looting = ForgeHooks.getLootingLevel(this, cause.getTrueSource(), cause);
-       int chance = this.rand.nextInt(5) + this.rand.nextInt(1 + looting);
-       if(!this.world.isRemote && this.getGrowingStage() == 2) {	
-    	   for (int amount = 0; amount <= chance; ++amount)
-			this.entityDropItem(new ItemStack(FishItems.CACTUS_FRUIT), 0.0F);
+    protected void dropLoot(boolean wasRecentlyHit, int lootingModifier, DamageSource source) {
+       super.dropLoot(wasRecentlyHit, lootingModifier, source);
+
+       if (this.getGrowingStage() == 2) {
+    	   int count = 1 + this.rand.nextInt(5) + this.rand.nextInt(1 + lootingModifier);
+
+    	   for (int i = 0; i < count; ++i) {
+    		   this.entityDropItem(new ItemStack(FishItems.CACTUS_FRUIT), 0.0F);
+    	   }
        }
     }
     

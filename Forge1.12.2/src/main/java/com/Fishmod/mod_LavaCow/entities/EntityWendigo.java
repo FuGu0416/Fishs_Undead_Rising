@@ -29,7 +29,6 @@ import net.minecraft.entity.ai.EntityAINearestAttackableTarget;
 import net.minecraft.entity.ai.EntityAISwimming;
 import net.minecraft.entity.ai.EntityAIWanderAvoidWater;
 import net.minecraft.entity.ai.EntityAIWatchClosest;
-import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.monster.EntityMob;
 import net.minecraft.entity.passive.EntityTameable;
 import net.minecraft.entity.player.EntityPlayer;
@@ -94,7 +93,7 @@ public class EntityWendigo extends EntityMob implements IAggressive {
 
     protected void applyEntityAI() {
         this.targetTasks.addTask(1, new EntityAIHurtByTarget(this, false, new Class[0]));
-        this.targetTasks.addTask(2, new EntityAIPickupMeat<>(this, EntityItem.class, true));
+        this.targetTasks.addTask(2, new EntityAIPickupMeat(this, true));
         this.targetTasks.addTask(3, new EntityAINearestAttackableTarget<>(this, EntityPlayer.class, 0, true, false, new Predicate<Entity>() {
             public boolean apply(@Nullable Entity input) {
                 return !input.world.isDaytime();
@@ -182,7 +181,7 @@ public class EntityWendigo extends EntityMob implements IAggressive {
                         this.getAttackTarget().setFire(2 * (int) f);
                     }
 
-                    target.addPotionEffect(new PotionEffect(MobEffects.HUNGER, 7 * 20 * (int) f, 4));
+                    target.addPotionEffect(new PotionEffect(MobEffects.HUNGER, 7 * 20 * Math.max(1, (int) f), 4));
                 }
             }
         }

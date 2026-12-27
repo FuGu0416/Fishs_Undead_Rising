@@ -13,7 +13,6 @@ import net.minecraft.entity.EnumCreatureAttribute;
 import net.minecraft.entity.IEntityLivingData;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.ai.EntityAINearestAttackableTarget;
-import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.passive.EntitySquid;
 import net.minecraft.entity.passive.EntityTameable;
 import net.minecraft.init.SoundEvents;
@@ -42,7 +41,7 @@ public class EntityPiranha extends EntityZombiePiranha{
                 }
             }));
     	}
-    	this.targetTasks.addTask(5, new EntityAIPickupMeat<>(this, EntityItem.class, true));
+    	this.targetTasks.addTask(5, new EntityAIPickupMeat(this, true));
     }
     
     //@Override

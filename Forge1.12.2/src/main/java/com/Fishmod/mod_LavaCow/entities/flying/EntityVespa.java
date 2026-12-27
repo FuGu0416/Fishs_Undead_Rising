@@ -81,14 +81,8 @@ public class EntityVespa extends EntityRideableFlyingMob {
     @Override
     public void setTamed(boolean tamed) {
         super.setTamed(tamed);
-
-        if (tamed) {
-            this.getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH).setBaseValue(Modconfig.Vespa_Health * 2.0D);
-            this.setHealth(this.getHealth() * 2.0F);
-        } else {
-            this.getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH).setBaseValue(Modconfig.Vespa_Health);
-            this.setHealth(this.getHealth());
-        }
+        // Called on every load too, not just when tamed.
+        this.rescaleMaxHealth(Modconfig.Vespa_Health * (tamed ? 2.0D : 1.0D));
     }
 
     @Override
@@ -157,10 +151,8 @@ public class EntityVespa extends EntityRideableFlyingMob {
                 larva.setLocationAndAngles(this.posX, this.posY, this.posZ, this.rotationYaw, this.rotationPitch);
                 larva.setSkin(2);
 
-                if (this.isTamed() && this.getOwner() instanceof EntityPlayer) {
-                    larva.setTamedBy((EntityPlayer) this.getOwner());
-                    larva.setCustomNameTag(this.getCustomNameTag());
-                }
+                larva.setCustomNameTag(this.getCustomNameTag());
+                larva.inheritOwner(this.getOwnerId());
 
                 this.world.spawnEntity(larva);
             }
@@ -175,10 +167,10 @@ public class EntityVespa extends EntityRideableFlyingMob {
             if (par1Entity instanceof EntityLivingBase) {
                 float local_difficulty = this.world.getDifficultyForLocation(new BlockPos(this)).getAdditionalDifficulty();
 
-                ((EntityLivingBase) par1Entity).addPotionEffect(new PotionEffect(MobEffects.POISON, 6 * 20 * (int) local_difficulty, 0));
+                ((EntityLivingBase) par1Entity).addPotionEffect(new PotionEffect(MobEffects.POISON, 6 * 20 * Math.max(1, (int) local_difficulty), 0));
 
                 if (rand.nextInt(5) == 0 && Modconfig.Vespa_Spread_Parasites && !this.isTamed()) {
-                    ((EntityLivingBase) par1Entity).addPotionEffect(new PotionEffect(ModMobEffects.INFESTED, 6 * 20 * (int) local_difficulty, 0));
+                    ((EntityLivingBase) par1Entity).addPotionEffect(new PotionEffect(ModMobEffects.INFESTED, 6 * 20 * Math.max(1, (int) local_difficulty), 0));
                 }
             }
 

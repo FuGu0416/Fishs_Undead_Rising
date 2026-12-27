@@ -2,7 +2,6 @@ package com.Fishmod.mod_LavaCow.entities.floating;
 
 import javax.annotation.Nullable;
 
-import com.Fishmod.mod_LavaCow.mod_LavaCow;
 import com.Fishmod.mod_LavaCow.client.Modconfig;
 import com.Fishmod.mod_LavaCow.entities.IAggressive;
 import com.Fishmod.mod_LavaCow.init.FishItems;
@@ -181,7 +180,7 @@ public class EntityGraveRobberGhost extends EntityFloatingMob implements IAggres
 
         protected void castSpell() {
             for (int i = 0; i < Modconfig.Grave_Robber_Ghost_Ability_Num; ++i) {
-                BlockPos blockpos = (new BlockPos(EntityGraveRobberGhost.this)).add(-2 + EntityGraveRobberGhost.this.rand.nextInt(3), 1, -2 + EntityGraveRobberGhost.this.rand.nextInt(3));
+                BlockPos blockpos = (new BlockPos(EntityGraveRobberGhost.this)).add(-2 + EntityGraveRobberGhost.this.rand.nextInt(5), 1, -2 + EntityGraveRobberGhost.this.rand.nextInt(5));
                 EntityVex entity = new EntityVex(EntityGraveRobberGhost.this.world);
                 entity.getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH).setBaseValue(8.0D);
                 entity.setHealth(entity.getMaxHealth());
@@ -200,7 +199,7 @@ public class EntityGraveRobberGhost extends EntityFloatingMob implements IAggres
                         double d0 = entity.posX + (double) (entity.world.rand.nextFloat() * entity.width * 2.0F) - (double) entity.width;
                         double d1 = entity.posY + (double) (entity.world.rand.nextFloat() * entity.height);
                         double d2 = entity.posZ + (double) (entity.world.rand.nextFloat() * entity.width * 2.0F) - (double) entity.width;
-                        mod_LavaCow.NETWORK_WRAPPER.sendToAll(new PacketParticle(EnumParticleTypes.SMOKE_NORMAL, d0, d1, d2));
+                        PacketParticle.sendNear(EntityGraveRobberGhost.this, EnumParticleTypes.SMOKE_NORMAL, d0, d1, d2);
                     }
                 }
             }

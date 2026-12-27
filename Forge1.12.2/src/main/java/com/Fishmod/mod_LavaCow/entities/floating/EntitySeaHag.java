@@ -2,7 +2,6 @@ package com.Fishmod.mod_LavaCow.entities.floating;
 
 import javax.annotation.Nullable;
 
-import com.Fishmod.mod_LavaCow.mod_LavaCow;
 import com.Fishmod.mod_LavaCow.client.Modconfig;
 import com.Fishmod.mod_LavaCow.entities.IAggressive;
 import com.Fishmod.mod_LavaCow.init.FishItems;
@@ -101,11 +100,11 @@ public class EntitySeaHag extends EntityFloatingMob implements IAggressive {
          * Returns whether the EntityAIBase should begin execution.
          */
         public boolean shouldExecute() {
-            if (EntitySeaHag.this.isSpellcasting()) {
+            if (EntitySeaHag.this.isSpellcasting() || EntitySeaHag.this.getAttackTarget() == null || EntitySeaHag.this.ticksExisted < this.spellCooldown) {
                 return false;
             } else {
                 int i = EntitySeaHag.this.world.getEntitiesWithinAABB(EntityGhostSwarmer.class, EntitySeaHag.this.getEntityBoundingBox().grow(16.0D)).size();
-                return EntitySeaHag.this.ticksExisted >= this.spellCooldown && ((EntitySeaHag.this.getAttackTarget() != null && Math.abs(EntitySeaHag.this.posY - EntitySeaHag.this.getAttackTarget().posY) < 4.0D)) && i < Modconfig.Sea_Hag_Ability_Max;
+                return Math.abs(EntitySeaHag.this.posY - EntitySeaHag.this.getAttackTarget().posY) < 4.0D && i < Modconfig.Sea_Hag_Ability_Max;
             }
         }
 
@@ -146,7 +145,7 @@ public class EntitySeaHag extends EntityFloatingMob implements IAggressive {
 
         protected void castSpell() {
             for (int i = 0; i < Modconfig.Sea_Hag_Ability_Num; ++i) {
-                BlockPos blockpos = (new BlockPos(EntitySeaHag.this)).add(-2 + EntitySeaHag.this.rand.nextInt(3), 1, -2 + EntitySeaHag.this.rand.nextInt(3));
+                BlockPos blockpos = (new BlockPos(EntitySeaHag.this)).add(-2 + EntitySeaHag.this.rand.nextInt(5), 1, -2 + EntitySeaHag.this.rand.nextInt(5));
                 EntityGhostSwarmer entity = new EntityGhostSwarmer(EntitySeaHag.this.world);
                 entity.getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH).setBaseValue(8.0D);
                 entity.setHealth(entity.getMaxHealth());
@@ -166,7 +165,7 @@ public class EntitySeaHag extends EntityFloatingMob implements IAggressive {
                         double d0 = entity.posX + (double) (entity.world.rand.nextFloat() * entity.width * 2.0F) - (double) entity.width;
                         double d1 = entity.posY + (double) (entity.world.rand.nextFloat() * entity.height);
                         double d2 = entity.posZ + (double) (entity.world.rand.nextFloat() * entity.width * 2.0F) - (double) entity.width;
-                        mod_LavaCow.NETWORK_WRAPPER.sendToAll(new PacketParticle(EnumParticleTypes.WATER_SPLASH, d0, d1, d2));
+                        PacketParticle.sendNear(EntitySeaHag.this, EnumParticleTypes.WATER_SPLASH, d0, d1, d2);
                     }
                 }
             }

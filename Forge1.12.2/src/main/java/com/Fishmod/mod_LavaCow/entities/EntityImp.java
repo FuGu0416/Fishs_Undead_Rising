@@ -73,11 +73,12 @@ public class EntityImp extends EntityFoglet implements IAggressive {
     @Nullable
     @Override
     public IEntityLivingData onInitialSpawn(DifficultyInstance difficulty, @Nullable IEntityLivingData entityLivingData) {
-        this.getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH).setBaseValue(Modconfig.Imp_Health);
-        this.getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).setBaseValue(Modconfig.Imp_Attack);
+        // Foglet applies its own stats, so these have to come after it.
+    	entityLivingData = super.onInitialSpawn(difficulty, entityLivingData);
+    	this.getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH).setBaseValue(Modconfig.Imp_Health);
+    	this.getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).setBaseValue(Modconfig.Imp_Attack);
     	this.setHealth(this.getMaxHealth());
-    	
-    	return super.onInitialSpawn(difficulty, entityLivingData);
+    	return entityLivingData;
  	}
     
     public class AICastingApell extends EntityAIBase {
@@ -183,9 +184,9 @@ public class EntityImp extends EntityFoglet implements IAggressive {
         	if (!EntityImp.this.world.isRemote) {
     			if (ForgeEventFactory.getMobGriefingEvent(EntityImp.this.world, EntityImp.this)) {
     				BlockPos blockpos = EntityImp.this.getPosition();
-    				for(int i = -3 ; i < 3 ; i++) {
-    					for(int j = -3 ; j < 3 ; j++) {
-    						for(int k = -3 ; k < 3 ; k++) {					
+    				for(int i = -3 ; i <= 3 ; i++) {
+    					for(int j = -3 ; j <= 3 ; j++) {
+    						for(int k = -3 ; k <= 3 ; k++) {					
     				            if (EntityImp.this.rand.nextFloat() < 0.3F && EntityImp.this.world.isAirBlock(blockpos.add(i, j, k))) {
     				            	EntityImp.this.world.setBlockState(blockpos.add(i, j, k), Blocks.FIRE.getDefaultState());
     				            }

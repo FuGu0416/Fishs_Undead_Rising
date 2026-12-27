@@ -10,6 +10,8 @@ import net.minecraft.network.datasync.DataParameter;
 import net.minecraft.network.datasync.DataSerializers;
 import net.minecraft.network.datasync.EntityDataManager;
 import net.minecraft.util.EnumParticleTypes;
+import net.minecraft.nbt.NBTTagCompound;
+import com.Fishmod.mod_LavaCow.init.FishItems;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.common.registry.IEntityAdditionalSpawnData;
 
@@ -68,7 +70,20 @@ public class EntityFishCustomArrow extends EntityArrow implements IEntityAdditio
 
     @Override
     protected ItemStack getArrowStack() {
-        return new ItemStack(item, 1, 0);
+        // The item isn't saved, the type is.
+        return new ItemStack(this.item != null ? this.item : this.getArrowType() == 1 ? FishItems.FANG_ARROW : FishItems.GHOUL_ARROW);
+    }
+
+    @Override
+    public void writeEntityToNBT(NBTTagCompound compound) {
+        super.writeEntityToNBT(compound);
+        compound.setInteger("ArrowType", this.getArrowType());
+    }
+
+    @Override
+    public void readEntityFromNBT(NBTTagCompound compound) {
+        super.readEntityFromNBT(compound);
+        this.setArrowType(compound.getInteger("ArrowType"));
     }
 
     // Fixes buggy projectile behavior on the client

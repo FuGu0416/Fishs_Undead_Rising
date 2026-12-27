@@ -70,7 +70,7 @@ public class EntityMummy extends EntitySummonedZombie implements IAggressive {
             if (par1Entity instanceof EntityLivingBase) {
                 float local_difficulty = this.world.getDifficultyForLocation(new BlockPos(this)).getAdditionalDifficulty();
 
-                ((EntityLivingBase) par1Entity).addPotionEffect(new PotionEffect(ModMobEffects.CORRODED, 2 * 20 * (int) local_difficulty, 1));
+                ((EntityLivingBase) par1Entity).addPotionEffect(new PotionEffect(ModMobEffects.CORRODED, 2 * 20 * Math.max(1, (int) local_difficulty), 1));
             }
 
             return true;
@@ -104,13 +104,14 @@ public class EntityMummy extends EntitySummonedZombie implements IAggressive {
     @Nullable
     @Override
     public IEntityLivingData onInitialSpawn(DifficultyInstance difficulty, @Nullable IEntityLivingData livingdata) {
+        // The parent sets the Unburied's stats (and rolls the equipment), so it has to go first.
+        livingdata = super.onInitialSpawn(difficulty, livingdata);
+
         this.getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH).setBaseValue(Modconfig.Mummy_Health);
         this.getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).setBaseValue(Modconfig.Mummy_Attack);
         this.setHealth(this.getMaxHealth());
 
-        this.setEquipmentBasedOnDifficulty(difficulty);
-
-        return super.onInitialSpawn(difficulty, livingdata);
+        return livingdata;
     }
 
     public int getSkin() {

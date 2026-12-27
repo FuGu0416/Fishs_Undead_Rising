@@ -33,7 +33,6 @@ import net.minecraft.entity.ai.EntityAISwimming;
 import net.minecraft.entity.ai.EntityAIWanderAvoidWaterFlying;
 import net.minecraft.entity.ai.EntityAIWatchClosest;
 import net.minecraft.entity.ai.EntityFlyHelper;
-import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.passive.EntityAnimal;
 import net.minecraft.entity.passive.EntityFlying;
 import net.minecraft.entity.player.EntityPlayer;
@@ -85,7 +84,7 @@ public class EntityRaven extends EntityFishTameable implements EntityFlying {
     private float TargetLocationY = -1.0F;
     private float TargetLocationZ = -1.0F;
 
-    private EntityAITargetItem<EntityItem> AITargetItem;
+    private EntityAITargetItem AITargetItem;
 
     public EntityRaven(World worldIn) {
         super(worldIn);
@@ -98,8 +97,6 @@ public class EntityRaven extends EntityFishTameable implements EntityFlying {
 
     protected void initEntityAI() {
         super.initEntityAI();
-        this.wander = new EntityAIWanderAvoidWaterFlying(this, 1.0D);
-        this.follow = new EntityAIFollowOwnerFlying(this, 1.0D, 5.0F, 1.0F);
 
         this.tasks.addTask(0, new AIMovetoTargetLocation());
         this.tasks.addTask(1, new EntityAIPanic(this, 1.25D));
@@ -109,8 +106,18 @@ public class EntityRaven extends EntityFishTameable implements EntityFlying {
         this.applyEntityAI();
     }
 
+    @Override
+    protected EntityAIBase wanderGoal() {
+        return new EntityAIWanderAvoidWaterFlying(this, 1.0D);
+    }
+
+    @Override
+    protected EntityAIBase followGoal() {
+        return new EntityAIFollowOwnerFlying(this, 1.0D, 5.0F, 1.0F);
+    }
+
     protected void applyEntityAI() {
-        this.AITargetItem = new EntityAITargetItem<>(this, EntityItem.class, true);
+        this.AITargetItem = new EntityAITargetItem(this, true);
         this.targetTasks.addTask(1, this.AITargetItem);
     }
 

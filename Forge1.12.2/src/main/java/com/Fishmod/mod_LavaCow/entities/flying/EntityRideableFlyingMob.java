@@ -188,6 +188,10 @@ public class EntityRideableFlyingMob extends EntityFlyingMob {
     	if (this.isRidingPlayer(game.player)) {
         	this.setControlState(0, game.gameSettings.keyBindJump.isKeyDown());
         	this.setControlState(1, Modkeys.MOUNT_DOWN.isKeyDown());
+    	} else if (!this.isBeingRidden() && (this.isUp() || this.isDown())) {
+    		// Dismounted with a key held: don't keep drifting.
+    		this.setControlState(0, false);
+    		this.setControlState(1, false);
     	}
     }
     

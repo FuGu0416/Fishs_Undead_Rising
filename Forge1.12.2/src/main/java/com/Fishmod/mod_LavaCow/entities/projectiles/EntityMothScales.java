@@ -21,8 +21,6 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.world.World;
 import net.minecraftforge.event.ForgeEventFactory;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
 
 public class EntityMothScales extends EntityFireball {
     private static final DataParameter<Integer> SKIN_TYPE = EntityDataManager.createKey(EntityMothScales.class, DataSerializers.VARINT);
@@ -80,12 +78,6 @@ public class EntityMothScales extends EntityFireball {
                     case 1:
                         if (result.typeOfHit == RayTraceResult.Type.ENTITY) {
                             if (entity != null && entity != owner && !entity.isOnSameTeam(owner)) {
-                                // Currently causes issues with velocity
-	                			/*\if (!entity.isImmuneToFire() && entity.attackEntityFrom(DamageSource.causeFireballDamage(this, owner), 5.0F)) {
-	                            	this.applyEnchantments(owner, entity);
-	                            	entity.setFire(5);
-	                            	break;
-	                        	}*/
                                 break;
                             }
                         } else if (result.typeOfHit == RayTraceResult.Type.BLOCK) {
@@ -126,6 +118,11 @@ public class EntityMothScales extends EntityFireball {
                             break;
                         }
                 }
+            }
+
+            // Only on blocks: scales are fired in a tight cluster and would otherwise destroy each other.
+            if (result.typeOfHit == RayTraceResult.Type.BLOCK) {
+                this.setDead();
             }
         }
     }
@@ -173,32 +170,14 @@ public class EntityMothScales extends EntityFireball {
     }
 
     public void setScaleType(int type) {
-        this.world.setEntityState(this, (byte) (type + 6));
         this.dataManager.set(SKIN_TYPE, type);
     }
 
-    /**
-     * Handler for {@link World#setEntityState}
-     */
-    @Override
-    @SideOnly(Side.CLIENT)
-    public void handleStatusUpdate(byte id) {
-        if (id == 6) {
-            this.setScaleType(0);
-        } else if (id == 7) {
-            this.setScaleType(1);
-        } else if (id == 8) {
-            this.setScaleType(2);
-        } else {
-            super.handleStatusUpdate(id);
-        }
-    }
 
     @Override
     public void writeEntityToNBT(NBTTagCompound compound) {
         super.writeEntityToNBT(compound);
-        setScaleType(compound.getInteger("ScaleType"));
-        this.world.setEntityState(this, (byte) (this.getScaleType() + 6));
+        compound.setInteger("ScaleType", this.getScaleType());
     }
 
     @Override

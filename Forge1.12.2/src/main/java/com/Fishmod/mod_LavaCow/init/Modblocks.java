@@ -108,9 +108,6 @@ public class Modblocks {
          */
         @SubscribeEvent
         public static void registerBlocks(final RegistryEvent.Register<Block> event) {
-            // DEBUG
-            System.out.println("Registering Blocks");
-
             final IForgeRegistry<Block> registry = event.getRegistry();
 
             for (Field field : Modblocks.class.getDeclaredFields()) {
@@ -144,9 +141,6 @@ public class Modblocks {
         @SubscribeEvent
         @SideOnly(Side.CLIENT)
         public static void onModelEvent(final ModelRegistryEvent event) {
-            // DEBUG
-            System.out.println("Registering block models");
-
             for (Field field : Modblocks.class.getDeclaredFields()) {
                 Object obj;
                 try {

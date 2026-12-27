@@ -13,7 +13,6 @@ import com.Fishmod.mod_LavaCow.tileentity.TileEntityMimic;
 import com.Fishmod.mod_LavaCow.util.LootTableHandler;
 
 import net.minecraft.block.Block;
-import net.minecraft.block.BlockAir;
 import net.minecraft.block.BlockChest;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityAgeable;
@@ -27,10 +26,8 @@ import net.minecraft.entity.ai.EntityAIMate;
 import net.minecraft.entity.ai.EntityAIMoveTowardsRestriction;
 import net.minecraft.entity.ai.EntityAIOwnerHurtByTarget;
 import net.minecraft.entity.ai.EntityAIOwnerHurtTarget;
-import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.passive.EntityAnimal;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.entity.projectile.EntityArrow;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.init.MobEffects;
@@ -78,7 +75,7 @@ public class EntityMimic extends EntityFishTameable implements IAggressive {
     public boolean canDropItems;
 
     public NonNullList<ItemStack> inventory;
-    private EntityAITargetItem<EntityItem> AITargetItem;
+    private EntityAITargetItem AITargetItem;
 
     public EntityMimic(World worldIn) {
         super(worldIn);
@@ -105,7 +102,7 @@ public class EntityMimic extends EntityFishTameable implements IAggressive {
         this.targetTasks.addTask(1, new EntityAIOwnerHurtByTarget(this));
         this.targetTasks.addTask(2, new EntityAIOwnerHurtTarget(this));
         this.targetTasks.addTask(3, new EntityAIHurtByTarget(this, false));
-        this.AITargetItem = new EntityAITargetItem<>(this, EntityItem.class, true);
+        this.AITargetItem = new EntityAITargetItem(this, true);
         this.targetTasks.addTask(4, this.AITargetItem);
     }
 
@@ -238,7 +235,7 @@ public class EntityMimic extends EntityFishTameable implements IAggressive {
                     this.playSound(SoundEvents.ENTITY_GENERIC_EAT, 0.4F, 1.0F);
                     this.heal((float) itemfood.getHealAmount(this.inventory.get(i)));
                     this.addPotionEffect(new PotionEffect(MobEffects.REGENERATION, 8 * 20, 0));
-                    this.inventory.set(i, new ItemStack(this.inventory.get(i).getItem(), this.inventory.get(i).getCount() - 1));
+                    this.inventory.get(i).shrink(1);
                 }
     }
 
@@ -268,9 +265,6 @@ public class EntityMimic extends EntityFishTameable implements IAggressive {
                 this.posZ = MathHelper.floor(posZ) + 0.55;
                 this.rotationYaw = prevRotationYaw = this.rotationAngle;
                 this.renderYawOffset = prevRenderYawOffset = 0F;
-
-                if (getEntityWorld().getBlockState(getPosition().down()) instanceof BlockAir)
-                    posY -= 1;
 
                 this.setSilent(true);
                 this.setAIMoveSpeed(0.0F);
@@ -346,18 +340,12 @@ public class EntityMimic extends EntityFishTameable implements IAggressive {
      */
     @Override
     public boolean attackEntityFrom(DamageSource source, float amount) {
-        Entity entity = source.getTrueSource();
-        Entity immediateEntity = source.getImmediateSource();
         this.setSitting(false);
         this.AggressiveTimer = 200;
         this.setSilent(false);
         this.setAIMoveSpeed(0.19F);
 
-        // getTrueSource() is the responsible/indirect entity, so it is never the arrow itself;
-        // check the immediate source for that instead (same issue as EntityFishTameable#attackEntityFrom).
-        if (entity != null && !(entity instanceof EntityPlayer) && !(immediateEntity instanceof EntityArrow)) {
-            amount = (amount + 1.0F) / 2.0F;
-        }
+        // The damage reduction for tamed ones is applied by the parent.
 
         return super.attackEntityFrom(source, amount);
     }
@@ -657,7 +645,9 @@ public class EntityMimic extends EntityFishTameable implements IAggressive {
         if (compound.hasKey("Items"))
             ItemStackHelper.loadAllItems(compound, inventory);
         this.setSkin(compound.getInteger("Variant"));
-        this.setChestTexture(compound.getString("Chest"));
+        if (compound.hasKey("Chest", 8)) {
+            this.setChestTexture(compound.getString("Chest"));
+        }
     }
 
     @Override

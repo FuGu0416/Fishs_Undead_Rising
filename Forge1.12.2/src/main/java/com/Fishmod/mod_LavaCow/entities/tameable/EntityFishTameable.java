@@ -137,7 +137,10 @@ public class EntityFishTameable extends EntityTameable {
     protected void doFollowCommand(EntityPlayer playerIn) {
         byte b0 = ((Byte) this.dataManager.get(TAMED)).byteValue();
 
-        this.follow = new EntityAIFollowOwner(this, 1.0D, 10.0F, 2.0F);
+        // Loading runs this too, with the initial wander task still in place.
+        this.tasks.removeTask(this.follow);
+        this.tasks.removeTask(this.wander);
+        this.follow = this.followGoal();
         this.tasks.addTask(6, this.follow);
         this.navigator.clearPath();
         this.state = EntityFishTameable.State.FOLLOWING;
@@ -150,7 +153,8 @@ public class EntityFishTameable extends EntityTameable {
         byte b0 = ((Byte) this.dataManager.get(TAMED)).byteValue();
 
         this.tasks.removeTask(this.follow);
-        this.wander = new EntityAIWanderAvoidWater(this, 1.0D, 0.0F);
+        this.tasks.removeTask(this.wander);
+        this.wander = this.wanderGoal();
         this.tasks.addTask(7, this.wander);
         this.navigator.clearPath();
         this.state = EntityFishTameable.State.WANDERING;
@@ -233,6 +237,36 @@ public class EntityFishTameable extends EntityTameable {
         }
 
         return super.processInteract(player, hand);
+    }
+
+    /**
+     * Hands a pet over to its next life stage. Works from the UUID, so the animal isn't turned wild when it
+     * metamorphoses while its owner is offline or in another dimension. Does nothing for {@code null}.
+     */
+    public void inheritOwner(@Nullable UUID ownerId) {
+        if (ownerId == null) {
+            return;
+        }
+
+        EntityPlayer owner = this.world.getPlayerEntityByUUID(ownerId);
+
+        if (owner != null) {
+            this.setTamedBy(owner);
+        } else {
+            this.setTamed(true);
+            this.setOwnerId(ownerId);
+
+            if (this.isCommandable()) {
+                this.doFollowCommand(null);
+            }
+        }
+    }
+
+    /** Changes base max health keeping the current health <i>fraction</i>, so repeating it (e.g. on every load) changes nothing. */
+    protected void rescaleMaxHealth(double newBase) {
+        float ratio = this.getHealth() / this.getMaxHealth();
+        this.getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH).setBaseValue(newBase);
+        this.setHealth(this.getMaxHealth() * ratio);
     }
 
     protected boolean canTameCondition() {

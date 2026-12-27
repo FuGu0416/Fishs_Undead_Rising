@@ -66,11 +66,12 @@ public class EntityAmberLord extends EntitySludgeLord implements IAggressive {
     @Nullable
     @Override
     public IEntityLivingData onInitialSpawn(DifficultyInstance difficulty, @Nullable IEntityLivingData livingdata) {
+        // Sludge Lord applies its own stats, so these have to come after it.
+        livingdata = super.onInitialSpawn(difficulty, livingdata);
         this.getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH).setBaseValue(Modconfig.AmberLord_Health);
         this.getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).setBaseValue(Modconfig.AmberLord_Attack);
         this.setHealth(this.getMaxHealth());
-
-        return super.onInitialSpawn(difficulty, livingdata);
+        return livingdata;
     }
 
     @Override

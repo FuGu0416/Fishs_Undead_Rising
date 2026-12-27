@@ -513,7 +513,7 @@ public class EntitySkeletonKing extends EntityMob implements IAggressive {
         public boolean shouldExecute() {
             if (EntitySkeletonKing.this.getAttackTarget() == null || EntitySkeletonKing.this.getAttackTimer() > 0)
                 return false;
-            else if ((EntitySkeletonKing.this.isSpellcasting() || !EntitySkeletonKing.this.canEntityBeSeen(EntitySkeletonKing.this.getAttackTarget())) && EntitySkeletonKing.this.getDistance(EntitySkeletonKing.this.getAttackTarget()) > 16.0D)
+            else if (EntitySkeletonKing.this.isSpellcasting() || (!EntitySkeletonKing.this.canEntityBeSeen(EntitySkeletonKing.this.getAttackTarget()) && EntitySkeletonKing.this.getDistance(EntitySkeletonKing.this.getAttackTarget()) > 16.0D))
                 return false;
 
             return EntitySkeletonKing.this.ticksExisted >= this.spellCooldown && getInvulTime() <= 0;
@@ -595,7 +595,7 @@ public class EntitySkeletonKing extends EntityMob implements IAggressive {
         public boolean shouldExecute() {
             if (EntitySkeletonKing.this.getAttackTarget() == null || EntitySkeletonKing.this.getAttackTimer() > 0)
                 return false;
-            else if ((EntitySkeletonKing.this.isSpellcasting() || !EntitySkeletonKing.this.canEntityBeSeen(EntitySkeletonKing.this.getAttackTarget())) && EntitySkeletonKing.this.getDistance(EntitySkeletonKing.this.getAttackTarget()) > 16.0D)
+            else if (EntitySkeletonKing.this.isSpellcasting() || (!EntitySkeletonKing.this.canEntityBeSeen(EntitySkeletonKing.this.getAttackTarget()) && EntitySkeletonKing.this.getDistance(EntitySkeletonKing.this.getAttackTarget()) > 16.0D))
                 return false;
 
             int i = EntitySkeletonKing.this.world.getEntitiesWithinAABB(EntityForsaken.class, EntitySkeletonKing.this.getEntityBoundingBox().grow(16.0D)).size();
@@ -659,7 +659,7 @@ public class EntitySkeletonKing extends EntityMob implements IAggressive {
                         double d0 = entity.posX + (double) (entity.world.rand.nextFloat() * entity.width * 2.0F) - (double) entity.width;
                         double d1 = entity.posY + (double) (entity.world.rand.nextFloat() * entity.height);
                         double d2 = entity.posZ + (double) (entity.world.rand.nextFloat() * entity.width * 2.0F) - (double) entity.width;
-                        mod_LavaCow.NETWORK_WRAPPER.sendToAll(new PacketParticle(EnumParticleTypes.SMOKE_LARGE, d0, d1, d2));
+                        PacketParticle.sendNear(EntitySkeletonKing.this, EnumParticleTypes.SMOKE_LARGE, d0, d1, d2);
                     }
                 }
             }
@@ -693,7 +693,7 @@ public class EntitySkeletonKing extends EntityMob implements IAggressive {
         public boolean shouldExecute() {
             if (EntitySkeletonKing.this.getAttackTarget() == null || EntitySkeletonKing.this.getAttackTimer() > 0)
                 return false;
-            else if ((EntitySkeletonKing.this.isSpellcasting() || !EntitySkeletonKing.this.canEntityBeSeen(EntitySkeletonKing.this.getAttackTarget())) && EntitySkeletonKing.this.getDistance(EntitySkeletonKing.this.getAttackTarget()) > 16.0D)
+            else if (EntitySkeletonKing.this.isSpellcasting() || (!EntitySkeletonKing.this.canEntityBeSeen(EntitySkeletonKing.this.getAttackTarget()) && EntitySkeletonKing.this.getDistance(EntitySkeletonKing.this.getAttackTarget()) > 16.0D))
                 return false;
 
             return EntitySkeletonKing.this.ticksExisted >= this.spellCooldown && getInvulTime() <= 0;
@@ -758,7 +758,7 @@ public class EntitySkeletonKing extends EntityMob implements IAggressive {
         public boolean shouldExecute() {
             if (EntitySkeletonKing.this.getAttackTarget() == null || !isAngered() || EntitySkeletonKing.this.getAttackTimer() > 0)
                 return false;
-            else if ((EntitySkeletonKing.this.isSpellcasting() || !EntitySkeletonKing.this.canEntityBeSeen(EntitySkeletonKing.this.getAttackTarget())) && EntitySkeletonKing.this.getDistance(EntitySkeletonKing.this.getAttackTarget()) > 16.0D)
+            else if (EntitySkeletonKing.this.isSpellcasting() || (!EntitySkeletonKing.this.canEntityBeSeen(EntitySkeletonKing.this.getAttackTarget()) && EntitySkeletonKing.this.getDistance(EntitySkeletonKing.this.getAttackTarget()) > 16.0D))
                 return false;
 
             return EntitySkeletonKing.this.ticksExisted >= this.spellCooldown && getInvulTime() <= 0;

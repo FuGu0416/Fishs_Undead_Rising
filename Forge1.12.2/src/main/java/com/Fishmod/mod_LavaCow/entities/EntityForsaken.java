@@ -4,7 +4,6 @@ import java.util.UUID;
 
 import javax.annotation.Nullable;
 
-import com.Fishmod.mod_LavaCow.mod_LavaCow;
 import com.Fishmod.mod_LavaCow.client.Modconfig;
 import com.Fishmod.mod_LavaCow.core.SpawnUtil;
 import com.Fishmod.mod_LavaCow.entities.ai.EntityAIChargeAttack;
@@ -58,7 +57,6 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundEvent;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.DifficultyInstance;
-import net.minecraft.world.EnumDifficulty;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -177,7 +175,7 @@ public class EntityForsaken extends AbstractSkeleton implements IEntityOwnable {
             --this.risingTicks;
         }
 
-        if (this.isTamed() && this.limitedLifeTicks >= 0 && this.ticksExisted >= this.limitedLifeTicks || this.limitedLifeTicks >= 0 && this.world.getDifficulty() == EnumDifficulty.PEACEFUL && this.isTamed() && !(this.getOwner() instanceof EntityPlayer) || this.isTamed() && this.getOwner() == null && Modconfig.Suicidal_Minion) {
+        if (SpawnUtil.isMinionExpired(this, this.limitedLifeTicks)) {
             if (!this.world.isRemote && this.world.getGameRules().getBoolean("showDeathMessages") && this.getOwner() instanceof EntityPlayerMP) {
                 this.getOwner().sendMessage(SpawnUtil.TimeupDeathMessage(this));
             }
@@ -187,7 +185,7 @@ public class EntityForsaken extends AbstractSkeleton implements IEntityOwnable {
                     double d0 = this.posX + (double) (this.world.rand.nextFloat() * this.width * 2.0F) - (double) this.width;
                     double d1 = this.posY + (double) (this.world.rand.nextFloat() * this.height);
                     double d2 = this.posZ + (double) (this.world.rand.nextFloat() * this.width * 2.0F) - (double) this.width;
-                    mod_LavaCow.NETWORK_WRAPPER.sendToAll(new PacketParticle(EnumParticleTypes.SMOKE_LARGE, d0, d1, d2));
+                    PacketParticle.sendNear(EntityForsaken.this, EnumParticleTypes.SMOKE_LARGE, d0, d1, d2);
                 }
             }
 
@@ -400,6 +398,7 @@ public class EntityForsaken extends AbstractSkeleton implements IEntityOwnable {
     public void setCombatTask() {
         if (this.world != null && !this.world.isRemote) {
             this.tasks.removeTask(this.entityAIStaff);
+            this.tasks.removeTask(this.entityAICharge);
             ItemStack itemstack = this.getHeldItemMainhand();
 
             if (itemstack.getItem().equals(FishItems.FORSAKEN_STAFF)) {
@@ -614,6 +613,7 @@ public class EntityForsaken extends AbstractSkeleton implements IEntityOwnable {
     public void readEntityFromNBT(NBTTagCompound compound) {
         super.readEntityFromNBT(compound);
         setSkin(compound.getInteger("Variant"));
+        this.setLimitedLife(compound.getInteger("LifeTicks"));
         String s;
 
         if (compound.hasKey("OwnerUUID", 8)) {
@@ -639,6 +639,7 @@ public class EntityForsaken extends AbstractSkeleton implements IEntityOwnable {
     public void writeEntityToNBT(NBTTagCompound compound) {
         super.writeEntityToNBT(compound);
         compound.setInteger("Variant", getSkin());
+        compound.setInteger("LifeTicks", this.limitedLifeTicks - this.ticksExisted);
 
         if (this.getOwnerId() == null) {
             compound.setString("OwnerUUID", "");

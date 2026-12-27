@@ -218,12 +218,6 @@ public class EntityFoglet extends EntityMob implements IAggressive {
      */
     public boolean attackEntityFrom(DamageSource source, float amount) {
     	if (super.attackEntityFrom(source, amount)) {
-    		EntityLivingBase LivingEntity = this.getAttackTarget();
-        	
-            if (LivingEntity == null && source.getTrueSource() instanceof EntityLivingBase) {
-                LivingEntity = (EntityLivingBase)source.getTrueSource();
-            }
-            
             if(this.getIsClimbing()) {
             	this.setIsClimbing(false);
             }
@@ -262,11 +256,7 @@ public class EntityFoglet extends EntityMob implements IAggressive {
         this.getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH).setBaseValue(Modconfig.Foglet_Health);
         this.getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).setBaseValue(Modconfig.Foglet_Attack);
     	this.setHealth(this.getMaxHealth());
-    	
-    	if(this.isClimber()) {
-  		   this.tasks.addTask(1, new AIClimbimgTree());
-    	}
-    	
+
     	return super.onInitialSpawn(difficulty, entityLivingData);
  	}
     

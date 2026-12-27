@@ -17,6 +17,11 @@ public class EntityIsnachi extends EntityFoglet implements IAggressive {
         this.setSize(0.6F, 1.5F);
         this.daytimeBurning = false;
         this.isClimber = true;
+
+        // Here rather than in onInitialSpawn(), which doesn't run for saved entities.
+        if (worldIn != null && !worldIn.isRemote) {
+        	this.tasks.addTask(1, new AIClimbimgTree());
+        }
     }
     
     protected void applyEntityAttributes() {
@@ -35,11 +40,12 @@ public class EntityIsnachi extends EntityFoglet implements IAggressive {
     @Nullable
     @Override
     public IEntityLivingData onInitialSpawn(DifficultyInstance difficulty, @Nullable IEntityLivingData livingdata) {
+        // Foglet applies its own stats, so these have to come after it.
+        livingdata = super.onInitialSpawn(difficulty, livingdata);
         this.getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH).setBaseValue(Modconfig.Isnachi_Health);
         this.getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).setBaseValue(Modconfig.Isnachi_Attack);
-    	this.setHealth(this.getMaxHealth());
-    	
-    	return super.onInitialSpawn(difficulty, livingdata);
+        this.setHealth(this.getMaxHealth());
+        return livingdata;
     }
     
     @Override

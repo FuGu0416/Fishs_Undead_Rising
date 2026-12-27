@@ -44,12 +44,18 @@ public class PacketMountSpecial implements IMessage, IMessageHandler<PacketMount
 	@Override
 	public IMessage onMessage(PacketMountSpecial message, MessageContext ctx) {
 		final EntityPlayerMP player = ctx.getServerHandler().player;
+		// Packets arrive on the network thread, the world may only be changed on the server thread.
+		player.getServerWorld().addScheduledTask(() -> handle(message, player));
+		return null;
+	}
+
+	private static void handle(PacketMountSpecial message, EntityPlayerMP player) {
 		Entity entity = player.world.getEntityByID(message.Id);
 
 		// The entity ID and coordinates in this packet are client-supplied and must not be trusted:
 		// the entity may no longer exist, and the player may not even be riding it.
 		if (entity == null) {
-			return null;
+			return;
 		}
 
 		Vec3d lookVec = entity.getLookVec();
@@ -57,7 +63,7 @@ public class PacketMountSpecial implements IMessage, IMessageHandler<PacketMount
 		if (entity instanceof EntitySalamander) {
 			EntitySalamander salamander = (EntitySalamander) entity;
 			if (!salamander.isRidingPlayer(player) || salamander.isBarrageOnCooldown()) {
-				return null;
+				return;
 			}
 
 			salamander.setBarrageCooldown(80);
@@ -73,7 +79,7 @@ public class PacketMountSpecial implements IMessage, IMessageHandler<PacketMount
 		} else if (entity instanceof EntityVespa) {
 			EntityVespa vespa = (EntityVespa) entity;
 			if (!vespa.isRidingPlayer(player) || vespa.abilityCooldown > 0) {
-				return null;
+				return;
 			}
 
 			vespa.setAttackTimer(20);
@@ -82,7 +88,7 @@ public class PacketMountSpecial implements IMessage, IMessageHandler<PacketMount
 		} else if (entity instanceof EntityEnigmoth) {
 			EntityEnigmoth enigmoth = (EntityEnigmoth) entity;
 			if (!enigmoth.isRidingPlayer(player) || enigmoth.abilityCooldown > 0) {
-				return null;
+				return;
 			}
 
 			enigmoth.abilityCooldown = enigmoth.abilityCooldown();
@@ -117,8 +123,6 @@ public class PacketMountSpecial implements IMessage, IMessageHandler<PacketMount
 	   	 		enigmoth.setSkin(player.getRNG().nextInt(3));
 	   	 	}
 		}
-
-		return null;
 	}
 
 	@Override

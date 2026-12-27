@@ -150,10 +150,17 @@ public class EntityFishAIAttackRange extends EntityAIBase {
         if (entitylivingbase != null) {
             double d0 = this.shooter.getDistanceSq(entitylivingbase);
 
-            if (d0 < this.getFollowDistance() * this.getFollowDistance()) {
+            if (!this.shooter.getEntitySenses().canSee(entitylivingbase)) {
+                // No shooting through walls: walk around the obstacle first.
+                this.shooter.getNavigator().tryMoveToEntityLiving(entitylivingbase, 1.0D);
+            } else if (d0 < this.range * this.range) {
+                // In sight again: stop here instead of walking the rest of the way up to the target.
+                this.shooter.getNavigator().clearPath();
+
                 double d1 = entitylivingbase.posX - this.shooter.posX;
                 double d2 = entitylivingbase.getEntityBoundingBox().minY + (double) (entitylivingbase.height / 2.0F) - (this.shooter.posY + (double) (this.shooter.height / 2.0F));
                 double d3 = entitylivingbase.posZ - this.shooter.posZ;
+
                 if (this.attackTime <= 0) {
                     ++this.attackStep;
                     if (this.attackStep == 1) {
@@ -193,9 +200,5 @@ public class EntityFishAIAttackRange extends EntityAIBase {
         }
 
         super.updateTask();
-    }
-
-    private double getFollowDistance() {
-        return this.range;
     }
 }

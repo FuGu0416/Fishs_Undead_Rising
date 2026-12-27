@@ -21,7 +21,6 @@ import net.minecraft.world.EnumDifficulty;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
-@SuppressWarnings("deprecation")
 public class BlockCactoidSprout extends Block {
 	private static final AxisAlignedBB SPROUT_AABB = new AxisAlignedBB(0.3D, 0.0D, 0.3D, 0.7D, 0.6D, 0.7D);
     public static final PropertyInteger HATCH = PropertyInteger.create("age", 0, 2);
@@ -35,29 +34,53 @@ public class BlockCactoidSprout extends Block {
         this.setTickRandomly(true);
 	}
 	
+	private static boolean isOnSand(World world, BlockPos pos) {
+		IBlockState below = world.getBlockState(pos.down());
+		return below.getMaterial() == Material.SAND || below.getBlock() instanceof BlockSoulSand;
+	}
+
+	@Override
+	public boolean canPlaceBlockAt(World world, BlockPos pos) {
+		return super.canPlaceBlockAt(world, pos) && isOnSand(world, pos);
+	}
+
+	@Override
+	public void neighborChanged(IBlockState state, World world, BlockPos pos, Block blockIn, BlockPos fromPos) {
+		if (!world.isRemote && !isOnSand(world, pos)) {
+			world.destroyBlock(pos, true);
+		}
+	}
+
+	/**
+	 * Grows and finally hatches into a baby Cactoid. Metadata only has room for a few stages, so each
+	 * takes several random ticks; the whole growth takes about as long as in the newer versions.
+	 */
 	@Override
 	public void updateTick(World world, BlockPos pos, IBlockState state, Random rand) {
-        Block sand = world.getBlockState(pos.down()).getBlock();
-        
-		if ((sand.getMaterial(state) == Material.SAND || sand instanceof BlockSoulSand) && !(world.getDifficulty() == EnumDifficulty.PEACEFUL)) {
-			int i = (int)(world.getWorldTime() % 24000L);
-			if (i >= 21600 && i <= 22550 || world.rand.nextInt(500) == 0) {
-				world.setBlockState(pos, state.withProperty(HATCH, Integer.valueOf(i + 1)), 2);
-			} else {
-				world.setBlockToAir(pos);
-				world.playEvent(2001, pos, Block.getStateId(state));
-                EntityCactoid cactoid = new EntityCactoid(world);
-                cactoid.setGrowingAge(-24000);
-                cactoid.setLocationAndAngles((double)pos.getX() + 0.3D, (double)pos.getY(), (double)pos.getZ() + 0.3D, 0.0F, 0.0F);
-                cactoid.playSound(FishItems.ENTITY_CACTYRANT_GROW, 1.0F, 1.0F / (world.rand.nextFloat() * 0.4F + 0.8F));
-                
-            	// Nether (Basalt Deltas) Variant
-                if(world.provider.isNether() || sand instanceof BlockSoulSand) {
-                	cactoid.setSkin(3);
-                 }
-                world.spawnEntity(cactoid);
-			}
+		if (world.isRemote || !isOnSand(world, pos) || world.getDifficulty() == EnumDifficulty.PEACEFUL || rand.nextInt(3) != 0) {
+			return;
 		}
+
+		int age = this.getAge(state);
+		if (age < 2) {
+			world.setBlockState(pos, state.withProperty(HATCH, Integer.valueOf(age + 1)), 2);
+			return;
+		}
+
+		// Nether (Basalt Deltas) Variant
+		boolean nether = world.provider.isNether() || world.getBlockState(pos.down()).getBlock() instanceof BlockSoulSand;
+
+		world.setBlockToAir(pos);
+		world.playEvent(2001, pos, Block.getStateId(state));
+		EntityCactoid cactoid = new EntityCactoid(world);
+		cactoid.setGrowingAge(-24000);
+		cactoid.setLocationAndAngles((double)pos.getX() + 0.5D, (double)pos.getY(), (double)pos.getZ() + 0.5D, 0.0F, 0.0F);
+		if (nether) {
+			cactoid.setSkin(3);
+		}
+
+		world.spawnEntity(cactoid);
+		cactoid.playSound(FishItems.ENTITY_CACTYRANT_GROW, 1.0F, 1.0F / (rand.nextFloat() * 0.4F + 0.8F));
 	}
 	
 	@Override
@@ -95,12 +118,14 @@ public class BlockCactoidSprout extends Block {
         return ((Integer)state.getValue(HATCH)).intValue();
     }
 	
+    @Override
     public int getMetaFromState(IBlockState state) {
         return this.getAge(state);
     }
     
-    public int getStateFromMeta(IBlockState state) {
-        return this.getAge(state);
+    @Override
+    public IBlockState getStateFromMeta(int meta) {
+        return this.getDefaultState().withProperty(HATCH, Integer.valueOf(Math.min(meta, 2)));
     }
 	
     protected BlockStateContainer createBlockState() {

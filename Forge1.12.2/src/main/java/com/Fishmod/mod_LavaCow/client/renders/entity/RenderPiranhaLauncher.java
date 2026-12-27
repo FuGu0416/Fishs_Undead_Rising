@@ -43,7 +43,6 @@ public class RenderPiranhaLauncher extends Render<EntityPiranhaLauncher>{
         GlStateManager.disableCull();
         float f = this.getRenderYaw(entity.prevRotationYaw, entity.rotationYaw, partialTicks);
         float f1 = entity.prevRotationPitch + (entity.rotationPitch - entity.prevRotationPitch) * partialTicks;
-        //System.out.println("=3= " + entity.getSkin());
         GlStateManager.translate((float)x, (float)y + 0.8F, (float)z);
         GlStateManager.enableRescaleNormal();
         GlStateManager.rotate(180.0F, 0.0F, 0.0F, 1.0F);

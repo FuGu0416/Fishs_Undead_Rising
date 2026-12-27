@@ -2,7 +2,6 @@ package com.Fishmod.mod_LavaCow.entities;
 
 import javax.annotation.Nullable;
 
-import com.Fishmod.mod_LavaCow.mod_LavaCow;
 import com.Fishmod.mod_LavaCow.client.Modconfig;
 import com.Fishmod.mod_LavaCow.core.SpawnUtil;
 import com.Fishmod.mod_LavaCow.entities.ai.EntityFishAIAttackMelee;
@@ -47,6 +46,7 @@ import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
@@ -398,7 +398,7 @@ public class EntitySludgeLord extends EntityMob implements IAggressive {
                         double d0 = entity.posX + (double) (entity.world.rand.nextFloat() * entity.width * 2.0F) - (double) entity.width;
                         double d1 = entity.posY + (double) (entity.world.rand.nextFloat() * entity.height);
                         double d2 = entity.posZ + (double) (entity.world.rand.nextFloat() * entity.width * 2.0F) - (double) entity.width;
-                        mod_LavaCow.NETWORK_WRAPPER.sendToAll(new PacketParticle(EnumParticleTypes.WATER_SPLASH, d0, d1, d2));
+                        PacketParticle.sendNear(EntitySludgeLord.this, EnumParticleTypes.WATER_SPLASH, d0, d1, d2);
                     }
                 }
             }
@@ -423,8 +423,6 @@ public class EntitySludgeLord extends EntityMob implements IAggressive {
     }
 
     static class AISludgeLordAttack extends EntityFishAIAttackMelee {
-        float f = this.attacker.getBrightness();
-
         public AISludgeLordAttack(EntitySludgeLord entity) {
             super(entity, 1.0D, false);
         }
@@ -445,16 +443,6 @@ public class EntitySludgeLord extends EntityMob implements IAggressive {
         }
 
         @Override
-        public boolean shouldContinueExecuting() {
-            if (f >= 0.5F && this.attacker.getRNG().nextInt(100) == 0) {
-                this.attacker.setAttackTarget(null);
-                return false;
-            } else {
-                return super.shouldContinueExecuting();
-            }
-        }
-
-        @Override
         protected double getAttackReachSqr(EntityLivingBase attackTarget) {
             return 4.0F + attackTarget.width;
         }
@@ -470,10 +458,8 @@ public class EntitySludgeLord extends EntityMob implements IAggressive {
             if (state.getMaterial().isSolid()) {
                 this.attacker.playSound(state.getBlock().getSoundType(state, this.attacker.world, new BlockPos(d0, d1, d2).down(), this.attacker).getBreakSound(), 1, 0.5F);
 
-                if (this.attacker.world.isRemote) {
-                    for (int i = 0; i < 64; i++) {
-                        this.attacker.world.spawnParticle(EnumParticleTypes.BLOCK_CRACK, d0 + (double) (this.attacker.getRNG().nextFloat() * this.attacker.width * 2.0F) - (double) this.attacker.width, d1 + (double) (this.attacker.getRNG().nextFloat() * this.attacker.width * 2.0F) - (double) this.attacker.width, d2 + (double) (this.attacker.getRNG().nextFloat() * this.attacker.width * 2.0F) - (double) this.attacker.width, this.attacker.getRNG().nextGaussian() * 0.02D, this.attacker.getRNG().nextGaussian() * 0.02D, this.attacker.getRNG().nextGaussian() * 0.02D, blockId);
-                    }
+                if (this.attacker.world instanceof WorldServer) {
+                    ((WorldServer) this.attacker.world).spawnParticle(EnumParticleTypes.BLOCK_CRACK, d0, d1, d2, 64, this.attacker.width * 0.5D, this.attacker.width * 0.5D, this.attacker.width * 0.5D, 0.15D, blockId);
                 }
             }
 
@@ -481,7 +467,6 @@ public class EntitySludgeLord extends EntityMob implements IAggressive {
                 if (!this.attacker.equals(entitylivingbase) && !this.attacker.isOnSameTeam(entitylivingbase)) {
                     if (entitylivingbase instanceof EntityPlayer) ((EntityPlayer) entitylivingbase).disableShield(true);
                     if (!(entitylivingbase instanceof EntityTameable && ((EntityTameable) entitylivingbase).isOwner(this.attacker))) {
-                        entitylivingbase.attackEntityFrom(DamageSource.causeMobDamage(this.attacker), (float) this.attacker.getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).getAttributeValue());
                         super.dmgEvent(entitylivingbase);
                     }
                 }

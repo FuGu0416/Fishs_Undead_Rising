@@ -5,7 +5,6 @@ import java.util.UUID;
 
 import javax.annotation.Nullable;
 
-import com.Fishmod.mod_LavaCow.mod_LavaCow;
 import com.Fishmod.mod_LavaCow.client.Modconfig;
 import com.Fishmod.mod_LavaCow.core.SpawnUtil;
 import com.Fishmod.mod_LavaCow.entities.IAggressive;
@@ -54,7 +53,6 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundEvent;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.DifficultyInstance;
-import net.minecraft.world.EnumDifficulty;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -95,7 +93,7 @@ public class EntityWeta extends EntityFishTameable implements IAggressive {
         this.targetTasks.addTask(3, new EntityAIHurtByTarget(this, true));
         this.targetTasks.addTask(4, new AICopyOwnerTarget(this));
         this.targetTasks.addTask(5, new EntityAINearestAttackableTarget<EntityPlayer>(this, EntityPlayer.class, 0, true, true, (p_210136_0_) -> {
-            return this.isTamed() && !(this.getOwner() instanceof EntityPlayer);
+            return this.getOwnerId() != null && !(this.getOwner() instanceof EntityPlayer);
         }));
     }
 
@@ -134,7 +132,7 @@ public class EntityWeta extends EntityFishTameable implements IAggressive {
             --this.attackTimer;
         }
 
-        if ((this.isTamed() && this.limitedLifeTicks >= 0 && this.ticksExisted >= this.limitedLifeTicks) || (this.limitedLifeTicks >= 0 && this.world.getDifficulty() == EnumDifficulty.PEACEFUL && this.isTamed() && !(this.getOwner() instanceof EntityPlayer || this.isTamed() && this.getOwner() == null && Modconfig.Suicidal_Minion))) {
+        if (this.limitedLifeTicks >= 0 && SpawnUtil.isMinionExpired(this, this.limitedLifeTicks)) {
             if (!this.world.isRemote && this.world.getGameRules().getBoolean("showDeathMessages") && this.getOwner() instanceof EntityPlayerMP) {
                 this.getOwner().sendMessage(SpawnUtil.TimeupDeathMessage(this));
             }
@@ -144,7 +142,7 @@ public class EntityWeta extends EntityFishTameable implements IAggressive {
                     double d0 = this.posX + (double) (this.world.rand.nextFloat() * this.width * 2.0F) - (double) this.width;
                     double d1 = this.posY + (double) (this.world.rand.nextFloat() * this.height);
                     double d2 = this.posZ + (double) (this.world.rand.nextFloat() * this.width * 2.0F) - (double) this.width;
-                    mod_LavaCow.NETWORK_WRAPPER.sendToAll(new PacketParticle(EnumParticleTypes.SMOKE_LARGE, d0, d1, d2));
+                    PacketParticle.sendNear(EntityWeta.this, EnumParticleTypes.SMOKE_LARGE, d0, d1, d2);
                 }
             }
 
@@ -303,12 +301,14 @@ public class EntityWeta extends EntityFishTameable implements IAggressive {
     public void writeEntityToNBT(NBTTagCompound compound) {
         super.writeEntityToNBT(compound);
         compound.setInteger("Variant", getSkin());
+        compound.setInteger("LifeTicks", this.limitedLifeTicks - this.ticksExisted);
     }
 
     @Override
     public void readEntityFromNBT(NBTTagCompound compound) {
         super.readEntityFromNBT(compound);
         setSkin(compound.getInteger("Variant"));
+        this.setLimitedLife(compound.getInteger("LifeTicks"));
     }
 
     /**

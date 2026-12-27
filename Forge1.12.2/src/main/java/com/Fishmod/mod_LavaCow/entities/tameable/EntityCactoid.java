@@ -179,7 +179,9 @@ public class EntityCactoid extends EntityFishTameable {
     public void onUpdate() {   	
     	if (!this.world.isRemote && !this.isTamed() && this.getAttackTarget() == null && this.recentlyHit == 0) {
     		if (this.isInDaylight()) {
-    			this.doSitCommand(null);
+    			if (this.state != EntityFishTameable.State.SITTING) {
+    				this.doSitCommand(null);
+    			}
     		} else if (this.state != EntityFishTameable.State.WANDERING) {
     			this.doFollowCommand(null);
     			this.doWanderCommand(null);
@@ -221,7 +223,7 @@ public class EntityCactoid extends EntityFishTameable {
     
     @Override
     public boolean processInteract(EntityPlayer player, EnumHand hand) {
-        if (!player.world.isRemote && this.isTamed() && this.getGrowingStage() == 2) {
+        if (!player.world.isRemote && this.isTamed() && this.isOwner(player) && this.getGrowingStage() == 2) {
     		this.playSound(SoundEvents.ENTITY_ITEM_PICKUP, 1.0F, 1.0F);
     		this.entityDropItem(new ItemStack(FishItems.CACTUS_FRUIT), 0.0F);
     		this.setGrowingStage(0);
@@ -415,10 +417,10 @@ public class EntityCactoid extends EntityFishTameable {
      * Called when the mob's health reaches 0.
      */
     @Override
-    public void onDeath(DamageSource cause) {
-       super.onDeath(cause);
-       
-       if(!this.world.isRemote && this.getGrowingStage() == 2) {			
+    protected void dropLoot(boolean wasRecentlyHit, int lootingModifier, DamageSource source) {
+       super.dropLoot(wasRecentlyHit, lootingModifier, source);
+
+       if (this.getGrowingStage() == 2) {
 			this.entityDropItem(new ItemStack(FishItems.CACTUS_FRUIT), 0.0F);
        }
     }

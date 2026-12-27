@@ -84,6 +84,10 @@ public class ItemGoldenHeart extends ItemRareLoot implements IBauble {
      */
     //@Optional.Method(modid = "baubles")
     public static void onTick(ItemStack stack, EntityPlayer player) {
+    	if (player.world.isRemote) {
+    		return;
+    	}
+
     	boolean flag = false;
     	
     	if (Modconfig.GoldenHeart_GrantsRegeneration && ((stack.getMaxDamage() > 0 && stack.getItemDamage() != stack.getMaxDamage()) || stack.getMaxDamage() == 0)) {

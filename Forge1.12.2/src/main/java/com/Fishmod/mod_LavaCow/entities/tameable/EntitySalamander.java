@@ -306,10 +306,8 @@ public class EntitySalamander extends EntityFishTameable implements IAggressive 
                 this.heal(1.0F);
             }
     		
-    		if (this.isBeingRidden() && this.getControllingPassenger() instanceof EntityLivingBase && this.ticksExisted % 40 == 0) {
-    			if (!((EntityLivingBase) this.getControllingPassenger()).isPotionActive(MobEffects.FIRE_RESISTANCE)) {
-    				((EntityLivingBase) this.getControllingPassenger()).addPotionEffect(new PotionEffect(MobEffects.FIRE_RESISTANCE, 3 * 20, 0));
-    			}
+    		if (this.isBeingRidden() && this.getControllingPassenger() instanceof EntityLivingBase && this.ticksExisted % 20 == 0) {
+    			((EntityLivingBase) this.getControllingPassenger()).addPotionEffect(new PotionEffect(MobEffects.FIRE_RESISTANCE, 3 * 20, 0));
     		}    
 
 	    	if (this.growingAge < -16000) {

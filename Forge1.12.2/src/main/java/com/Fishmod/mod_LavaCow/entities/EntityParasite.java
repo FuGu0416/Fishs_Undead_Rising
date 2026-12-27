@@ -114,7 +114,7 @@ public class EntityParasite extends EntityFishTameable {
         this.getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).setBaseValue(Modconfig.Parasite_Attack);
         this.setHealth(this.getMaxHealth());
         
-        return livingdata;
+        return super.onInitialSpawn(difficulty, livingdata);
     }
 
     /**
@@ -176,7 +176,9 @@ public class EntityParasite extends EntityFishTameable {
 
     @Override
     public void onLivingUpdate() {
-        if (this.lifespawn > 0) {
+        if (this.world.isRemote) {
+            // The lifespan is the server's business.
+        } else if (this.lifespawn > 0) {
             if (!long_live) this.lifespawn--;
         } else if (this.getSkin() == 2 && this.rand.nextInt(100) < Modconfig.pEvolveRate_Vespa || this.isTamed()) {
             double d0 = this.getEntityAttribute(SharedMonsterAttributes.FOLLOW_RANGE).getAttributeValue();
@@ -185,20 +187,16 @@ public class EntityParasite extends EntityFishTameable {
             if (!list.isEmpty() || this.isTamed()) {
                 this.lifespawn = 5 * 20;
 
-                if (!this.world.isRemote) {
-                    this.playSound(FishItems.ENTITY_PARASITE_WEAVE, 1.0F, 1.0F);
+                this.playSound(FishItems.ENTITY_PARASITE_WEAVE, 1.0F, 1.0F);
 
-                    EntityVespaCocoon pupa = new EntityVespaCocoon(this.world);
-                    pupa.setLocationAndAngles(this.posX, this.posY, this.posZ, this.rotationYaw, this.prevRotationPitch);
-                    pupa.setSkin(0);
+                EntityVespaCocoon pupa = new EntityVespaCocoon(this.world);
+                pupa.setLocationAndAngles(this.posX, this.posY, this.posZ, this.rotationYaw, this.prevRotationPitch);
+                pupa.setSkin(0);
 
-                    if (this.isTamed() && this.getOwner() instanceof EntityPlayer) {
-                        pupa.setTamedBy((EntityPlayer) this.getOwner());
-                        pupa.setCustomNameTag(this.getCustomNameTag());
-                    }
+                pupa.setCustomNameTag(this.getCustomNameTag());
+                pupa.inheritOwner(this.getOwnerId());
 
-                    this.world.spawnEntity(pupa);
-                }
+                this.world.spawnEntity(pupa);
                 this.setDead();
 
             } else
@@ -267,7 +265,7 @@ public class EntityParasite extends EntityFishTameable {
                 }
             }
 
-            if (this.getSkin() == 2)
+            if (this.getSkin() == 2 && entity instanceof EntityLivingBase)
                 ((EntityLivingBase) entity).addPotionEffect(new PotionEffect(MobEffects.POISON, 4 * 20, 0));
             return true;
         }
@@ -306,12 +304,17 @@ public class EntityParasite extends EntityFishTameable {
     public void writeEntityToNBT(NBTTagCompound nbt) {
         super.writeEntityToNBT(nbt);
         nbt.setInteger("Variant", getSkin());
+        nbt.setInteger("Lifespan", this.lifespawn);
     }
 
     @Override
     public void readEntityFromNBT(NBTTagCompound nbt) {
         super.readEntityFromNBT(nbt);
         setSkin(nbt.getInteger("Variant"));
+
+        if (nbt.hasKey("Lifespan", 99)) {
+            this.lifespawn = nbt.getInteger("Lifespan");
+        }
     }
 
     // Immune to Poison, Infested, and Corroded

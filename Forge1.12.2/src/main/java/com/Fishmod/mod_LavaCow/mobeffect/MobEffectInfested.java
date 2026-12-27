@@ -1,6 +1,8 @@
 package com.Fishmod.mod_LavaCow.mobeffect;
 
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.SharedMonsterAttributes;
+import net.minecraft.entity.ai.attributes.AbstractAttributeMap;
 import net.minecraft.entity.player.EntityPlayer;
 
 public class MobEffectInfested extends MobEffectMod {
@@ -24,4 +26,9 @@ public class MobEffectInfested extends MobEffectMod {
         }
     }
 
+    @Override
+    public void removeAttributesModifiersFromEntity(EntityLivingBase entity, AbstractAttributeMap attributes, int amplifier) {
+        super.removeAttributesModifiersFromEntity(entity, attributes, amplifier);
+        LegacyModifiers.remove(attributes, SharedMonsterAttributes.MOVEMENT_SPEED, LegacyModifiers.VANILLA_SLOWNESS, this);
+    }
 }

@@ -2,9 +2,9 @@ package com.Fishmod.mod_LavaCow.entities;
 
 import javax.annotation.Nullable;
 
-import com.Fishmod.mod_LavaCow.mod_LavaCow;
 import com.Fishmod.mod_LavaCow.client.Modconfig;
 import com.Fishmod.mod_LavaCow.core.SpawnUtil;
+import com.Fishmod.mod_LavaCow.entities.tameable.EntitySummonedZombie;
 import com.Fishmod.mod_LavaCow.entities.tameable.EntityUnburied;
 import com.Fishmod.mod_LavaCow.init.FishItems;
 import com.Fishmod.mod_LavaCow.init.ModMobEffects;
@@ -45,6 +45,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.World;
+import net.minecraft.world.biome.Biome;
 import net.minecraftforge.common.BiomeDictionary;
 import net.minecraftforge.common.BiomeDictionary.Type;
 import net.minecraftforge.fml.relauncher.Side;
@@ -143,7 +144,7 @@ public class EntityUndertaker extends EntityMob implements IAggressive {
             this.getAttackTarget().attackEntityFrom(DamageSource.causeMobDamage(this), (float) this.getAttributeMap().getAttributeInstance(SharedMonsterAttributes.ATTACK_DAMAGE).getAttributeValue());
             target.knockBack(target, 2.0F * 0.5F, (double) MathHelper.sin(this.rotationYaw * ((float) Math.PI / 180F)), (double) (-MathHelper.cos(this.rotationYaw * ((float) Math.PI / 180F))));
             if (target instanceof EntityPlayer) ((EntityPlayer) target).disableShield(true);
-            target.addPotionEffect(new PotionEffect(ModMobEffects.CORRODED, 4 * 20 * (int) f, 1));
+            target.addPotionEffect(new PotionEffect(ModMobEffects.CORRODED, 4 * 20 * Math.max(1, (int) f), 1));
             this.playSound(SoundEvents.BLOCK_ANVIL_PLACE, 0.5F, 0.5F);
 
             if (this.getHeldItemMainhand().isEmpty() && this.isBurning() && this.rand.nextFloat() < f * 0.3F) {
@@ -346,106 +347,44 @@ public class EntityUndertaker extends EntityMob implements IAggressive {
         protected void castSpell() {
             for (int i = 0; i < Modconfig.Undertaker_Ability_Num; ++i) {           	
                 BlockPos blockpos = (new BlockPos(EntityUndertaker.this)).add(-6 + EntityUndertaker.this.rand.nextInt(12), 0, -6 + EntityUndertaker.this.rand.nextInt(12));
-                if (EntityUndertaker.this.rand.nextFloat() < 0.15F) {
-                    if (BiomeDictionary.hasType(EntityUndertaker.this.getEntityWorld().getBiome(EntityUndertaker.this.getPosition()), Type.DRY)) {
-                        EntityMummy entity = new EntityMummy(EntityUndertaker.this.world);
-                        entity.moveToBlockPosAndAngles(blockpos, 0.0F, 0.0F);
-                        entity.onInitialSpawn(EntityUndertaker.this.world.getDifficultyForLocation(blockpos), (IEntityLivingData) null);
-                        entity.setLimitedLife(Modconfig.Unburied_Lifespan * 20);
-                        entity.setCanPickUpLoot(false);
-                        entity.setOwnerId(EntityUndertaker.this.getUniqueID());
+                EntitySummonedZombie entity = this.createMinion();
+                entity.moveToBlockPosAndAngles(blockpos, 0.0F, 0.0F);
+                entity.onInitialSpawn(EntityUndertaker.this.world.getDifficultyForLocation(blockpos), (IEntityLivingData) null);
+                entity.setLimitedLife(Modconfig.Unburied_Lifespan * 20);
+                entity.setCanPickUpLoot(false);
+                entity.setOwnerId(EntityUndertaker.this.getUniqueID());
+                EntityUndertaker.this.world.spawnEntity(entity);
+                EntityUndertaker.this.world.setEntityState(entity, (byte) 32);
 
-                        if (!EntityUndertaker.this.world.isRemote)
-                            EntityUndertaker.this.world.spawnEntity(entity);
+                if (EntityUndertaker.this.getAttackingEntity() != null)
+                    entity.setAttackTarget(EntityUndertaker.this.getAttackingEntity());
 
-                        EntityUndertaker.this.world.setEntityState(entity, (byte) 32);
-
-                        if (EntityUndertaker.this.getAttackingEntity() != null)
-                            entity.setAttackTarget(EntityUndertaker.this.getAttackingEntity());
-
-                        if (EntityUndertaker.this.world instanceof World) {
-                            for (int j = 0; j < 24; ++j) {
-                                double d0 = entity.posX + (double) (entity.world.rand.nextFloat() * entity.width * 2.0F) - (double) entity.width;
-                                double d1 = entity.posY + (double) (entity.world.rand.nextFloat() * entity.height);
-                                double d2 = entity.posZ + (double) (entity.world.rand.nextFloat() * entity.width * 2.0F) - (double) entity.width;
-                                mod_LavaCow.NETWORK_WRAPPER.sendToAll(new PacketParticle(EnumParticleTypes.SMOKE_LARGE, d0, d1, d2));
-                            }
-                        }
-                    } else if (BiomeDictionary.hasType(EntityUndertaker.this.getEntityWorld().getBiome(EntityUndertaker.this.getPosition()), Type.COLD)) {
-                        EntityZombieFrozen entity = new EntityZombieFrozen(EntityUndertaker.this.world);
-                        entity.moveToBlockPosAndAngles(blockpos, 0.0F, 0.0F);
-                        entity.onInitialSpawn(EntityUndertaker.this.world.getDifficultyForLocation(blockpos), (IEntityLivingData) null);
-                        entity.setLimitedLife(Modconfig.Unburied_Lifespan * 20);
-                        entity.setCanPickUpLoot(false);
-                        entity.setOwnerId(EntityUndertaker.this.getUniqueID());
-
-                        if (!EntityUndertaker.this.world.isRemote)
-                            EntityUndertaker.this.world.spawnEntity(entity);
-
-                        EntityUndertaker.this.world.setEntityState(entity, (byte) 32);
-
-                        if (EntityUndertaker.this.getAttackingEntity() != null)
-                            entity.setAttackTarget(EntityUndertaker.this.getAttackingEntity());
-
-                        if (EntityUndertaker.this.world instanceof World) {
-                            for (int j = 0; j < 24; ++j) {
-                                double d0 = entity.posX + (double) (entity.world.rand.nextFloat() * entity.width * 2.0F) - (double) entity.width;
-                                double d1 = entity.posY + (double) (entity.world.rand.nextFloat() * entity.height);
-                                double d2 = entity.posZ + (double) (entity.world.rand.nextFloat() * entity.width * 2.0F) - (double) entity.width;
-                                mod_LavaCow.NETWORK_WRAPPER.sendToAll(new PacketParticle(EnumParticleTypes.SMOKE_LARGE, d0, d1, d2));
-                            }
-                        }
-                    } else if (BiomeDictionary.hasType(EntityUndertaker.this.getEntityWorld().getBiome(EntityUndertaker.this.getPosition()), Type.WET)) {
-                        EntityZombieMushroom entity = new EntityZombieMushroom(EntityUndertaker.this.world);
-                        entity.moveToBlockPosAndAngles(blockpos, 0.0F, 0.0F);
-                        entity.onInitialSpawn(EntityUndertaker.this.world.getDifficultyForLocation(blockpos), (IEntityLivingData) null);
-                        entity.setLimitedLife(Modconfig.Unburied_Lifespan * 20);
-                        entity.setCanPickUpLoot(false);
-                        entity.setOwnerId(EntityUndertaker.this.getUniqueID());
-
-                        if (!EntityUndertaker.this.world.isRemote)
-                            EntityUndertaker.this.world.spawnEntity(entity);
-
-                        EntityUndertaker.this.world.setEntityState(entity, (byte) 32);
-
-                        if (EntityUndertaker.this.getAttackingEntity() != null)
-                            entity.setAttackTarget(EntityUndertaker.this.getAttackingEntity());
-
-                        if (EntityUndertaker.this.world instanceof World) {
-                            for (int j = 0; j < 24; ++j) {
-                                double d0 = entity.posX + (double) (entity.world.rand.nextFloat() * entity.width * 2.0F) - (double) entity.width;
-                                double d1 = entity.posY + (double) (entity.world.rand.nextFloat() * entity.height);
-                                double d2 = entity.posZ + (double) (entity.world.rand.nextFloat() * entity.width * 2.0F) - (double) entity.width;
-                                mod_LavaCow.NETWORK_WRAPPER.sendToAll(new PacketParticle(EnumParticleTypes.SMOKE_LARGE, d0, d1, d2));
-                            }
-                        }
-                    }
-                } else {
-                    EntityUnburied entity = new EntityUnburied(EntityUndertaker.this.world);
-                    entity.moveToBlockPosAndAngles(blockpos, 0.0F, 0.0F);
-                    entity.onInitialSpawn(EntityUndertaker.this.world.getDifficultyForLocation(blockpos), (IEntityLivingData) null);
-                    entity.setLimitedLife(Modconfig.Unburied_Lifespan * 20);
-                    entity.setCanPickUpLoot(false);
-                    entity.setOwnerId(EntityUndertaker.this.getUniqueID());
-
-                    if (!EntityUndertaker.this.world.isRemote)
-                        EntityUndertaker.this.world.spawnEntity(entity);
-
-                    EntityUndertaker.this.world.setEntityState(entity, (byte) 32);
-
-                    if (EntityUndertaker.this.getAttackingEntity() != null)
-                        entity.setAttackTarget(EntityUndertaker.this.getAttackingEntity());
-
-                    if (EntityUndertaker.this.world instanceof World) {
-                        for (int j = 0; j < 24; ++j) {
-                            double d0 = entity.posX + (double) (entity.world.rand.nextFloat() * entity.width * 2.0F) - (double) entity.width;
-                            double d1 = entity.posY + (double) (entity.world.rand.nextFloat() * entity.height);
-                            double d2 = entity.posZ + (double) (entity.world.rand.nextFloat() * entity.width * 2.0F) - (double) entity.width;
-                            mod_LavaCow.NETWORK_WRAPPER.sendToAll(new PacketParticle(EnumParticleTypes.SMOKE_LARGE, d0, d1, d2));
-                        }
-                    }
+                for (int j = 0; j < 24; ++j) {
+                    double d0 = entity.posX + (double) (entity.world.rand.nextFloat() * entity.width * 2.0F) - (double) entity.width;
+                    double d1 = entity.posY + (double) (entity.world.rand.nextFloat() * entity.height);
+                    double d2 = entity.posZ + (double) (entity.world.rand.nextFloat() * entity.width * 2.0F) - (double) entity.width;
+                    PacketParticle.sendNear(EntityUndertaker.this, EnumParticleTypes.SMOKE_LARGE, d0, d1, d2);
                 }
             }
+        }
+
+        /** Mostly Unburied, sometimes the local variant where the biome has one. */
+        private EntitySummonedZombie createMinion() {
+            World world = EntityUndertaker.this.world;
+
+            if (EntityUndertaker.this.rand.nextFloat() < 0.15F) {
+                Biome biome = world.getBiome(EntityUndertaker.this.getPosition());
+
+                if (BiomeDictionary.hasType(biome, Type.DRY)) {
+                    return new EntityMummy(world);
+                } else if (BiomeDictionary.hasType(biome, Type.COLD)) {
+                    return new EntityZombieFrozen(world);
+                } else if (BiomeDictionary.hasType(biome, Type.WET)) {
+                    return new EntityZombieMushroom(world);
+                }
+            }
+
+            return new EntityUnburied(world);
         }
 
         protected int getCastWarmupTime() {

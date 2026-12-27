@@ -23,9 +23,6 @@ public class EntityAquaMob extends EntityMob implements IMob {
 
     public EntityAquaMob(World worldIn) {
         super(worldIn);
-        //this.setPathPriority(PathNodeType.WATER, 16.0F);
-        //this.setPathPriority(PathNodeType.WALKABLE, -8.0F);
-        //this.setPathPriority(PathNodeType.BLOCKED, -8.0F);
         this.moveHelper = new EntityAquaMob.MoveHelper(this);
         this.experienceValue = 1;
     }
@@ -66,11 +63,6 @@ public class EntityAquaMob extends EntityMob implements IMob {
         return false;
     }
     
-    /*public void fall(float distance, float damageMultiplier)
-    {
-    	if(!this.isInWater())super.fall(distance, damageMultiplier);
-    }*/
-
     /**
      * Returns new PathNavigateGround instance
      */
@@ -113,8 +105,6 @@ public class EntityAquaMob extends EntityMob implements IMob {
 
         if (this.isInWater()) {
             this.setAIMoveSpeed(1.8F);
-            //this.motionX *= 1.5F;
-            //this.motionZ *= 1.5F;
         }
 
         if (this.rand.nextFloat() < 0.05F && this.isInWater()) {
