@@ -1,27 +1,55 @@
 {
 	"parent": "minecraft:recipes/root",
 	"criteria": {
-		"has_item": {
+		"has_common": {
 			"trigger": "minecraft:inventory_changed",
 			"conditions": {
 				"items": [
 					{
-						"items": 
-						[
-							"mod_lavacow:parasite_item_common",
-							"mod_lavacow:parasite_item_desert",
-							"mod_lavacow:parasite_item_jungle",
-							"mod_lavacow:parasite_item_maggot"
-						]
+						"item": "mod_lavacow:parasite_item_common"
+					}
+				]
+			}
+		},
+		"has_desert": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"item": "mod_lavacow:parasite_item_desert"
+					}
+				]
+			}
+		},
+		"has_jungle": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"item": "mod_lavacow:parasite_item_jungle"
+					}
+				]
+			}
+		},
+		"has_maggot": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"item": "mod_lavacow:parasite_item_maggot"
 					}
 				]
 			}
 		}
 	},
+	"requirements": [
+		["has_common", "has_desert", "has_jungle", "has_maggot"]
+	],
   	"rewards": {
 		"recipes": [
 			"mod_lavacow:mousse",
 			"mod_lavacow:sausage_roll",
+			"mod_lavacow:cooking/sausage_roll",
 			"mod_lavacow:parasite_item_cooked_from_campfire_cooking",
 			"mod_lavacow:parasite_item_cooked_from_smoking",
 			"mod_lavacow:parasite_item_cooked"

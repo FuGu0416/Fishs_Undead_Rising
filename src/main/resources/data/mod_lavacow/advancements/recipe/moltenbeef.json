@@ -14,6 +14,12 @@
 	},
   	"rewards": {
 		"recipes": [
+			"mod_lavacow:felarmor_boots",
+			"mod_lavacow:felarmor_helmet",
+			"mod_lavacow:felarmor_leggings",
+			"mod_lavacow:moltenaxe",
+			"mod_lavacow:moltenhammer",
+			"mod_lavacow:moltenpan"
 		]
 	}
 }

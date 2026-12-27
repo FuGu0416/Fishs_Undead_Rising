@@ -6,7 +6,7 @@
 			"conditions": {
 				"items": [
 					{
-						"item": "mod_lavacow:ectoplasm_ingot"
+						"item": "mod_lavacow:ectoplasm_block"
 					}
 				]
 			}
@@ -14,7 +14,7 @@
 	},
   	"rewards": {
 		"recipes": [
-			"mod_lavacow:bonestew"
+			"mod_lavacow:ectoplasm_ingot"
 		]
 	}
 }

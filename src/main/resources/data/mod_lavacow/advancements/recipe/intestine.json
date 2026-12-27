@@ -15,6 +15,7 @@
   	"rewards": {
 		"recipes": [
 			"mod_lavacow:sausage_roll",
+			"mod_lavacow:cooking/sausage_roll",
 			"mod_lavacow:faminearmor_chestplate"
 		]
 	}
