@@ -125,8 +125,10 @@ public class FURItemRegistry {
 	public static final RegistryObject<Item> FOUL_BRISTLE = DEF_REG.register("foul_bristle", () -> new Item(new Item.Properties()));
 	public static final RegistryObject<Item> FOUL_HIDE = DEF_REG.register("foul_hide", () -> new Item(new Item.Properties()));
 	public static final RegistryObject<Item> FORSAKEN_STAFF = DEF_REG.register("forsaken_staff", () -> new FURRangedItem(null, () -> FUREntityRegistry.DEATHCOIL.get(), new Item.Properties().durability(32)));
-	public static final RegistryObject<Item> FRORE_SHOVEL = DEF_REG.register("frore_shovel", () -> new FURWeaponItem(new Item.Properties().rarity(Rarity.EPIC), Tiers.IRON, 2, -3.0F, 0.0D, FURItemRegistry.HATRED_SHARD, true));
+	public static final RegistryObject<Item> FRORE_SHOVEL = DEF_REG.register("frore_shovel", () -> new FURWeaponItem(new Item.Properties().rarity(Rarity.EPIC), Tiers.IRON, 2, -3.0F, 0.0D, FURItemRegistry.FUNERITE_INGOT, true));
 	public static final RegistryObject<Item> FROZEN_THIGH = DEF_REG.register("frozen_thigh", () -> new FrozenThighItem(new Item.Properties().stacksTo(1).durability(64).food(new FoodProperties.Builder().nutrition(10).saturationMod(1.2F).alwaysEat().effect(() -> new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 4*20, 4), 0.6F).build())));
+	public static final RegistryObject<Item> FUNERITE_INGOT = DEF_REG.register("funerite_ingot", () -> new Item(new Item.Properties()));
+	public static final RegistryObject<Item> FUNERITE_SHARD = DEF_REG.register("funerite_shard", () -> new Item(new Item.Properties()));
 	public static final RegistryObject<Item> GHOST_BOMB = DEF_REG.register("ghost_bomb", () -> new FURThrowableItem(new Item.Properties()));
 	public static final RegistryObject<Item> GHOST_JELLY = DEF_REG.register("ghost_jelly", () -> new FURStewItem(new Item.Properties().food(new FoodProperties.Builder().nutrition(6).saturationMod(0.6F).alwaysEat().effect(() -> new MobEffectInstance(MobEffects.SLOW_FALLING, 6*20, 2), 1.0F).build()), UseAnim.EAT, 1));
 	public static final RegistryObject<Item> GHOSTLY_ARMOR_BOOTS = DEF_REG.register("ghostly_armor_boots", () -> new GhostlyArmorItem(ArmorItem.Type.BOOTS, new Item.Properties().rarity(Rarity.EPIC)));
@@ -138,7 +140,6 @@ public class FURItemRegistry {
 	public static final RegistryObject<Item> GLOWSHROOM_STEW = DEF_REG.register("glowshroom_stew", () -> new FURStewItem(new Item.Properties().food(new FoodProperties.Builder().nutrition(6).saturationMod(0.6F).effect(() -> new MobEffectInstance(MobEffects.NIGHT_VISION, 120*20, 0), 1.0F).effect(() -> new MobEffectInstance(MobEffects.GLOWING, 10*20, 0), 1.0F).build()), UseAnim.EAT, 1));
 	public static final RegistryObject<Item> GOLDEN_HEART = DEF_REG.register("golden_heart", () -> new GoldenHeartItem(new Item.Properties().rarity(Rarity.EPIC).stacksTo(1).durability(250)));
 	public static final RegistryObject<Item> GREEN_BACON_AND_EGGS = DEF_REG.register("green_bacon_and_eggs", () -> new FURStewItem(new Item.Properties().food(new FoodProperties.Builder().nutrition(10).saturationMod(1.2F).meat().alwaysEat().effect(() -> new MobEffectInstance(MobEffects.DIG_SPEED, 60*20, 0), 1.0F).build()), UseAnim.EAT, 1));
-	public static final RegistryObject<Item> HATRED_SHARD = DEF_REG.register("hatred_shard", () -> new Item(new Item.Properties()));
 	public static final RegistryObject<Item> HOLY_GRENADE = DEF_REG.register("holy_grenade", () -> new FURThrowableItem(new Item.Properties()));
 	public static final RegistryObject<Item> HOLY_WATER = DEF_REG.register("holy_water", () -> new FURItem(new Item.Properties().food(new FoodProperties.Builder().nutrition(0).saturationMod(0.0F).alwaysEat().build()), 32, UseAnim.DRINK, 1));
 	public static final RegistryObject<Item> HYPHAE = DEF_REG.register("hyphae", () -> new Item(new Item.Properties()));
@@ -184,11 +185,11 @@ public class FURItemRegistry {
 	public static final RegistryObject<Item> SALAMANDER_BUCKET = DEF_REG.register("salamander_bucket", () -> new SalamanderBucketItem(() -> FUREntityRegistry.SALAMANDER.get(), () -> Fluids.LAVA, (new Item.Properties()).stacksTo(1).craftRemainder(Items.BUCKET)));
 	public static final RegistryObject<Item> SAUSAGE_ROLL = DEF_REG.register("sausage_roll", () -> new Item(new Item.Properties().food(new FoodProperties.Builder().nutrition(8).saturationMod(0.8F).meat().build())));
 	public static final RegistryObject<Item> SCYTHE_CLAW = DEF_REG.register("scythe_claw", () -> new Item(new Item.Properties()));
-	public static final RegistryObject<Item> SERE_SHOVEL = DEF_REG.register("sere_shovel", () -> new FURWeaponItem(new Item.Properties().rarity(Rarity.EPIC), Tiers.IRON, 2, -3.0F, 0.0D, FURItemRegistry.HATRED_SHARD, true));
+	public static final RegistryObject<Item> SERE_SHOVEL = DEF_REG.register("sere_shovel", () -> new FURWeaponItem(new Item.Properties().rarity(Rarity.EPIC), Tiers.IRON, 2, -3.0F, 0.0D, FURItemRegistry.FUNERITE_INGOT, true));
 	public static final RegistryObject<Item> SHARP_FANG = DEF_REG.register("sharp_fang", () -> new Item(new Item.Properties()));
 	public static final RegistryObject<Item> SHRIEK_CORD = DEF_REG.register("shriek_cord", () -> new Item(new Item.Properties()));
 	public static final RegistryObject<Item> SKELETONKING_CROWN = DEF_REG.register("skeletonking_crown", () -> new SkeletonKingCrownItem(new Item.Properties().rarity(Rarity.EPIC).fireResistant()));
-	public static final RegistryObject<Item> SKELETONKING_MACE = DEF_REG.register("skeletonking_mace", () -> new FURWeaponItem(new Item.Properties().rarity(Rarity.EPIC).fireResistant(), Tiers.DIAMOND, 12, -3.2F, 0.0D, FURItemRegistry.HATRED_SHARD, false));
+	public static final RegistryObject<Item> SKELETONKING_MACE = DEF_REG.register("skeletonking_mace", () -> new FURWeaponItem(new Item.Properties().rarity(Rarity.EPIC).fireResistant(), Tiers.DIAMOND, 12, -3.2F, 0.0D, FURItemRegistry.FUNERITE_INGOT, false));
 	public static final RegistryObject<Item> SONIC_BOMB = DEF_REG.register("sonic_bomb", () -> new FURThrowableItem(new Item.Properties()));
 	public static final RegistryObject<Item> SOULFORGED_ARMOR_BOOTS = DEF_REG.register("soulforged_armor_boots", () -> new MoltenArmorItem(ArmorMaterials.NETHERITE, ArmorItem.Type.BOOTS, new Item.Properties().rarity(Rarity.EPIC).fireResistant()));
 	public static final RegistryObject<Item> SOULFORGED_ARMOR_CHESTPLATE = DEF_REG.register("soulforged_armor_chestplate", () -> new MoltenArmorItem(ArmorMaterials.NETHERITE, ArmorItem.Type.CHESTPLATE, new Item.Properties().rarity(Rarity.EPIC).fireResistant()));
@@ -208,11 +209,11 @@ public class FURItemRegistry {
 	public static final RegistryObject<Item> SWARMER_RAW = DEF_REG.register("swarmer_raw", () -> new FURItem(new Item.Properties().food(new FoodProperties.Builder().nutrition(2).saturationMod(0.1F).build())));
 	public static final RegistryObject<Item> THORN_SHOOTER = DEF_REG.register("thorn_shooter", () -> new FURRangedItem(FURItemRegistry.CACTUS_THORN, () -> FUREntityRegistry.CACTUS_THORN.get(), new Item.Properties().durability(768)));
 	public static final RegistryObject<Item> UNDERGROVE_HEART = DEF_REG.register("undergrove_heart", () -> new UndergroveHeartItem(new Item.Properties()));
-	public static final RegistryObject<Item> UNDERTAKER_SHOVEL = DEF_REG.register("undertaker_shovel", () -> new FURWeaponItem(new Item.Properties().rarity(Rarity.RARE), Tiers.IRON, 2, -3.0F, 0.0D, FURItemRegistry.HATRED_SHARD, true));
+	public static final RegistryObject<Item> UNDERTAKER_SHOVEL = DEF_REG.register("undertaker_shovel", () -> new FURWeaponItem(new Item.Properties().rarity(Rarity.RARE), Tiers.IRON, 2, -3.0F, 0.0D, FURItemRegistry.FUNERITE_INGOT, true));
 	public static final RegistryObject<Item> UNDERTAKER_SMITHING_TEMPLATE = DEF_REG.register("undertaker_smithing_template", () -> new Item(new Item.Properties()));
 	public static final RegistryObject<Item> UNDYING_HEART = DEF_REG.register("undying_heart", () -> new UndyingHeartItem(new Item.Properties().rarity(Rarity.RARE)));
 	public static final RegistryObject<Item> USHABTI = DEF_REG.register("ushabti", () -> new Item(new Item.Properties()));
-	public static final RegistryObject<Item> VIRULENT_SHOVEL = DEF_REG.register("virulent_shovel", () -> new FURWeaponItem(new Item.Properties().rarity(Rarity.EPIC), Tiers.IRON, 2, -3.0F, 0.0D, FURItemRegistry.HATRED_SHARD, true));
+	public static final RegistryObject<Item> VIRULENT_SHOVEL = DEF_REG.register("virulent_shovel", () -> new FURWeaponItem(new Item.Properties().rarity(Rarity.EPIC), Tiers.IRON, 2, -3.0F, 0.0D, FURItemRegistry.FUNERITE_INGOT, true));
 	public static final RegistryObject<Item> VESPA_CARAPACE = DEF_REG.register("vespa_carapace", () -> new Item(new Item.Properties()));
 	public static final RegistryObject<Item> VESPA_DAGGER = DEF_REG.register("vespa_dagger", () -> new FangDaggerItem(new Item.Properties(), Tiers.IRON, 2, -2.4F, -1.0D, FURItemRegistry.POISON_STINGER, true));
 	public static final RegistryObject<Item> VESPA_OVUM = DEF_REG.register("vespa_ovum", () -> new VespaOvumItem(new Item.Properties().food(new FoodProperties.Builder().nutrition(1).saturationMod(0.1F).effect(() -> new MobEffectInstance(FUREffectRegistry.INFESTED.get(), 12 * 20, 0), 0.8F).build())));

@@ -88,7 +88,7 @@ public class SkeletonKingCrownItem extends ArmorItem {
 
 	@Override
 	public boolean isValidRepairItem(ItemStack armour, ItemStack material) {
-		return material.getItem() == FURItemRegistry.HATRED_SHARD.get();
+		return material.getItem() == FURItemRegistry.FUNERITE_INGOT.get();
 	}
 
 	/**

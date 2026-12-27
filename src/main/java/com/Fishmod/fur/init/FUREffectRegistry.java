@@ -131,7 +131,7 @@ public class FUREffectRegistry {
         brew(Potions.AWKWARD, FURItemRegistry.POISON_SPORE.get(), Potions.LONG_POISON);
         brew(Potions.SLOWNESS, FURItemRegistry.VESPA_OVUM.get(), INFESTATION_POTION.get());
         brewVariants(INFESTATION_POTION.get(), LONG_INFESTATION_POTION.get(), STRONG_INFESTATION_POTION.get());
-        brewWithVariants(FURItemRegistry.HATRED_SHARD.get(), FRAGILE_POTION.get(), LONG_FRAGILE_POTION.get(), STRONG_FRAGILE_POTION.get());
+        brewWithVariants(FURItemRegistry.FUNERITE_SHARD.get(), FRAGILE_POTION.get(), LONG_FRAGILE_POTION.get(), STRONG_FRAGILE_POTION.get());
         brewWithVariants(FURItemRegistry.CACTUS_FRUIT.get(), THORN_POTION.get(), LONG_THORN_POTION.get(), STRONG_THORN_POTION.get());
         brew(Potions.FIRE_RESISTANCE, FURItemRegistry.IMP_HORN.get(), IMMOLATION_POTION.get());
         brewVariants(IMMOLATION_POTION.get(), LONG_IMMOLATION_POTION.get(), STRONG_IMMOLATION_POTION.get());

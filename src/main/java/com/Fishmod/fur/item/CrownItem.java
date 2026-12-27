@@ -33,7 +33,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.common.Tags;
 
 /**
- * The King's Crown lore items: type 0 = Stained (rare villager trade; crafted with Hatred Shards +
+ * The King's Crown lore items: type 0 = Stained (rare villager trade; crafted with Funerite Shards +
  * an emerald into the Cursed variant), type 1 = Cursed (used on a Skeleton Skull in a hot, dry,
  * sandy biome to summon the Skeleton King boss).
  */

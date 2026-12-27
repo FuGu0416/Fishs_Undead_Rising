@@ -41,7 +41,8 @@ public class FURItemGroup {
             	output.accept(FURItemRegistry.MOLTEN_ALLOY.get());     
             	output.accept(FURItemRegistry.COMBUSTIVE_GLAND.get());
             	output.accept(FURItemRegistry.CACTUS_THORN.get());
-            	output.accept(FURItemRegistry.HATRED_SHARD.get());
+            	output.accept(FURItemRegistry.FUNERITE_SHARD.get());
+            	output.accept(FURItemRegistry.FUNERITE_INGOT.get());
             	output.accept(FURBlockRegistry.SCARECROWHEAD_COMMON.get());
             	output.accept(FURBlockRegistry.SCARECROWHEAD_STRAW.get());
             	output.accept(FURBlockRegistry.SCARECROWHEAD_PLAGUE.get());
@@ -229,6 +230,7 @@ public class FURItemGroup {
             	output.accept(FURBlockRegistry.EMBERWICK_FUNGUS.get());
             	output.accept(FURBlockRegistry.LUMINOUS_FILAMENT.get());
             	output.accept(FURBlockRegistry.ECTOPLASM_BLOCK.get());
+            	output.accept(FURBlockRegistry.FUNERITE_BLOCK.get());
             	output.accept(FURBlockRegistry.DISEASED_HAY_BLOCK.get());
             	output.accept(FURBlockRegistry.SOUL_FURNACE.get());
             	output.accept(FURBlockRegistry.GLOWSHROOM_BLOCK_STEM.get());

@@ -56,9 +56,12 @@ public class FURItemTagsProvider extends ItemTagsProvider {
 
         this.tag(Tags.Items.INGOTS).add(
         		FURItemRegistry.ECTOPLASM_INGOT.get(),
+        		FURItemRegistry.FUNERITE_INGOT.get(),
         		FURItemRegistry.MOLTEN_ALLOY.get());
 
-        this.tag(Tags.Items.STORAGE_BLOCKS).add(FURBlockRegistry.ECTOPLASM_BLOCK.get().asItem());
+        this.tag(Tags.Items.STORAGE_BLOCKS).add(
+        		FURBlockRegistry.ECTOPLASM_BLOCK.get().asItem(),
+        		FURBlockRegistry.FUNERITE_BLOCK.get().asItem());
 
         // Mushroom-cap decor/food blocks - flavor-wise all "small mushrooms" like vanilla's own.
         this.tag(Tags.Items.MUSHROOMS).add(

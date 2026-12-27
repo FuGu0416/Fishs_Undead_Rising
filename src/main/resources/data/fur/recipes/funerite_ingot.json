@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "fur:funerite_block"
+    }
+  ],
+  
+  "result": {
+    "item": "fur:funerite_ingot",
+    "count": 9
+  }
+}

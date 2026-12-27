@@ -1,23 +1,23 @@
 {
     "display": {
         "icon": {
-            "item": "fur:hatred_shard"
+            "item": "fur:funerite_shard"
         },
         "title": {
-            "translate": "advancements.fur.get_hatred_shard.title"
+            "translate": "advancements.fur.get_funerite_shard.title"
         },
         "description": {
-            "translate": "advancements.fur.get_hatred_shard.description"
+            "translate": "advancements.fur.get_funerite_shard.description"
         }
     },
     "parent": "fur:root",
     "criteria": {
-        "get_hatred_shard": {
+        "get_funerite_shard": {
             "trigger": "minecraft:inventory_changed",
             "conditions": {
                 "items": [
                     {
-                        "items": ["fur:hatred_shard"]
+                        "items": ["fur:funerite_shard"]
                     }
                 ]
             }

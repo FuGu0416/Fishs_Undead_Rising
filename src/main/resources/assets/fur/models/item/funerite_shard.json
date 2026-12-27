@@ -1,6 +1,6 @@
 {
     "parent": "minecraft:item/generated",
     "textures": {
-        "layer0": "fur:item/hatred_shard"
+        "layer0": "fur:item/funerite_shard"
     }
 }

@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:smelting",
+  "ingredient": {
+    "item": "fur:funerite_shard"
+  },
+  "result": "fur:funerite_ingot",
+  "experience": 0.7,
+  "cookingtime": 200
+}

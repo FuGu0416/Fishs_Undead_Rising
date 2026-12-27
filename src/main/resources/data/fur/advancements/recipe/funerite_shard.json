@@ -6,7 +6,9 @@
       "conditions": {
         "items": [
           {
-            "item": "fur:hatred_shard"
+            "items": [
+              "fur:funerite_shard"
+            ]
           }
         ]
       }
@@ -14,7 +16,9 @@
   },
   "rewards": {
     "recipes": [
-      "fur:kings_crown"
+      "fur:kings_crown",
+      "fur:funerite_ingot_from_smelting",
+      "fur:funerite_ingot_from_blasting"
     ]
   }
 }

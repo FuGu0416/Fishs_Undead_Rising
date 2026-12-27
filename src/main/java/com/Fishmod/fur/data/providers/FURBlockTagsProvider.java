@@ -45,19 +45,24 @@ public class FURBlockTagsProvider extends BlockTagsProvider {
     			.add(Blocks.CALCITE, Blocks.SMOOTH_BASALT, Blocks.DRIPSTONE_BLOCK, Blocks.CLAY);
     	this.tag(TOMB_LOOT_FLAVOR).add(Blocks.SUSPICIOUS_SAND, Blocks.DECORATED_POT);
 
-    	// These three all call requiresCorrectToolForDrops() at registration but were never added to
+    	// These all call requiresCorrectToolForDrops() at registration but were never added to
     	// any mineable/* tag - without it, no tool (not even Silk Touch) is ever "correct" for them,
     	// so they silently drop nothing when mined. Tagged here to match their closest vanilla
-    	// equivalent's tool requirement (all three are wood-pickaxe-tier, no needs_*_tool gate).
+    	// equivalent's tool requirement (wood-pickaxe-tier, except funerite_block which needs stone below).
     	this.tag(BlockTags.MINEABLE_WITH_PICKAXE).add(
+    			FURBlockRegistry.FUNERITE_BLOCK.get(),
     			FURBlockRegistry.SOUL_FURNACE.get(),
     			FURBlockRegistry.TOMBSTONE.get(),
     			FURBlockRegistry.INFESTED_SANDSTONE.get(),
     			FURBlockRegistry.INFESTED_RED_SANDSTONE.get());
 
+    	this.tag(BlockTags.NEEDS_STONE_TOOL).add(FURBlockRegistry.FUNERITE_BLOCK.get());
+
     	// Block-side counterpart of forge:storage_blocks (see FURItemTagsProvider for the item side) -
     	// ectoplasm_block is a standard 3x3 ectoplasm_ingot <-> block storage relationship.
-    	this.tag(Tags.Blocks.STORAGE_BLOCKS).add(FURBlockRegistry.ECTOPLASM_BLOCK.get());
+    	this.tag(Tags.Blocks.STORAGE_BLOCKS).add(
+    			FURBlockRegistry.ECTOPLASM_BLOCK.get(),
+    			FURBlockRegistry.FUNERITE_BLOCK.get());
 
     	// ── consolidated from formerly hand-authored data/minecraft/tags/blocks/*.json ──────────
     	this.tag(BlockTags.COMBINATION_STEP_SOUND_BLOCKS).add(

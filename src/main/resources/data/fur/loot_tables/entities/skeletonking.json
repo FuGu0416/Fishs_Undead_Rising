@@ -52,7 +52,7 @@
                 },
                 {
                     "type": "minecraft:item",
-                    "name": "fur:hatred_shard",
+                    "name": "fur:funerite_shard",
                     "weight": 15,
                     "functions": [
                         {
