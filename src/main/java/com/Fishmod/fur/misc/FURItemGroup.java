@@ -210,7 +210,7 @@ public class FURItemGroup {
             	
             	// Feast
             	output.accept(FURItemRegistry.BOABING.get());
-            	output.accept(FURItemRegistry.BONE_STEW.get());
+            	output.accept(FURItemRegistry.BONE_TROUT_STEW.get());
             	output.accept(FURItemRegistry.GHOST_JELLY.get());
             	output.accept(FURItemRegistry.GLOWSHROOM_STEW.get());
             	output.accept(FURItemRegistry.GREEN_BACON_AND_EGGS.get());
@@ -231,6 +231,7 @@ public class FURItemGroup {
             	output.accept(FURBlockRegistry.LUMINOUS_FILAMENT.get());
             	output.accept(FURBlockRegistry.ECTOPLASM_BLOCK.get());
             	output.accept(FURBlockRegistry.FUNERITE_BLOCK.get());
+            	output.accept(FURBlockRegistry.MOLTEN_ALLOY_BLOCK.get());
             	output.accept(FURBlockRegistry.DISEASED_HAY_BLOCK.get());
             	output.accept(FURBlockRegistry.SOUL_FURNACE.get());
             	output.accept(FURBlockRegistry.GLOWSHROOM_BLOCK_STEM.get());

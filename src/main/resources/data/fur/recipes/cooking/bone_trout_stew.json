@@ -2,7 +2,7 @@
     "type": "fur:cooking",
     "ingredients": [
 	    {
-			"tag": "forge:bones"
+			"item": "fur:bone_trout"
 	    },
 	    {
 			"item": "fur:bloodtooth_shroom"
@@ -10,7 +10,7 @@
     ],
   	"container": { "item": "minecraft:bowl" },
   	"result": {
-    	"item": "fur:bone_stew"
+    	"item": "fur:bone_trout_stew"
   	},
   	"experience": 0.35,
   	"time": 200

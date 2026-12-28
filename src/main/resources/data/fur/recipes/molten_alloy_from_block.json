@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "fur:molten_alloy_block"
+    }
+  ],
+  
+  "result": {
+    "item": "fur:molten_alloy",
+    "count": 9
+  }
+}

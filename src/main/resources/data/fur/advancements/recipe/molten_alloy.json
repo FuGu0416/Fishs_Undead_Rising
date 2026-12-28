@@ -14,6 +14,7 @@
   },
   "rewards": {
     "recipes": [
+      "fur:molten_alloy_block",
       "fur:molten_armor_boots",
       "fur:molten_armor_chestplate",
       "fur:molten_armor_helmet",

@@ -48,21 +48,25 @@ public class FURBlockTagsProvider extends BlockTagsProvider {
     	// These all call requiresCorrectToolForDrops() at registration but were never added to
     	// any mineable/* tag - without it, no tool (not even Silk Touch) is ever "correct" for them,
     	// so they silently drop nothing when mined. Tagged here to match their closest vanilla
-    	// equivalent's tool requirement (wood-pickaxe-tier, except funerite_block which needs stone below).
+    	// equivalent's tool requirement (wood-pickaxe-tier, except funerite_block and molten_alloy_block below).
     	this.tag(BlockTags.MINEABLE_WITH_PICKAXE).add(
     			FURBlockRegistry.FUNERITE_BLOCK.get(),
+    			FURBlockRegistry.MOLTEN_ALLOY_BLOCK.get(),
     			FURBlockRegistry.SOUL_FURNACE.get(),
     			FURBlockRegistry.TOMBSTONE.get(),
     			FURBlockRegistry.INFESTED_SANDSTONE.get(),
     			FURBlockRegistry.INFESTED_RED_SANDSTONE.get());
 
     	this.tag(BlockTags.NEEDS_STONE_TOOL).add(FURBlockRegistry.FUNERITE_BLOCK.get());
+    	this.tag(BlockTags.NEEDS_IRON_TOOL).add(FURBlockRegistry.MOLTEN_ALLOY_BLOCK.get());
+    	this.tag(BlockTags.BEACON_BASE_BLOCKS).add(FURBlockRegistry.MOLTEN_ALLOY_BLOCK.get());
 
     	// Block-side counterpart of forge:storage_blocks (see FURItemTagsProvider for the item side) -
     	// ectoplasm_block is a standard 3x3 ectoplasm_ingot <-> block storage relationship.
     	this.tag(Tags.Blocks.STORAGE_BLOCKS).add(
     			FURBlockRegistry.ECTOPLASM_BLOCK.get(),
-    			FURBlockRegistry.FUNERITE_BLOCK.get());
+    			FURBlockRegistry.FUNERITE_BLOCK.get(),
+    			FURBlockRegistry.MOLTEN_ALLOY_BLOCK.get());
 
     	// ── consolidated from formerly hand-authored data/minecraft/tags/blocks/*.json ──────────
     	this.tag(BlockTags.COMBINATION_STEP_SOUND_BLOCKS).add(
@@ -71,7 +75,9 @@ public class FURBlockTagsProvider extends BlockTagsProvider {
     	this.tag(BlockTags.DIRT).add(
     			FURBlockRegistry.LUMINOUS_MYCELIUM.get(),
     			FURBlockRegistry.MYCELIAL_MAT.get());
-    	this.tag(BlockTags.INFINIBURN_OVERWORLD).add(FURBlockRegistry.ECTOPLASM_BLOCK.get());
+    	this.tag(BlockTags.INFINIBURN_OVERWORLD).add(
+    			FURBlockRegistry.ECTOPLASM_BLOCK.get(),
+    			FURBlockRegistry.MOLTEN_ALLOY_BLOCK.get());
     	this.tag(BlockTags.MINEABLE_WITH_HOE).add(
     			FURBlockRegistry.MYCELIAL_MAT.get(),
     			FURBlockRegistry.MYCELIAL_VEIL.get());

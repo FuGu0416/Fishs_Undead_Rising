@@ -1,6 +1,6 @@
 {
     "parent": "item/generated",
     "textures": {
-        "layer0": "fur:item/bone_stew"
+        "layer0": "fur:item/bone_trout_stew"
     }
 }

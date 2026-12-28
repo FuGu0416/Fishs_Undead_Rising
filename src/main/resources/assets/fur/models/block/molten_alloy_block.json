@@ -1,0 +1,34 @@
+{
+    "parent": "minecraft:block/block",
+    "render_type": "cutout",
+    "textures": {
+        "particle": "fur:block/molten_alloy_block",
+        "texture": "fur:block/molten_alloy_block",
+        "texture_e": "fur:block/molten_alloy_block_e"
+    },
+    "elements": [
+        {   "from": [ 0, 0, 0 ],
+            "to": [ 16, 16, 16 ],
+            "faces": {
+                "down": { "texture": "#texture", "cullface": "down" },
+                "up": { "texture": "#texture", "cullface": "up" },
+                "north": { "texture": "#texture", "cullface": "north" },
+                "south": { "texture": "#texture", "cullface": "south" },
+                "west": { "texture": "#texture", "cullface": "west" },
+                "east": { "texture": "#texture", "cullface": "east" }
+            }
+        },
+        {   "from": [ -0.02, -0.02, -0.02 ],
+            "to": [ 16.02, 16.02, 16.02 ],
+            "forge_data": { "block_light": 15, "sky_light": 15, "ambient_occlusion": false },
+            "faces": {
+                "down": { "uv": [ 0, 0, 16, 16 ], "texture": "#texture_e", "cullface": "down" },
+                "up": { "uv": [ 0, 0, 16, 16 ], "texture": "#texture_e", "cullface": "up" },
+                "north": { "uv": [ 0, 0, 16, 16 ], "texture": "#texture_e", "cullface": "north" },
+                "south": { "uv": [ 0, 0, 16, 16 ], "texture": "#texture_e", "cullface": "south" },
+                "west": { "uv": [ 0, 0, 16, 16 ], "texture": "#texture_e", "cullface": "west" },
+                "east": { "uv": [ 0, 0, 16, 16 ], "texture": "#texture_e", "cullface": "east" }
+            }
+        }
+    ]
+}

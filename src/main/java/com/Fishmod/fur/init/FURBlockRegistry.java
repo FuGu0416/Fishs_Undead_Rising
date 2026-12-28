@@ -12,6 +12,7 @@ import com.Fishmod.fur.block.GlimmercapBlock;
 import com.Fishmod.fur.block.GlowingAirBlock;
 import com.Fishmod.fur.block.LuminousFilamentBlock;
 import com.Fishmod.fur.block.LuminousMyceliumBlock;
+import com.Fishmod.fur.block.MoltenAlloyBlock;
 import com.Fishmod.fur.block.MycelialMatBlock;
 import com.Fishmod.fur.block.MycelialTendrilsBlock;
 import com.Fishmod.fur.block.EmberwickFungusBlock;
@@ -68,6 +69,7 @@ public class FURBlockRegistry {
 	public static final RegistryObject<Block> INFESTED_SANDSTONE = registerBlocks("infested_sandstone", () -> new InfestedBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SAND).instrument(NoteBlockInstrument.BASEDRUM).requiresCorrectToolForDrops().strength(0.4F)));
 	public static final RegistryObject<Block> LUMINOUS_FILAMENT = registerBlocks("luminous_filament", () -> new LuminousFilamentBlock(BlockBehaviour.Properties.of().mapColor(MapColor.DIAMOND).noCollission().instabreak().sound(SoundType.VINE).noOcclusion().offsetType(BlockBehaviour.OffsetType.XZ).pushReaction(PushReaction.DESTROY).emissiveRendering((state, world, pos) -> true)));
 	public static final RegistryObject<Block> LUMINOUS_MYCELIUM = registerBlocks("luminous_mycelium", () -> new LuminousMyceliumBlock(BlockBehaviour.Properties.of().mapColor(MapColor.LAPIS).randomTicks().strength(0.6F).sound(SoundType.GRASS)));
+	public static final RegistryObject<Block> MOLTEN_ALLOY_BLOCK = registerBlocks("molten_alloy_block", () -> new MoltenAlloyBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).requiresCorrectToolForDrops().strength(5.0F, 6.0F).sound(SoundType.METAL).lightLevel(state -> 7)));
 	public static final RegistryObject<Block> MYCELIAL_MAT = registerBlocks("mycelial_mat", () -> new MycelialMatBlock(BlockBehaviour.Properties.of().mapColor(MapColor.LAPIS).strength(0.1F).sound(SoundType.MOSS).pushReaction(PushReaction.DESTROY)));
 	public static final RegistryObject<Block> MYCELIAL_TENDRILS = registerBlocks("mycelial_tendrils", () -> new MycelialTendrilsBlock(BlockBehaviour.Properties.of().mapColor(MapColor.LAPIS).replaceable().noCollission().noOcclusion().instabreak().sound(SoundType.NETHER_SPROUTS).offsetType(BlockBehaviour.OffsetType.XZ).ignitedByLava().pushReaction(PushReaction.DESTROY).lightLevel(state -> 3)));
 	public static final RegistryObject<Block> MYCELIAL_VEIL = registerBlocks("mycelial_veil", () -> new MycelialVeinBlock(BlockBehaviour.Properties.of().mapColor(MapColor.LAPIS).strength(0.1F).sound(SoundType.MOSS_CARPET).pushReaction(PushReaction.DESTROY)));
@@ -84,6 +86,8 @@ public class FURBlockRegistry {
         if (name.contains("scarecrowhead_")) {
         	FURItemRegistry.DEF_REG.register(name, () -> new ScarecrowHeadItem(blockObj.get(), new Item.Properties()));
         } else if (name.contains("salamander_egg")) {
+        	FURItemRegistry.DEF_REG.register(name, () -> new BlockItem(blockObj.get(), new Item.Properties().fireResistant()));
+        } else if (name.equals("molten_alloy_block")) {
         	FURItemRegistry.DEF_REG.register(name, () -> new BlockItem(blockObj.get(), new Item.Properties().fireResistant()));
         } else if (name.equals("dreamcatcher")) {
         	FURItemRegistry.DEF_REG.register(name, () -> new DreamcatcherItem(blockObj.get(), new Item.Properties()));
