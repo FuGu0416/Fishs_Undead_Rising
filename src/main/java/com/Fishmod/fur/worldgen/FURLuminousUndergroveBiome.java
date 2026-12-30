@@ -96,6 +96,9 @@ public class FURLuminousUndergroveBiome {
         // Walls: scattered Emberwick Fungus, glow-lichen style
         genBuilder.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, placedFeatures.getOrThrow(FURPlacedFeatures.EMBERWICK_WALL));
 
+        // Frogs: last, so the mycelial mat they stand on is already in place
+        genBuilder.addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, placedFeatures.getOrThrow(FURPlacedFeatures.UNDERGROVE_FROGS));
+
         // ── Visual effects ────────────────────────────────────────────────────
         BiomeSpecialEffects.Builder effectsBuilder = new BiomeSpecialEffects.Builder()
                 .fogColor(0x1A2B2B)

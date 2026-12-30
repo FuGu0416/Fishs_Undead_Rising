@@ -75,6 +75,9 @@ public class FURBlockTagsProvider extends BlockTagsProvider {
     	this.tag(BlockTags.DIRT).add(
     			FURBlockRegistry.LUMINOUS_MYCELIUM.get(),
     			FURBlockRegistry.MYCELIAL_MAT.get());
+    	this.tag(BlockTags.FROGS_SPAWNABLE_ON).add(
+    			FURBlockRegistry.LUMINOUS_MYCELIUM.get(),
+    			FURBlockRegistry.MYCELIAL_MAT.get());
     	this.tag(BlockTags.INFINIBURN_OVERWORLD).add(
     			FURBlockRegistry.ECTOPLASM_BLOCK.get(),
     			FURBlockRegistry.MOLTEN_ALLOY_BLOCK.get());

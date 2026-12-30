@@ -53,6 +53,7 @@ public class FURBiomeModifier {
 	public static final ResourceKey<BiomeModifier> ADD_BEELZEBUB = registerKey("add_beelzebub");
 	public static final ResourceKey<BiomeModifier> ADD_SHROOMLORD = registerKey("add_shroomlord");
 	public static final ResourceKey<BiomeModifier> ADD_LUMINOUS_BAT = registerKey("add_luminous_bat");
+	public static final ResourceKey<BiomeModifier> ADD_LUMINOUS_FROG = registerKey("add_luminous_frog");
 	public static final ResourceKey<BiomeModifier> ADD_LUMINOUS_GLOW_SQUID = registerKey("add_luminous_glow_squid");
 	public static final ResourceKey<BiomeModifier> ADD_OSVERMIS = registerKey("add_osvermis");
 	public static final ResourceKey<BiomeModifier> ADD_OSVERMIS_DESERT = registerKey("add_osvermis_desert");
@@ -124,6 +125,10 @@ public class FURBiomeModifier {
                 new MobSpawnSettings.SpawnerData(EntityType.BAT, 10, 8, 8));
         addSpawn(context, ADD_LUMINOUS_GLOW_SQUID, HolderSet.direct(biomes.getOrThrow(FURBiomesRegistry.LUMINOUS_UNDERGROVE)),
                 new MobSpawnSettings.SpawnerData(EntityType.GLOW_SQUID, 10, 4, 6));
+        // Undergrove-variant frogs, with the vanilla swamp's numbers. This only covers later respawns;
+        // new chunks get theirs from UndergroveFrogsFeature.
+        addSpawn(context, ADD_LUMINOUS_FROG, HolderSet.direct(biomes.getOrThrow(FURBiomesRegistry.LUMINOUS_UNDERGROVE)),
+                new MobSpawnSettings.SpawnerData(EntityType.FROG, 10, 2, 5));
         addSpawn(context, ADD_VOID_GLIDER, HolderSet.direct(biomes.getOrThrow(Biomes.THE_END), biomes.getOrThrow(Biomes.END_HIGHLANDS), biomes.getOrThrow(Biomes.END_MIDLANDS), biomes.getOrThrow(Biomes.END_BARRENS), biomes.getOrThrow(Biomes.SMALL_END_ISLANDS)),
                 new MobSpawnSettings.SpawnerData(FUREntityRegistry.VOID_GLIDER.get(), 1, 1, 1));
         addSpawn(context, ADD_FLAREFLY, HolderSet.direct(biomes.getOrThrow(Biomes.WARPED_FOREST)),

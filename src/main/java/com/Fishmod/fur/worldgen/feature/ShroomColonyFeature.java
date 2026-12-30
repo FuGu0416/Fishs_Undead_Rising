@@ -1,5 +1,10 @@
 package com.Fishmod.fur.worldgen.feature;
 
+import java.util.ArrayList;
+import java.util.List;
+
+import javax.annotation.Nullable;
+
 import com.Fishmod.fur.block.FURShroomBlock;
 import com.Fishmod.fur.block.GlimmercapBlock;
 import com.Fishmod.fur.init.FURBlockRegistry;
@@ -57,19 +62,48 @@ public class ShroomColonyFeature extends Feature<CountConfiguration> {
             }
         }
 
-        // A little veil carpet between the colonies.
-        for (int i = 0; i < colonies * 3; i++) {
-            BlockPos pos = origin.offset(random.nextInt(9) - 4, 0, random.nextInt(9) - 4);
-            BlockState veil = FURBlockRegistry.MYCELIAL_VEIL.get().defaultBlockState();
-            for (int dy = 2; dy >= -2; dy--) {
-                // Only on the mat itself: a carpet otherwise also "survives" on another carpet or a shroom and floats.
-                if (level.isEmptyBlock(pos.above(dy)) && level.getBlockState(pos.above(dy - 1)).is(FURBlockRegistry.MYCELIAL_MAT.get())) {
-                    level.setBlock(pos.above(dy), veil, Block.UPDATE_CLIENTS);
-                    break;
+        placeVeilThreads(level, random, origin, colonies / 2);
+        return placed;
+    }
+
+    /**
+     * Winding threads of veil carpet that branch off one another, so that a ripple can travel all through them.
+     * Every step moves to one of the 8 neighbouring columns and at most one block up or down.
+     */
+    private static void placeVeilThreads(WorldGenLevel level, RandomSource random, BlockPos origin, int threads) {
+        List<BlockPos> tiles = new ArrayList<>();
+        for (int thread = 0; thread < threads; thread++) {
+            BlockPos pos = tiles.isEmpty() ? origin : tiles.get(random.nextInt(tiles.size()));
+            float angle = random.nextFloat() * Mth.TWO_PI;
+            int length = 7 + random.nextInt(4);
+            for (int step = 0; step < length; step++) {
+                angle += (random.nextFloat() - 0.5F) * 1.2F;
+                BlockPos next = null;
+                // Something in the way: keep turning until there is a free spot.
+                for (int turn = 0; turn < 8 && next == null; turn++) {
+                    next = findVeilSpot(level, pos.offset(Math.round(Mth.cos(angle)), 0, Math.round(Mth.sin(angle))));
+                    if (next == null) angle += Mth.HALF_PI * 0.5F;
                 }
+                // Features may only write to the chunks next to their own.
+                if (next == null || Math.abs(next.getX() - origin.getX()) > 14 || Math.abs(next.getZ() - origin.getZ()) > 14) break;
+
+                level.setBlock(next, FURBlockRegistry.MYCELIAL_VEIL.get().defaultBlockState(), Block.UPDATE_CLIENTS);
+                tiles.add(next);
+                pos = next;
             }
         }
-        return placed;
+    }
+
+    /** Only on the mat itself: a carpet otherwise also "survives" on another carpet or a shroom and floats. */
+    @Nullable
+    private static BlockPos findVeilSpot(WorldGenLevel level, BlockPos column) {
+        for (int dy = 1; dy >= -1; dy--) {
+            BlockPos pos = column.above(dy);
+            if (level.isEmptyBlock(pos) && level.getBlockState(pos.below()).is(FURBlockRegistry.MYCELIAL_MAT.get())) {
+                return pos;
+            }
+        }
+        return null;
     }
 
     private static boolean placeOnFloor(WorldGenLevel level, RandomSource random, BlockPos column, Species species) {

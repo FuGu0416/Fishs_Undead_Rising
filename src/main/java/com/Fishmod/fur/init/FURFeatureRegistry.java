@@ -12,6 +12,7 @@ import com.Fishmod.fur.worldgen.feature.LuminousClusterConfiguration;
 import com.Fishmod.fur.worldgen.feature.LuminousClusterFeature;
 import com.Fishmod.fur.worldgen.feature.MycelialMatPatchFeature;
 import com.Fishmod.fur.worldgen.feature.SmallPoolFeature;
+import com.Fishmod.fur.worldgen.feature.UndergroveFrogsFeature;
 import com.Fishmod.fur.worldgen.feature.ShroomColonyFeature;
 
 import net.minecraft.world.level.levelgen.feature.Feature;
@@ -55,6 +56,9 @@ public class FURFeatureRegistry {
 
 	public static final RegistryObject<Feature<NoneFeatureConfiguration>> GROTTO_RIVER = DEF_REG.register("grotto_river",
 			() -> new GrottoRiverFeature(NoneFeatureConfiguration.CODEC));
+
+	public static final RegistryObject<Feature<NoneFeatureConfiguration>> UNDERGROVE_FROGS = DEF_REG.register("undergrove_frogs",
+			() -> new UndergroveFrogsFeature(NoneFeatureConfiguration.CODEC));
 
 	// Carrion Hollow — places a vanilla nether-fossil bone pile without the sea-level
 	// restriction baked into the real minecraft:nether_fossil structure.

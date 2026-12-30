@@ -91,6 +91,10 @@ public class FURConfiguredFeatures {
     public static final ResourceKey<ConfiguredFeature<?, ?>> UNDERGROVE_SURFACE_HINT =
             key("undergrove_surface_hint");
 
+    /** Initial frog population for new Luminous Undergrove chunks */
+    public static final ResourceKey<ConfiguredFeature<?, ?>> UNDERGROVE_FROGS =
+            key("undergrove_frogs");
+
     /** Mycelial Mat ceiling patch — places mat on cave ceilings (no inner vegetation) */
     public static final ResourceKey<ConfiguredFeature<?, ?>> MYCELIAL_MAT_CEILING_PATCH =
             key("mycelial_mat_ceiling_patch");
@@ -150,6 +154,8 @@ public class FURConfiguredFeatures {
                                         .add(FURBlockRegistry.MYCELIAL_TENDRILS.get().defaultBlockState().setValue(MycelialTendrilsBlock.VARIANT, 1), 1)
                                         .build()))));
 
+        context.register(UNDERGROVE_FROGS, new ConfiguredFeature<>(
+                FURFeatureRegistry.UNDERGROVE_FROGS.get(), NoneFeatureConfiguration.INSTANCE));
         context.register(EMBERWICK_WALL, new ConfiguredFeature<>(
                 FURFeatureRegistry.EMBERWICK_WALL.get(), NoneFeatureConfiguration.INSTANCE));
 

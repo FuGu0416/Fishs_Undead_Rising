@@ -5,6 +5,7 @@ import javax.annotation.Nullable;
 import com.Fishmod.fur.config.FURConfig;
 import com.Fishmod.fur.entities.ai.FURMeleeAttackGoal;
 import com.Fishmod.fur.entities.ai.FURRangeAttackGoal;
+import com.Fishmod.fur.entities.ai.TrackVeilRippleGoal;
 import com.Fishmod.fur.entities.projectiles.SludgeJetEntity;
 import com.Fishmod.fur.init.FURBiomesRegistry;
 import com.Fishmod.fur.init.FUREntityRegistry;
@@ -82,6 +83,7 @@ public class ShroomLordEntity extends Monster implements GeoEntity {
     private static final int SLAM_HIT     = 37;
     private static final int RANGE_WINDUP = 13;   // jaw opens at ~0.67 s
     private static final float SLAM_CHANCE = 0.35F;
+    private static final double SPOT_RANGE = 8.0D;
 
     public ShroomLordEntity(EntityType<? extends ShroomLordEntity> type, Level level) {
         super(type, level);
@@ -96,11 +98,12 @@ public class ShroomLordEntity extends Monster implements GeoEntity {
         this.goalSelector.addGoal(4, new AttackGoal(this));
         if (!FURConfig.SunScreen_Mode.get())
             this.goalSelector.addGoal(5, new FleeSunGoal(this, 1.0D));
+        this.goalSelector.addGoal(5, new TrackVeilRippleGoal(this, 1.0D));
         this.goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 1.0D));
         this.goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0F));
         this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
-        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+        this.targetSelector.addGoal(2, new SpotPlayerGoal(this));
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -231,6 +234,17 @@ public class ShroomLordEntity extends Monster implements GeoEntity {
     // -------------------------------------------------------------------------
     // Goals
     // -------------------------------------------------------------------------
+
+    /**
+     * Short-sighted: only notices players within {@link #SPOT_RANGE}, less than a veil ripple travels, so what
+     * gives a player away is mostly their steps. Once it has a target it still chases it over its full follow range.
+     */
+    static class SpotPlayerGoal extends NearestAttackableTargetGoal<Player> {
+        public SpotPlayerGoal(ShroomLordEntity mob) {
+            super(mob, Player.class, true);
+            this.targetConditions.range(SPOT_RANGE);
+        }
+    }
 
     /**
      * Two melee attacks. Usually a bite on the current target; sometimes a two-armed slam that

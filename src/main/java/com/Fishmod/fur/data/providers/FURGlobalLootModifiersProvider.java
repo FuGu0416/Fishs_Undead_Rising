@@ -3,12 +3,18 @@ package com.Fishmod.fur.data.providers;
 import com.Fishmod.fur.mod_LavaCow;
 import com.Fishmod.fur.events.loot.AddItemModifier;
 import com.Fishmod.fur.events.loot.SmeltLootModifier;
+import com.Fishmod.fur.init.FURBlockRegistry;
+import com.Fishmod.fur.init.FURFrogVariantRegistry;
 import com.Fishmod.fur.init.FURItemRegistry;
 
+import net.minecraft.advancements.critereon.DamageSourcePredicate;
 import net.minecraft.advancements.critereon.EntityPredicate;
+import net.minecraft.advancements.critereon.EntitySubPredicate;
 import net.minecraft.advancements.critereon.ItemPredicate;
 import net.minecraft.data.PackOutput;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.storage.loot.LootContext;
+import net.minecraft.world.level.storage.loot.predicates.DamageSourceCondition;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import net.minecraft.world.level.storage.loot.predicates.LootItemEntityPropertyCondition;
 import net.minecraft.world.level.storage.loot.predicates.LootItemKilledByPlayerCondition;
@@ -36,5 +42,13 @@ public class FURGlobalLootModifiersProvider extends GlobalLootModifierProvider {
         		LootItemEntityPropertyCondition.hasProperties(LootContext.EntityTarget.THIS,
         				EntityPredicate.Builder.entity().of(FUREntityTypeTagsProvider.DROPS_ILLAGER_NOSE)).build()
                 }, FURItemRegistry.ILLAGER_NOSE.get(), 1));
+        // Same condition vanilla's magma cube table uses for its three froglights, for our own variant.
+        add("undergrove_froglight", new AddItemModifier(new LootItemCondition[] {
+        		LootItemEntityPropertyCondition.hasProperties(LootContext.EntityTarget.THIS,
+        				EntityPredicate.Builder.entity().of(EntityType.MAGMA_CUBE)).build(),
+        		DamageSourceCondition.hasDamageSource(DamageSourcePredicate.Builder.damageType().source(
+        				EntityPredicate.Builder.entity().of(EntityType.FROG)
+        						.subPredicate(EntitySubPredicate.variant(FURFrogVariantRegistry.UNDERGROVE.get())))).build()
+                }, FURBlockRegistry.UNDERGROVE_FROGLIGHT.get().asItem(), 1));
     }
 }

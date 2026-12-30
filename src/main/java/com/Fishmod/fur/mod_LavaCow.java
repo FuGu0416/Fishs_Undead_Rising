@@ -14,6 +14,7 @@ import com.Fishmod.fur.init.FUREffectRegistry;
 import com.Fishmod.fur.init.FUREnchantmentRegistry;
 import com.Fishmod.fur.init.FUREntityRegistry;
 import com.Fishmod.fur.init.FURFeatureRegistry;
+import com.Fishmod.fur.init.FURFrogVariantRegistry;
 import com.Fishmod.fur.init.FURItemRegistry;
 import com.Fishmod.fur.init.FURMenuTypesRegistry;
 import com.Fishmod.fur.init.FURParticleRegistry;
@@ -70,6 +71,7 @@ public class mod_LavaCow {
         MinecraftForge.EVENT_BUS.register(new FURServerEvents());
         ModLoadingContext.get().registerConfig(Type.COMMON, FURConfig.SPEC, "fur.common.toml");
         FUREntityRegistry.DEF_REG.register(eventBus);
+        FURFrogVariantRegistry.DEF_REG.register(eventBus);
         FURItemGroup.DEF_REG.register(eventBus);
         FURBlockRegistry.DEF_REG.register(eventBus);
         FURBlockEntityRegistry.DEF_REG.register(eventBus);

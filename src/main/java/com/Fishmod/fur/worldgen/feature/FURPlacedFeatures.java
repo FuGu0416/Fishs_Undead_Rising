@@ -47,6 +47,8 @@ public class FURPlacedFeatures {
             key("large_glow_shroom");
     public static final ResourceKey<PlacedFeature> GIANT_GLIMMERCAP =
             key("giant_glimmercap");
+    public static final ResourceKey<PlacedFeature> UNDERGROVE_FROGS =
+            key("undergrove_frogs");
     public static final ResourceKey<PlacedFeature> UNDERGROVE_SURFACE_HINT =
             key("undergrove_surface_hint");
     public static final ResourceKey<PlacedFeature> EMBERWICK_WALL =
@@ -285,6 +287,13 @@ public class FURPlacedFeatures {
         // space between clusters is intentional. Floor vegetation is no longer a
         // standalone placed feature — it now grows as a clump around each giant mushroom
         // (see LARGE_GLOW_SHROOM / GIANT_GLIMMERCAP above, which place the cluster features).
+
+        // ── World: Undergrove frogs ───────────────────────────────────────────
+        // 2 attempts per chunk; only a few percent of them land on a cave floor inside the biome.
+        context.register(UNDERGROVE_FROGS,
+                new PlacedFeature(
+                        features.getOrThrow(FURConfiguredFeatures.UNDERGROVE_FROGS),
+                        onCaveFloor(List.of(CountPlacement.of(2)))));
 
         // ── World: Undergrove surface hint patch ──────────────────────────────
         // 2% chance per chunk (RarityFilter 1-in-50 - 10% of the original 1-in-5/20%) to stamp the

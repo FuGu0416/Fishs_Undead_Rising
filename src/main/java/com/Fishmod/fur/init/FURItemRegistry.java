@@ -312,5 +312,7 @@ public class FURItemRegistry {
         ComposterBlock.COMPOSTABLES.put(FURBlockRegistry.EMBERWICK_FUNGUS.get().asItem(), 0.65F);
         ComposterBlock.COMPOSTABLES.put(FURBlockRegistry.LUMINOUS_FILAMENT.get().asItem(), 0.50F);
         ComposterBlock.COMPOSTABLES.put(FURBlockRegistry.GLIMMERCAP.get().asItem(), 0.65F);
+        ComposterBlock.COMPOSTABLES.put(FURBlockRegistry.GLIMMERCAP_BLOCK_STEM.get().asItem(), 0.65F);
+        ComposterBlock.COMPOSTABLES.put(FURBlockRegistry.GLIMMERCAP_BLOCK_CAP.get().asItem(), 0.85F);
     }
 }

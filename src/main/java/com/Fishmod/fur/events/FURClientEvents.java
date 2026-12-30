@@ -2,13 +2,19 @@ package com.Fishmod.fur.events;
 
 import com.Fishmod.fur.mod_LavaCow;
 import com.Fishmod.fur.block.blockentity.container.SoulFurnaceScreen;
+import com.Fishmod.fur.client.layer.UndergroveFrogGlowLayer;
 import com.Fishmod.fur.init.FURItemRegistry;
 import com.Fishmod.fur.init.FURMenuTypesRegistry;
 import com.Fishmod.fur.item.SporecallerItem;
 
 import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.client.model.FrogModel;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.frog.Frog;
 import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.RegisterColorHandlersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -41,5 +47,13 @@ public class FURClientEvents {
             (stack, tintIndex) -> tintIndex == 1 ? SporecallerItem.getOverlayColor(stack) : 0xFFFFFFFF,
             FURItemRegistry.SPORECALLER.get()
         );
+    }
+
+    @SubscribeEvent
+    public static void addVanillaRendererLayers(EntityRenderersEvent.AddLayers event) {
+        LivingEntityRenderer<Frog, FrogModel<Frog>> frogRenderer = event.getRenderer(EntityType.FROG);
+        if (frogRenderer != null) {
+            frogRenderer.addLayer(new UndergroveFrogGlowLayer(frogRenderer));
+        }
     }
 }

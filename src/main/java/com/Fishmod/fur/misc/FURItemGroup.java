@@ -238,6 +238,7 @@ public class FURItemGroup {
             	output.accept(FURBlockRegistry.GLOWSHROOM_BLOCK_CAP.get());
             	output.accept(FURBlockRegistry.GLIMMERCAP_BLOCK_STEM.get());
             	output.accept(FURBlockRegistry.GLIMMERCAP_BLOCK_CAP.get());
+            	output.accept(FURBlockRegistry.UNDERGROVE_FROGLIGHT.get());
             	output.accept(FURBlockRegistry.LUMINOUS_MYCELIUM.get());
             	output.accept(FURBlockRegistry.MYCELIAL_MAT.get());
             	output.accept(FURBlockRegistry.MYCELIAL_VEIL.get());

@@ -16,6 +16,7 @@ import com.Fishmod.fur.entities.ParasiteEntity;
 import com.Fishmod.fur.entities.ShroomLordEntity;
 import com.Fishmod.fur.entities.SkeletonKingEntity;
 import com.Fishmod.fur.entities.UndertakerEntity;
+import com.Fishmod.fur.data.providers.FURBiomeTagsProvider;
 import com.Fishmod.fur.entities.WendigoEntity;
 import com.Fishmod.fur.entities.aquatic.LampreyEntity;
 import com.Fishmod.fur.entities.aquatic.PiranhaEntity;
@@ -64,6 +65,7 @@ import com.Fishmod.fur.entities.tameable.unburied.MummyEntity;
 import com.Fishmod.fur.entities.tameable.unburied.MycosisEntity;
 import com.Fishmod.fur.entities.tameable.unburied.UnburiedEntity;
 
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.SpawnPlacements;
@@ -171,6 +173,9 @@ public class FUREntityRegistry {
         event.register(FOGLET.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING, FogletEntity::checkFogletSpawnRules, SpawnPlacementRegisterEvent.Operation.AND);
         event.register(FORSAKEN.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Monster::checkMonsterSpawnRules, SpawnPlacementRegisterEvent.Operation.AND);
         event.register(FRIGID.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING, FrigidEntity::checkFrigidSpawnRules, SpawnPlacementRegisterEvent.Operation.AND);
+        // Vanilla frogs need light above 8, which the Luminous Undergrove only has right beside its mushrooms.
+        event.register(EntityType.FROG, (type, level, reason, pos, random) -> level.getBiome(pos).is(FURBiomeTagsProvider.SPAWNS_UNDERGROVE_VARIANT_FROGS)
+        		&& level.getBlockState(pos.below()).is(BlockTags.FROGS_SPAWNABLE_ON), SpawnPlacementRegisterEvent.Operation.OR);
         event.register(GHOUL.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING, GhoulEntity::checkGhoulSpawnRules, SpawnPlacementRegisterEvent.Operation.AND);
         event.register(GRAVEROBBER.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Monster::checkMonsterSpawnRules, SpawnPlacementRegisterEvent.Operation.AND);
         event.register(IMP.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING, ImpEntity::checkImpSpawnRules, SpawnPlacementRegisterEvent.Operation.AND);
