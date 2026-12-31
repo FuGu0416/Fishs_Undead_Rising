@@ -25,6 +25,9 @@ import javax.annotation.Nullable;
 public class RavenRenderer extends GeoEntityRenderer<RavenEntity> {
     private static final String BEAK_BONE = "beak1";
 
+    /** raven_baby.geo.json is built at adult size, because the shared animations move bones by adult distances. */
+    private static final float BABY_SCALE = 0.55F;
+
     private static final float BEAK_ITEM_SCALE = 0.8F;
     private static final float BEAK_ITEM_ROT_X = -90.0F;
     private static final float BEAK_ITEM_ROT_Y = 0.0F;
@@ -75,6 +78,14 @@ public class RavenRenderer extends GeoEntityRenderer<RavenEntity> {
                         partialTick, packedLight, packedOverlay, red, green, blue, alpha);
 
         this.mainHandItem = animatable.getMainHandItem();
+    }
+
+    @Override
+    protected void applyRotations(RavenEntity animatable, PoseStack poseStack, float ageInTicks, float rotationYaw, float partialTick) {
+        super.applyRotations(animatable, poseStack, ageInTicks, rotationYaw, partialTick);
+        if (animatable.isBaby()) {
+            poseStack.scale(BABY_SCALE, BABY_SCALE, BABY_SCALE);
+        }
     }
 
     @Override

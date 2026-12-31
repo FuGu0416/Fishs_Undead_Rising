@@ -6,7 +6,7 @@
       "conditions": {
         "items": [
           {
-            "items": ["fur:poison_spore"]
+            "items": ["fur:giant_cordyceps"]
           }
         ]
       }
@@ -14,7 +14,6 @@
   },
   "rewards": {
     "recipes": [
-      "fur:arrowofpoison",
       "fur:virulent_shovel_smithing"
     ]
   }

@@ -50,24 +50,6 @@
             ]
         },
         {
-            "name": "fur:osvermis_poison_spore",
-            "rolls": 1,
-            "conditions": [
-                {
-                    "condition": "minecraft:random_chance_with_looting",
-                    "chance": 0.05,
-                    "looting_multiplier": 0.02
-                }
-            ],
-            "entries": [
-                {
-                    "type": "minecraft:item",
-                    "name": "fur:poison_spore",
-                    "weight": 1
-                }
-            ]
-        },
-        {
             "name": "fur:osvermis_acidic_heart",
             "rolls": 1,
             "conditions": [

@@ -11,6 +11,7 @@ import com.Fishmod.fur.entities.tameable.FURTameableEntity;
 import com.Fishmod.fur.init.FURBiomesRegistry;
 import com.Fishmod.fur.init.FURBlockRegistry;
 import com.Fishmod.fur.init.FUREffectRegistry;
+import com.Fishmod.fur.init.FURItemRegistry;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -49,6 +50,7 @@ import net.minecraft.world.level.ServerLevelAccessor;
 public class MycosisEntity extends UnburiedEntity {
 	private static final Vector3f[] SPORE_COLOR = {new Vector3f(0.83F, 0.73F, 0.5F), new Vector3f(0.0F, 0.98F, 0.93F)};
 	private static final EntityDataAccessor<Boolean> SHEARED = SynchedEntityData.defineId(MycosisEntity.class, EntityDataSerializers.BOOLEAN);
+	private static final float GIANT_CORDYCEPS_SHEAR_CHANCE = 0.05F;
 
     public MycosisEntity(EntityType<? extends MycosisEntity> entityType, Level worldIn) {
         super(entityType, worldIn);
@@ -207,6 +209,10 @@ if (this.tickCount % 10 == 0 && this.level().isClientSide) {
     				case 1:
     				default:
     					this.spawnAtLocation(new ItemStack(FURBlockRegistry.CORDY_SHROOM.get(), 2), 0.0F);
+    					// Not from player summons: a Virulent Shovel could be used to farm it.
+    					if (this.shouldDropLoot() && this.random.nextFloat() < GIANT_CORDYCEPS_SHEAR_CHANCE) {
+    						this.spawnAtLocation(new ItemStack(FURItemRegistry.GIANT_CORDYCEPS.get()), 0.0F);
+    					}
     					break;
     			}
 

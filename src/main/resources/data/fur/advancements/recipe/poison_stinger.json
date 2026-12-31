@@ -14,7 +14,9 @@
   },
   "rewards": {
     "recipes": [
-      "fur:vespa_dagger"
+      "fur:arrowofpoison",
+      "fur:vespa_dagger",
+      "fur:vespa_shield"
     ]
   }
 }

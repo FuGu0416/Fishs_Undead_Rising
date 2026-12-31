@@ -7,7 +7,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-import com.Fishmod.fur.mod_LavaCow;
 import com.Fishmod.fur.config.FURConfig;
 import com.Fishmod.fur.core.SpawnUtil;
 import com.Fishmod.fur.core.VespaInfestation;
@@ -130,8 +129,6 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.LogicalSide;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.MissingMappingsEvent;
 
 @EventBusSubscriber
 public class FURServerEvents {
@@ -809,13 +806,6 @@ public class FURServerEvents {
     	            0.05f
     	        ));    		
 
-    		rareTrades.add((trader, rand) -> new MerchantOffer(
-    	            new ItemStack(Items.EMERALD, 24),
-    	            new ItemStack(FURItemRegistry.POISON_SPORE.get(), 1),
-    	            4, 
-    	            15, 
-    	            0.05f
-    	        ));
     		rareTrades.add((trader, rand) -> new MerchantOffer(
     	            new ItemStack(Items.EMERALD, 30),
     	            new ItemStack(FURItemRegistry.UNDYING_HEART.get(), 1),
@@ -1574,17 +1564,5 @@ public class FURServerEvents {
     		minion.level().broadcastEntityEvent(minion, (byte)11);
     		minion.discard();
     	}
-    }
-
-    /**
-     * Keeps items from older saves when their registry id has been renamed.
-     */
-    @SubscribeEvent
-    public void onMissingMappings(MissingMappingsEvent event) {
-    	event.getMappings(ForgeRegistries.Keys.ITEMS, mod_LavaCow.MODID).forEach(mapping -> {
-    		if (mapping.getKey().getPath().equals("bone_stew")) {
-    			mapping.remap(FURItemRegistry.BONE_TROUT_STEW.get());
-    		}
-    	});
     }
 }

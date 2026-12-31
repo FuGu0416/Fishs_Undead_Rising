@@ -17,6 +17,7 @@ import com.Fishmod.fur.init.FUREntityRegistry;
 import com.Fishmod.fur.init.FURItemRegistry;
 import com.Fishmod.fur.init.FURSoundRegistry;
 import com.Fishmod.fur.item.BeastcallHornItem;
+import com.Fishmod.fur.item.RavenEggItem;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -57,6 +58,7 @@ import net.minecraft.world.entity.ai.control.FlyingMoveControl;
 import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.FollowMobGoal;
+import net.minecraft.world.entity.ai.goal.BreedGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
@@ -69,6 +71,7 @@ import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.FlyingAnimal;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -106,6 +109,8 @@ public class RavenEntity extends FURTameableEntity implements FlyingAnimal, GeoE
     private static final RawAnimation FLY    = RawAnimation.begin().thenLoop("raven.model.fly");
     private static final RawAnimation FLY_RIDING = RawAnimation.begin().thenLoop("raven.model.fly_riding");
     private static final RawAnimation SIT    = RawAnimation.begin().thenLoop("raven.model.sit");
+    /** Sinks less than {@link #SIT}, to match the chick's shorter legs. */
+    private static final RawAnimation SIT_BABY = RawAnimation.begin().thenLoop("raven.model.sit_baby");
     private static final RawAnimation JUKE   = RawAnimation.begin().thenLoop("raven.model.juke");
     private static final RawAnimation ATTACK = RawAnimation.begin().thenPlay("raven.model.attack_blend");
     private static final RawAnimation CAW    = RawAnimation.begin().thenPlay("raven.model.caw_blend");
@@ -147,6 +152,7 @@ public class RavenEntity extends FURTameableEntity implements FlyingAnimal, GeoE
         this.goalSelector.addGoal(1, new FloatGoal(this));
         this.goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.25D, true));
         this.goalSelector.addGoal(2, new LookAtPlayerGoal(this, Player.class, 8.0F));
+        this.goalSelector.addGoal(3, new BreedGoal(this, 1.0D));
         this.goalSelector.addGoal(5, new RavenEntity.RaidFarmGoal(this));
         this.goalSelector.addGoal(8, new FollowMobGoal(this, 1.0D, 3.0F, 7.0F));
         this.applyEntityAI();
@@ -301,7 +307,7 @@ public class RavenEntity extends FURTameableEntity implements FlyingAnimal, GeoE
 
     @Override
     public boolean canPickUpLoot() {
-        return super.canPickUpLoot() && this.getMainHandItem().isEmpty() && !this.isDancing();
+        return super.canPickUpLoot() && !this.isBaby() && this.getMainHandItem().isEmpty() && !this.isDancing();
     }
 
     @Override
@@ -323,7 +329,7 @@ public class RavenEntity extends FURTameableEntity implements FlyingAnimal, GeoE
                 }
             }
 
-            if (!this.isInSittingPose() && !this.isPassenger() && this.getMainHandItem().isEmpty()
+            if (!this.isBaby() && !this.isInSittingPose() && !this.isPassenger() && this.getMainHandItem().isEmpty()
                     && this.tickCount % 200 == 0 && this.getRandom().nextFloat() < 0.02f) {
                 ItemStack gift = this.rollGift();
                 if (!gift.isEmpty()) {
@@ -558,13 +564,64 @@ public class RavenEntity extends FURTameableEntity implements FlyingAnimal, GeoE
     }
 
     @Override
-    public boolean canMate(Animal animal) {
-        return false;
+    public boolean canAttack(LivingEntity target) {
+        return !this.isBaby() && super.canAttack(target);
+    }
+
+    /** Spectral ravens (skin 2) are undead: they only come from feeding Ghost Jelly to a living one. */
+    @Override
+    public boolean canFallInLove() {
+        return this.isTame() && this.getSkin() != 2 && super.canFallInLove();
     }
 
     @Override
+    public boolean canMate(Animal animal) {
+        return animal != this && animal instanceof RavenEntity mate
+                && this.canBreedNow() && mate.canBreedNow();
+    }
+
+    private boolean canBreedNow() {
+        return this.isTame() && this.getSkin() != 2 && !this.isInSittingPose() && !this.isPassenger() && this.isInLove();
+    }
+
+    /** Ravens lay an egg instead of giving birth; the chick comes from {@link RavenEggItem}. */
+    @Override
+    public void spawnChildFromBreeding(ServerLevel level, Animal mate) {
+        ItemEntity egg = new ItemEntity(level, this.getX(), this.getY(), this.getZ(), RavenEggItem.withSkin(this.inheritedSkin(mate)));
+        egg.setDefaultPickUpDelay();
+        this.finalizeSpawnChildFromBreeding(level, mate, null);
+        this.playSound(SoundEvents.CHICKEN_EGG, 1.0F, (this.random.nextFloat() - this.random.nextFloat()) * 0.2F + 1.0F);
+        level.addFreshEntity(egg);
+    }
+
+    /** Only reached by using a spawn egg on a raven, see {@link #spawnChildFromBreeding}. */
+    @Nullable
+    @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob mate) {
-        return null;
+        RavenEntity chick = createChick(level, this.inheritedSkin(mate));
+        if (chick != null) {
+            chick.inheritOwner(this.getOwnerUUID());
+        }
+        return chick;
+    }
+
+    /** The skin of either parent, never the spectral one. */
+    private int inheritedSkin(AgeableMob mate) {
+        int skin = this.random.nextBoolean() && mate instanceof RavenEntity raven ? raven.getSkin() : this.getSkin();
+        return skin == 2 ? 0 : skin;
+    }
+
+    /** A chick that isn't in the world yet. */
+    @Nullable
+    public static RavenEntity createChick(ServerLevel level, int skin) {
+        RavenEntity chick = FUREntityRegistry.RAVEN.get().create(level);
+        if (chick != null) {
+            chick.getAttribute(Attributes.MAX_HEALTH).setBaseValue(FURConfig.Raven_Health.get());
+            chick.setHealth(chick.getMaxHealth());
+            chick.setSkin(skin);
+            chick.setBaby(true);
+        }
+        return chick;
     }
 
     @Override
@@ -751,7 +808,7 @@ public class RavenEntity extends FURTameableEntity implements FlyingAnimal, GeoE
         if (this.isDancing()) {
             state.getController().setAnimation(JUKE);
         } else if (this.isInSittingPose()) {
-            state.getController().setAnimation(SIT);
+            state.getController().setAnimation(this.isBaby() ? SIT_BABY : SIT);
         } else if (this.isFlying()) {
             // isFlying() is only true while a passenger when the ridden player is falling
             // (see isFlying()), so use the riding flap variant in that case.

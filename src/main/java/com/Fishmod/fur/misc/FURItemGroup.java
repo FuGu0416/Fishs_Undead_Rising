@@ -49,7 +49,7 @@ public class FURItemGroup {
             	output.accept(FURItemRegistry.DISEASED_WHEAT.get());
             	output.accept(FURItemRegistry.FEATHER_BLACK.get());
             	output.accept(FURItemRegistry.HYPHAE.get());
-            	output.accept(FURItemRegistry.POISON_SPORE.get());
+            	output.accept(FURItemRegistry.GIANT_CORDYCEPS.get());
             	output.accept(FURItemRegistry.SPORE_GEL.get());
             	output.accept(FURItemRegistry.GHOUL_CLAW.get());
             	output.accept(FURItemRegistry.PIGBOARHIDE.get());
@@ -65,6 +65,7 @@ public class FURItemGroup {
             	output.accept(FURItemRegistry.USHABTI.get());
             	output.accept(FURBlockRegistry.ENIGMOTH_EGG.get());
             	output.accept(FURItemRegistry.MIMIC_EGG.get());
+            	output.accept(FURItemRegistry.RAVEN_EGG.get());
             	output.accept(FURItemRegistry.HOLY_WATER.get());
             	output.accept(FURItemRegistry.SHRIEK_CORD.get());
 

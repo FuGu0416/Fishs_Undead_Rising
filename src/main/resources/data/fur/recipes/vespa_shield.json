@@ -1,16 +1,16 @@
 {
     "type": "minecraft:crafting_shaped",
     "pattern": [
-        "CWC",
-        "CWC",
-        " C "
+        "X#X",
+        "X#X",
+        "X#X"
     ],
     "key": {
-        "C": {
-            "item": "fur:vespa_carapace"
+        "#": {
+            "item": "fur:poison_stinger"
         },
-        "W": {
-            "tag": "minecraft:planks"
+        "X": {
+            "item": "fur:vespa_carapace"
         }
     },
     "result": {

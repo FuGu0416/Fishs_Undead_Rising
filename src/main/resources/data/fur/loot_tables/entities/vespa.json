@@ -5,18 +5,8 @@
             "rolls":1,
             "entries":[
                 {
-                    "type":"item",
-                    "name":"fur:poison_stinger",
-                    "weight":1,
-                    "functions":[
-                        {
-                            "function":"minecraft:set_count",
-                            "count":{
-                                "min":0,
-                                "max":1
-                            }
-                        }
-                    ]
+                    "type":"empty",
+                    "weight":1
                 },
                 {
                     "type":"item",
@@ -38,6 +28,24 @@
                             }
                         }
                     ]
+                }
+            ]
+        },
+        {
+            "conditions":[
+                {
+                    "condition":"random_chance_with_looting",
+                    "chance":0.25,
+                    "looting_multiplier":0.05
+                }
+            ],
+            "name":"fur:vespa_stinger",
+            "rolls":1,
+            "entries":[
+                {
+                    "type":"item",
+                    "name":"fur:poison_stinger",
+                    "weight":1
                 }
             ]
         }

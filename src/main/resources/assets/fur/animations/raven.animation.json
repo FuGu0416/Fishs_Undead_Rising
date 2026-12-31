@@ -215,6 +215,40 @@
 				}
 			}
 		},
+		"raven.model.sit_baby": {
+			"loop": true,
+			"animation_length": 2,
+			"bones": {
+				"tail": {
+					"rotation": {
+						"vector": ["-math.cos(query.anim_time * 360+90) * 5", 0, 0]
+					}
+				},
+				"head": {
+					"rotation": {
+						"vector": ["-17.5 - math.cos(query.anim_time * 360-50) * 5", 0, 0]
+					}
+				},
+				"Body": {
+					"rotation": {
+						"vector": ["17.5 - math.cos(query.anim_time * 180) * 5", 0, 0]
+					},
+					"position": {
+						"vector": [0, -1, 0]
+					}
+				},
+				"wings": {
+					"rotation": {
+						"vector": ["-math.cos(query.anim_time * 180-90) * 8", 0, 0]
+					}
+				},
+				"tail2": {
+					"rotation": {
+						"vector": ["-math.cos(query.anim_time * 360+90) * 5", 0, 0]
+					}
+				}
+			}
+		},
 		"raven.model.juke": {
 			"loop": true,
 			"animation_length": 1,

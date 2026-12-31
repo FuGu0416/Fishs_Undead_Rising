@@ -84,8 +84,8 @@
             "conditions":[
                 {
                     "condition":"random_chance_with_looting",
-                    "chance":0.15,
-                    "looting_multiplier":0.05
+                    "chance":0.05,
+                    "looting_multiplier":0.02
                 }
             ],
             "name":"fur:mycosis",
@@ -93,7 +93,7 @@
             "entries":[
                 {
                     "type":"item",
-                    "name":"fur:poison_spore",
+                    "name":"fur:giant_cordyceps",
                     "weight":1
                 }
             ]

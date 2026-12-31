@@ -128,7 +128,6 @@ public class FUREffectRegistry {
         brew(Items.POTION, Potions.AWKWARD, FURItemRegistry.PTERA_WING_RAW.get(), Potions.SLOW_FALLING);
         brewWithVariants(FURItemRegistry.ACIDIC_HEART.get(), CORROSIVE_POTION.get(), LONG_CORROSIVE_POTION.get(), STRONG_CORROSIVE_POTION.get());
         brewWithVariants(FURItemRegistry.FOUL_BRISTLE.get(), FOULODOR_POTION.get(), LONG_FOULODOR_POTION.get(), STRONG_FOULODOR_POTION.get());
-        brew(Potions.AWKWARD, FURItemRegistry.POISON_SPORE.get(), Potions.LONG_POISON);
         brew(Potions.SLOWNESS, FURItemRegistry.VESPA_OVUM.get(), INFESTATION_POTION.get());
         brewVariants(INFESTATION_POTION.get(), LONG_INFESTATION_POTION.get(), STRONG_INFESTATION_POTION.get());
         brewWithVariants(FURItemRegistry.FUNERITE_SHARD.get(), FRAGILE_POTION.get(), LONG_FRAGILE_POTION.get(), STRONG_FRAGILE_POTION.get());

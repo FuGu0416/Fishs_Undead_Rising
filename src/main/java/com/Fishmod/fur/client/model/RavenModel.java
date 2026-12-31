@@ -28,6 +28,9 @@ public class RavenModel extends GeoModel<RavenEntity> {
             new ResourceLocation(mod_LavaCow.MODID, "animations/raven.animation.json");
     private static final ResourceLocation MODEL =
             new ResourceLocation(mod_LavaCow.MODID, "geo/raven.geo.json");
+    /** Same bones as the adult, so it shares the adult's animations; its cubes are cropped to share the textures too. */
+    private static final ResourceLocation MODEL_BABY =
+            new ResourceLocation(mod_LavaCow.MODID, "geo/raven_baby.geo.json");
 
     @Override
     public ResourceLocation getTextureResource(RavenEntity entity) {
@@ -42,7 +45,7 @@ public class RavenModel extends GeoModel<RavenEntity> {
 
     @Override
     public ResourceLocation getModelResource(RavenEntity animatable) {
-        return MODEL;
+        return animatable.isBaby() ? MODEL_BABY : MODEL;
     }
 
     @Override

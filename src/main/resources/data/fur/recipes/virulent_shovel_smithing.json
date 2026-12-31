@@ -2,6 +2,6 @@
   "type": "minecraft:smithing_transform",
   "template": { "item": "fur:undertaker_smithing_template" },
   "base":     { "item": "fur:undertaker_shovel" },
-  "addition": { "item": "fur:poison_spore" },
+  "addition": { "item": "fur:giant_cordyceps" },
   "result":   { "item": "fur:virulent_shovel" }
 }

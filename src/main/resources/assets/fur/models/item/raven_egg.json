@@ -1,6 +1,6 @@
 {
     "parent": "item/generated",
     "textures": {
-        "layer0": "fur:item/poison_spore"
+        "layer0": "fur:item/raven_egg"
     }
 }

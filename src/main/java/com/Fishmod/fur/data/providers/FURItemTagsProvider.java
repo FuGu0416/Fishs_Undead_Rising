@@ -68,6 +68,7 @@ public class FURItemTagsProvider extends ItemTagsProvider {
         this.tag(Tags.Items.MUSHROOMS).add(
         		FURBlockRegistry.BLOODTOOTH_SHROOM.get().asItem(),
         		FURBlockRegistry.CORDY_SHROOM.get().asItem(),
+        		FURItemRegistry.GIANT_CORDYCEPS.get(),
         		FURBlockRegistry.GLOWSHROOM.get().asItem(),
         		FURBlockRegistry.VEIL_SHROOM.get().asItem(),
         		FURBlockRegistry.GLIMMERCAP.get().asItem(),
@@ -127,6 +128,7 @@ public class FURItemTagsProvider extends ItemTagsProvider {
         this.tag(Tags.Items.BONES).add(FURItemRegistry.BONE_TROUT.get());
         this.tag(Tags.Items.EGGS).add(
         		FURItemRegistry.MIMIC_EGG.get(),
+        		FURItemRegistry.RAVEN_EGG.get(),
         		FURBlockRegistry.SALAMANDER_EGG.get().asItem(),
         		FURBlockRegistry.ENIGMOTH_EGG.get().asItem());
         this.tag(Tags.Items.FEATHERS).add(FURItemRegistry.FEATHER_BLACK.get());

@@ -1,22 +1,25 @@
 {
     "type": "minecraft:crafting_shaped",
     "pattern": [
-        "###",
-        "#X#",
-        "###"
+        "X",
+        "#",
+        "Y"
     ],
     "key": {
-        "#": {
-            "item": "minecraft:arrow"
-        },
         "X": {
-			"item": "fur:poison_spore"
+            "item": "fur:poison_stinger"
+        },
+        "#": {
+            "item": "minecraft:stick"
+        },
+        "Y": {
+            "item": "minecraft:feather"
         }
     },
     "result": {
-		"type": "forge:nbt",
-		"item": "minecraft:tipped_arrow",
-		"count": 8,
-		"nbt": "{Potion:\"minecraft:poison\"}"	
+        "type": "forge:nbt",
+        "item": "minecraft:tipped_arrow",
+        "count": 4,
+        "nbt": "{Potion:\"minecraft:poison\"}"
     }
 }
